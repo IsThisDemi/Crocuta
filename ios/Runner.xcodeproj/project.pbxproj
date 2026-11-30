@@ -32,6 +32,7 @@
 		D5A1C0502A11B0030011C005 /* RoutePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5A1C0512A11B0030011C006 /* RoutePickerView.swift */; };
 		E1C9CF2F787C1A760613EDCF /* VoiceRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D2DE1915525FE0C99FD8136 /* VoiceRecognizer.swift */; };
 		E81BD3626AC5BDB01B1380C9 /* Pods_Runner.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1FAB5D824BCD6F2D53CDA83E /* Pods_Runner.framework */; };
+		F871374784A6BB38B9920654 /* SubjectLifter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33D25E030D74B40C82BC9DEE /* SubjectLifter.swift */; };
 		FD4EDF891235C8E8D722CE84 /* AppleMusicReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77AC6D9C31D9731C7C9D168B /* AppleMusicReader.swift */; };
 /* End PBXBuildFile section */
 
@@ -84,6 +85,7 @@
 		1FAB5D824BCD6F2D53CDA83E /* Pods_Runner.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Runner.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		33D25E030D74B40C82BC9DEE /* SubjectLifter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SubjectLifter.swift; sourceTree = "<group>"; };
 		36C5428DC4FBC55F416EB59F /* Runner.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		39F92AEEBF7E1B4510F6BE5D /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
@@ -238,6 +240,7 @@
 				36C5428DC4FBC55F416EB59F /* Runner.entitlements */,
 				5D2DE1915525FE0C99FD8136 /* VoiceRecognizer.swift */,
 				77AC6D9C31D9731C7C9D168B /* AppleMusicReader.swift */,
+				33D25E030D74B40C82BC9DEE /* SubjectLifter.swift */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -542,6 +545,7 @@
 				40C866F985326F100B1A5523 /* CrocutaShared.swift in Sources */,
 				E1C9CF2F787C1A760613EDCF /* VoiceRecognizer.swift in Sources */,
 				FD4EDF891235C8E8D722CE84 /* AppleMusicReader.swift in Sources */,
+				F871374784A6BB38B9920654 /* SubjectLifter.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

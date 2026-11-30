@@ -8,6 +8,8 @@ import '../design/spot.dart';
 import '../models/track.dart';
 import '../providers.dart';
 import 'thumbnail.dart';
+import '../services/subject_lift.dart';
+import 'lifted_subject.dart';
 
 /// Il tasto play di Macchia: una macchia piena del colore del brano.
 ///
@@ -111,6 +113,12 @@ class SpotCover extends ConsumerWidget {
   /// la vuole piu' tonda: i lobi taglierebbero l'immagine.
   final double wobble;
 
+  /// Le copertine in rilievo: l'immagine di cui staccare il soggetto, che
+  /// esce dalla macchia (vedi [LiftedSubject]), e come e' allineata dentro
+  /// (BoxFit.cover). Null: piatta.
+  final String? liftUrl;
+  final Alignment liftAlignment;
+
   const SpotCover({
     super.key,
     required this.url,
@@ -120,6 +128,8 @@ class SpotCover extends ConsumerWidget {
     this.child,
     this.aspect = 1,
     this.wobble = 1,
+    this.liftUrl,
+    this.liftAlignment = Alignment.center,
   });
 
   /// Centro e diametro di ogni satellite, in frazioni del lato.
@@ -151,6 +161,17 @@ class SpotCover extends ConsumerWidget {
     final jitter = (spotSeed(url) % 7 - 3) / 100;
 
     final width = size * aspect;
+    // Il soggetto c'e' (e le copertine in rilievo sono accese).
+    final lift = liftUrl;
+    final lifted =
+        lift != null && ref.watch(subjectProvider(lift)).valueOrNull != null;
+    // Col rilievo serve la foto da tenere ferma mentre la macchia si
+    // ritira: quella data, o la copertina stessa.
+    final content =
+        child ??
+        (lift == null
+            ? null
+            : Thumbnail(url: url, fit: BoxFit.cover, hiRes: hiRes));
     return Builder(
       builder: (context) => SizedBox(
         width: width,
@@ -211,15 +232,42 @@ class SpotCover extends ConsumerWidget {
                 ),
               ),
             Positioned.fill(
-              child: child == null
+              child: content == null
                   ? SpotThumbnail(url: url, hiRes: hiRes, wobble: wobble)
-                  : Spot(
-                      seed: url,
-                      wobble: wobble,
-                      rim: Colors.white.withValues(alpha: 0.08),
-                      child: child!,
+                  : LayoutBuilder(
+                      // Col rilievo la macchia si ritira un poco e la foto
+                      // dentro resta grande e ferma: il soggetto, sopra a
+                      // grandezza piena, esce dal bordo — la testa oltre un
+                      // lobo, le mani davanti. Si ritira piano quando il
+                      // soggetto arriva.
+                      builder: (context, box) => TweenAnimationBuilder<double>(
+                        tween: Tween(end: lifted ? 0.1 : 0.0),
+                        duration: AppMotion.slow,
+                        curve: Curves.easeOutCubic,
+                        builder: (context, inset, _) => Padding(
+                          padding: EdgeInsets.all(
+                            math.min(box.maxWidth, box.maxHeight) * inset,
+                          ),
+                          child: Spot(
+                            seed: url,
+                            wobble: wobble,
+                            rim: Colors.white.withValues(alpha: 0.08),
+                            child: OverflowBox(
+                              minWidth: box.maxWidth,
+                              maxWidth: box.maxWidth,
+                              minHeight: box.maxHeight,
+                              maxHeight: box.maxHeight,
+                              child: content,
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
             ),
+            if (liftUrl case final lift?)
+              Positioned.fill(
+                child: LiftedSubject(url: lift, alignment: liftAlignment),
+              ),
           ],
         ),
       ),

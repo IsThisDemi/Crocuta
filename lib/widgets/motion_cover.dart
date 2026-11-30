@@ -25,7 +25,16 @@ class MotionCover extends ConsumerStatefulWidget {
   final Track track;
   final Widget cover;
 
-  const MotionCover({super.key, required this.track, required this.cover});
+  /// Il videoclip si vede (true) o no: il player toglie il rilievo, che e'
+  /// della copertina ferma e sul video non cadrebbe.
+  final ValueChanged<bool>? onVideo;
+
+  const MotionCover({
+    super.key,
+    required this.track,
+    required this.cover,
+    this.onVideo,
+  });
 
   @override
   ConsumerState<MotionCover> createState() => _MotionCoverState();
@@ -37,6 +46,17 @@ class _MotionCoverState extends ConsumerState<MotionCover>
   VideoController? _controller;
   bool _ready = false;
   int _token = 0;
+  bool _reported = false;
+
+  /// Lo dice a chi ascolta dopo il fotogramma: puo' succedere mentre si
+  /// costruisce l'albero, e chi ascolta ridisegna.
+  void _report(bool showing) {
+    if (_reported == showing) return;
+    _reported = showing;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onVideo?.call(showing);
+    });
+  }
 
   /// Da dove nel video, e quanto dura il tratto in loop.
   static const _from = 0.33;
@@ -80,6 +100,7 @@ class _MotionCoverState extends ConsumerState<MotionCover>
     _controller = null;
     if (mounted && _ready) setState(() => _ready = false);
     _ready = false;
+    _report(false);
     if (p != null) unawaited(p.dispose());
   }
 
@@ -144,6 +165,7 @@ class _MotionCoverState extends ConsumerState<MotionCover>
       await controller.waitUntilFirstFrameRendered;
       if (stale()) return;
       setState(() => _ready = true);
+      _report(true);
     } catch (e) {
       debugPrint('copertina animata: niente ($e)');
     }

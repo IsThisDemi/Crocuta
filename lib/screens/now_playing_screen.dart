@@ -57,6 +57,10 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   /// Testo e coda si aprono qui dentro, al posto della copertina, come in
   /// Apple Music. Prima erano pagine a parte: si usciva dal player per
   /// leggere il testo, e per tornare ai comandi bisognava riaprirlo.
+  /// Il videoclip in loop si vede al posto della copertina: niente
+  /// rilievo, che e' della copertina ferma.
+  bool _videoCover = false;
+
   late _Pane _pane = switch (widget.initialPane) {
     'lyrics' => _Pane.lyrics,
     'queue' => _Pane.queue,
@@ -129,6 +133,8 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                   child: SpotCover(
                     url: track.thumbnailUrl,
                     size: side,
+                    // In rilievo, ma non mentre gira il videoclip.
+                    liftUrl: _videoCover ? null : track.thumbnailUrl,
                     // Il videoclip in loop, muto, quando c'e'. Tenendo
                     // premuto: spegnerlo, o guardare il video vero.
                     child: GestureDetector(
@@ -138,6 +144,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                           _coverMenu(context, track, d.globalPosition),
                       child: MotionCover(
                         track: track,
+                        onVideo: (on) => setState(() => _videoCover = on),
                         cover: Thumbnail(
                           url: track.thumbnailUrl,
                           fit: BoxFit.cover,

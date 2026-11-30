@@ -12,6 +12,8 @@ import '../services/connect.dart';
 import '../services/discovery_controller.dart';
 import '../services/apple_music_import_controller.dart';
 import '../services/spotify_import_controller.dart';
+import '../services/subject_lift.dart';
+import '../services/windows_microphones.dart';
 import '../services/sync_service.dart';
 import '../widgets/content_width.dart';
 import '../widgets/glass_surfaces.dart';
@@ -196,6 +198,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final radio = ref.watch(radioProvider);
     final preload = ref.watch(autoPreloadProvider);
     final motion = ref.watch(motionCoverProvider);
+    final depth = ref.watch(depthCoverProvider);
     final spotsMusic = ref.watch(spotsMusicProvider);
     final textPulse = ref.watch(textPulseProvider);
     final connect = ref.read(connectServiceProvider);
@@ -273,11 +276,33 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ],
             ),
+            if (WindowsMicrophones.isSupported)
+              _Group(
+                header: 'Voice',
+                footer:
+                    'The microphone the voice assistant listens with. If it '
+                    'says it heard nothing, choose the one you speak into.',
+                rows: [
+                  _Row(
+                    icon: Icons.mic_rounded,
+                    color: const Color(0xFFEF4444),
+                    title: 'Microphone',
+                    value:
+                        ref.watch(voiceMicrophoneProvider).name ??
+                        'System Default',
+                    trailing: Icon(
+                      Icons.chevron_right_rounded,
+                      color: context.colors.textFaint,
+                    ),
+                    onTap: () => _chooseMicrophone(context, ref),
+                  ),
+                ],
+              ),
             _Group(
               header: 'Appearance',
               footer:
                   'Animated Covers loops a silent clip of the music video in '
-                  'the player, when the song has one. With Spots Follow the '
+                  'the player, when the song has one. ${SubjectLift.isSupported ? '3D Covers lifts the person in the photo out of the spot, in the player and on artist pages. ' : ''}With Spots Follow the '
                   'Music the spots swell with the bass and the drums of the '
                   'song playing: slide it all the way left to turn it off. '
                   'Each song is analyzed once, a few seconds after it '
@@ -293,6 +318,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     (v) => ref.read(motionCoverProvider.notifier).set(v),
                   ),
                 ),
+                if (SubjectLift.isSupported)
+                  _Row(
+                    icon: Icons.layers_rounded,
+                    color: const Color(0xFF06B6D4),
+                    title: '3D Covers',
+                    trailing: toggle(
+                      depth,
+                      (v) => ref.read(depthCoverProvider.notifier).set(v),
+                    ),
+                  ),
                 _Row(
                   icon: Icons.graphic_eq_rounded,
                   color: const Color(0xFFF97316),
@@ -663,4 +698,102 @@ class _Row extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Il microfono dell'assistente vocale, su Windows: quello di sistema o uno
+/// di quelli che il riconoscimento vede. Quello scelto ha il colore del
+/// brano.
+Future<void> _chooseMicrophone(BuildContext context, WidgetRef ref) async {
+  List<Microphone> mics;
+  try {
+    mics = await WindowsMicrophones.list();
+  } catch (_) {
+    mics = const [];
+  }
+  if (!context.mounted) return;
+  final current = ref.read(voiceMicrophoneProvider).id;
+  await showGlassSheet<void>(
+    context: context,
+    builder: (sheet) {
+      Widget choice(
+        String label,
+        String? detail,
+        bool active,
+        Microphone? mic,
+      ) {
+        final color = active ? sheet.colors.accent : sheet.colors.textStrong;
+        return InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () {
+            ref.read(voiceMicrophoneProvider.notifier).set(mic);
+            Navigator.of(sheet).pop();
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: sheet.texts.titleMedium?.copyWith(color: color),
+                      ),
+                      if (detail != null)
+                        Text(
+                          detail,
+                          style: sheet.texts.bodySmall?.copyWith(
+                            color: sheet.colors.textMuted,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                if (active)
+                  Icon(Icons.check_rounded, color: sheet.colors.accent),
+              ],
+            ),
+          ),
+        );
+      }
+
+      final system = mics.where((m) => m.isDefault).firstOrNull;
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.gutter,
+          0,
+          AppSpacing.gutter,
+          AppSpacing.md,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Microphone', style: sheet.texts.headlineMedium),
+            const SizedBox(height: 2),
+            Text(
+              'For the voice assistant.',
+              style: sheet.texts.titleMedium?.copyWith(
+                color: sheet.colors.accentMuted,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            choice('System Default', system?.name, current == null, null),
+            for (final m in mics) choice(m.name, null, current == m.id, m),
+            if (mics.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.xs),
+                child: Text(
+                  'Windows shows no microphones for speech recognition.',
+                  style: sheet.texts.bodySmall?.copyWith(
+                    color: sheet.colors.textMuted,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    },
+  );
 }

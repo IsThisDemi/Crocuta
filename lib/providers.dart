@@ -115,6 +115,23 @@ final autoPreloadProvider = NotifierProvider<AutoPreloadController, bool>(
   AutoPreloadController.new,
 );
 
+/// Le copertine in rilievo: nel player e sulla pagina di un artista il
+/// soggetto della foto esce dalla macchia (vedi services/subject_lift.dart).
+/// Solo su Mac e iPhone, dove il sistema sa staccarlo dallo sfondo.
+final depthCoverProvider = NotifierProvider<DepthCoverController, bool>(
+  DepthCoverController.new,
+);
+
+class DepthCoverController extends Notifier<bool> {
+  @override
+  bool build() => ref.read(storageServiceProvider).depthCover;
+
+  Future<void> set(bool value) async {
+    await ref.read(storageServiceProvider).setDepthCover(value);
+    state = value;
+  }
+}
+
 /// La copertina animata: il videoclip muto in loop al posto della
 /// copertina ferma, quando il brano ne ha uno.
 final motionCoverProvider = NotifierProvider<MotionCoverController, bool>(
@@ -131,16 +148,16 @@ class MotionCoverController extends Notifier<bool> {
   }
 }
 
-/// Quanto si muovono le macchie con la musica in ascolto, come un
-/// visualizzatore (vedi SpotMotionHost e BeatPulse): 0 spente, 1 di serie,
-/// fino a 2. A zero respirano soltanto, e nessun brano si scarica o si
-/// analizza per loro.
 /// L'onda del brano in ascolto per la barra di avanzamento (vedi
 /// services/waveform.dart), col brano a cui appartiene: null finche' non e'
 /// analizzato. La tiene aggiornata il player.
 final waveformProvider =
     StateProvider<({String trackId, List<double> levels})?>((ref) => null);
 
+/// Quanto si muovono le macchie con la musica in ascolto, come un
+/// visualizzatore (vedi SpotMotionHost e BeatPulse): 0 spente, 1 di serie,
+/// fino a 2. A zero respirano soltanto, e nessun brano si scarica o si
+/// analizza per loro.
 final spotsMusicProvider = NotifierProvider<SpotsMusicController, double>(
   SpotsMusicController.new,
 );

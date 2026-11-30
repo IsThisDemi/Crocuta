@@ -204,6 +204,8 @@ class _DockedPlayer extends ConsumerWidget {
                 url: track.thumbnailUrl,
                 size: cover,
                 satellites: 3,
+                hiRes: true,
+                liftUrl: track.thumbnailUrl,
               ),
             ),
           ),

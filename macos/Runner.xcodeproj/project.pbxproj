@@ -45,6 +45,7 @@
 		D5A1C0202A11B0020011B001 /* GlassPlatformView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5A1C0212A11B0020011B002 /* GlassPlatformView.swift */; };
 		D5A1C0602A11B0020011B007 /* RoutePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5A1C0612A11B0020011B008 /* RoutePickerView.swift */; };
 		DDFB5960B9EECD58373DDA0A /* GlobalHotKeys.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76D491A3A88D010BD3423B18 /* GlobalHotKeys.swift */; };
+		ECCA1554A0A0DB77BE445423 /* SubjectLifter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F915631E39E9A33DAB55751 /* SubjectLifter.swift */; };
 		FAB371EB6A515D367AEEECBB /* MiniPlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38E3E571FA3A682ABC459727 /* MiniPlayerView.swift */; };
 		FE8C21C1642A37DEEB9A9E3A /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A7C8E208457813304F5B1FF3 /* Cocoa.framework */; };
 /* End PBXBuildFile section */
@@ -129,6 +130,7 @@
 		7A209ACFAD5493B7987F1C6D /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
+		9F915631E39E9A33DAB55751 /* SubjectLifter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SubjectLifter.swift; sourceTree = "<group>"; };
 		A050A89E9190CEA417C99BCA /* CrocutaWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CrocutaWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1C0C0C00000000000000003 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; name = AppIcon.icon; path = Runner/AppIcon.icon; sourceTree = "<group>"; };
 		A473AE5608758B4A527B707F /* Pods_Runner.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Runner.framework; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -270,6 +272,7 @@
 				38E3E571FA3A682ABC459727 /* MiniPlayerView.swift */,
 				76D491A3A88D010BD3423B18 /* GlobalHotKeys.swift */,
 				2E3881AC57974D3C387482F6 /* AppleMusicReader.swift */,
+				9F915631E39E9A33DAB55751 /* SubjectLifter.swift */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -595,6 +598,7 @@
 				FAB371EB6A515D367AEEECBB /* MiniPlayerView.swift in Sources */,
 				DDFB5960B9EECD58373DDA0A /* GlobalHotKeys.swift in Sources */,
 				3B3580CEF7041F0F93102D11 /* AppleMusicReader.swift in Sources */,
+				ECCA1554A0A0DB77BE445423 /* SubjectLifter.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

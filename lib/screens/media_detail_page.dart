@@ -264,9 +264,7 @@ class _Header extends ConsumerWidget {
             // terza volta e spingere giu' tutta la testata.
             LayoutBuilder(
               builder: (context, box) {
-                final base = context.texts.displayLarge!.copyWith(
-                  height: 1.02,
-                );
+                final base = context.texts.displayLarge!.copyWith(height: 1.02);
                 final size = fitTitleSize(
                   detail.title,
                   base,
@@ -324,7 +322,12 @@ class _Header extends ConsumerWidget {
             url: detail.imageUrl,
             size: cover,
             satellites: 3,
-            child: detail.cover ?? Thumbnail(url: detail.imageUrl),
+            // In rilievo solo una copertina vera: un collage di playlist non
+            // ha un soggetto.
+            liftUrl: detail.cover == null && detail.imageUrl.isNotEmpty
+                ? detail.imageUrl
+                : null,
+            child: detail.cover ?? Thumbnail(url: detail.imageUrl, hiRes: true),
           ),
         );
 

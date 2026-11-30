@@ -54,6 +54,10 @@ class MainFlutterWindow: NSWindow {
       messenger: flutterViewController.engine.binaryMessenger
     )
     if !CrocutaDebug.hiddenWindow { GlobalHotKeys.shared.register() }
+    // Il soggetto delle copertine in rilievo.
+    SubjectLifter.register(
+      messenger: flutterViewController.engine.binaryMessenger
+    )
     // La libreria dell'app Musica, per l'import da Apple Music.
     AppleMusicReader.register(
       messenger: flutterViewController.engine.binaryMessenger

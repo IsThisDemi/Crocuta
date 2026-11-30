@@ -252,6 +252,8 @@ class _Header extends ConsumerWidget {
                 url: thumb!,
                 size: side,
                 satellites: 3,
+                liftUrl: thumb!,
+                liftAlignment: const Alignment(0, -0.35),
                 child: Thumbnail(
                   url: thumb!,
                   fit: BoxFit.cover,

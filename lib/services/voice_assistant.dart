@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
+import 'windows_microphones.dart';
+
 import '../models/track.dart';
 import '../providers.dart';
 import 'library_views.dart';
@@ -117,6 +119,10 @@ class VoiceAssistant extends Notifier<VoiceState> {
     if (_wasPlaying) await ref.read(playerProvider.notifier).toggle();
 
     try {
+      // Su Windows, il microfono scelto nelle Impostazioni.
+      if (WindowsMicrophones.isSupported) {
+        await WindowsMicrophones.use(ref.read(voiceMicrophoneProvider).id);
+      }
       await _speech.start(_locale());
     } catch (e) {
       debugPrint('voce: ascolto non partito ($e)');

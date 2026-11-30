@@ -14,6 +14,7 @@ import '../models/track.dart';
 import '../navigation.dart';
 import '../providers.dart';
 import '../services/mix_info.dart';
+import '../screens/artist_screen.dart';
 import '../screens/browse_screens.dart';
 import '../screens/eq_screen.dart';
 import '../screens/now_playing_screen.dart';
@@ -342,6 +343,53 @@ Future<void> runReadmeShots(WidgetRef ref) async {
     }
     root().pop();
     await settle(800);
+    debugPrint('readme: fatto');
+    return;
+  }
+
+  // Non per il README: le copertine in rilievo, nel player e sulla pagina
+  // di un artista (il soggetto si calcola al primo sguardo, poi e' in
+  // cache).
+  if (readmeShotsSet == 'depth') {
+    // Un brano scelto da chi lancia le foto (README_SHOTS_QUERY), se c'e'.
+    const query = String.fromEnvironment('README_SHOTS_QUERY');
+    if (query.isNotEmpty) {
+      final found = await ref.read(youtubeServiceProvider).search(query);
+      final t = found.songs.firstOrNull;
+      debugPrint('readme: brano ${t?.title}');
+      if (t != null) player.debugStageForShots(t, const Duration(seconds: 30));
+      await settle(3000);
+      await shot('d_home');
+    }
+    root().push(PlayerRoute<void>(builder: (_) => const NowPlayingScreen()));
+    await settle(9000);
+    await shot('d_player');
+    root().pop();
+    await settle(900);
+    final artistId = ref.read(playerProvider).current?.artistId;
+    debugPrint('readme: artista $artistId');
+    if (artistId != null) {
+      select(NavTabController.home);
+      tab(NavTabController.home).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ArtistScreen(browseId: artistId),
+        ),
+      );
+      await settle(12000);
+      await shot('d_artist');
+    }
+    for (final a in const [
+      ('UCiMhD4jzUqG-IgPzUmmytRQ', 'Queen'),
+      ('UC0C-w0YjGpqDXGB8IHb662A', 'Ed Sheeran'),
+    ]) {
+      tab(NavTabController.home).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ArtistScreen(browseId: a.$1, name: a.$2),
+        ),
+      );
+      await settle(12000);
+      await shot('d_artist_${a.$2.split(' ').first.toLowerCase()}');
+    }
     debugPrint('readme: fatto');
     return;
   }

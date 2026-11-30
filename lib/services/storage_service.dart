@@ -1037,6 +1037,11 @@ class StorageService {
       _stateBox.put('discovery', data);
 
   /// La copertina animata nel player: accesa di serie.
+  /// Le copertine in rilievo (vedi depthCoverProvider).
+  bool get depthCover => _stateBox.get('depth_cover') as bool? ?? true;
+
+  Future<void> setDepthCover(bool on) => _stateBox.put('depth_cover', on);
+
   bool get motionCover => _stateBox.get('motion_cover') as bool? ?? true;
 
   Future<void> setMotionCover(bool value) =>
@@ -1119,6 +1124,21 @@ class StorageService {
   Future<void> setSpotifyTokens(String? json) => json == null
       ? _stateBox.delete('spotify_tokens')
       : _stateBox.put('spotify_tokens', json);
+
+  /// Il microfono dell'assistente vocale su Windows: l'id del token SAPI
+  /// e il nome. Null: quello di sistema. Solo di questo dispositivo.
+  String? get voiceMicrophoneId => _stateBox.get('voice_mic_id') as String?;
+  String? get voiceMicrophoneName => _stateBox.get('voice_mic_name') as String?;
+
+  Future<void> setVoiceMicrophone({String? id, String? name}) async {
+    if (id == null) {
+      await _stateBox.delete('voice_mic_id');
+      await _stateBox.delete('voice_mic_name');
+    } else {
+      await _stateBox.put('voice_mic_id', id);
+      await _stateBox.put('voice_mic_name', name ?? id);
+    }
+  }
 
   /// L'import in corso o l'ultimo finito, come JSON: vedi
   /// SpotifyImportState.

@@ -29,6 +29,7 @@ import UIKit
     // Il riconoscimento vocale dell'assistente interno.
     VoiceRecognizer.register(messenger: messenger)
     AppleMusicReader.register(messenger: messenger)
+    SubjectLifter.register(messenger: messenger)
     // I pulsanti del widget che fanno partire qualcosa: passano dalla
     // stessa casella dei comandi Siri, che Dart ritira quando e' pronto.
     CrocutaShared.command = { action, value in
