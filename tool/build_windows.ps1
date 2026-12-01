@@ -82,6 +82,9 @@ if (-not (Test-Path "$mpvDir\libmpv-2.dll")) {
 Copy-Item -Force "$mpvDir\libmpv-2.dll" "$app\libmpv-2.dll"
 Write-Host '==> libmpv con i filtri audio al posto di quello di media_kit' 
 $version = (Select-String -Path "$root\pubspec.yaml" -Pattern '^version:\s*(\S+)').Matches[0].Groups[1].Value
+# Senza il numero di build: i file si chiamano Crocuta-1.5.0-..., come
+# quelli degli altri sistemi.
+$version = ($version -split '\+')[0]
 $out = "$root\build\windows-dist"
 New-Item -ItemType Directory -Force $out | Out-Null
 

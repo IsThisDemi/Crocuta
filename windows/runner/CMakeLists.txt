@@ -37,6 +37,10 @@ target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)
 target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib")
 # I controlli multimediali di Windows (now_playing.cpp), con C++/WinRT.
 target_link_libraries(${BINARY_NAME} PRIVATE "windowsapp.lib")
+# Gli header di C++/WinRT di alcuni Windows SDK (10.0.19041) danno avvisi
+# dentro base.h (C4458, un nome che ne nasconde un altro): con /WX
+# fermerebbero la build. Spenti solo per questo file.
+set_source_files_properties("now_playing.cpp" PROPERTIES COMPILE_OPTIONS "/wd4458")
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.
