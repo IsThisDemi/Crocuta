@@ -292,6 +292,23 @@ class StorageService {
   Future<void> setAutoPreload(bool value) =>
       _stateBox.put('auto_preload', value);
 
+  // --- Aggiornamenti (app_update.dart) ---
+
+  /// Quando si e' guardato l'ultima volta se c'e' una versione nuova.
+  DateTime? get lastUpdateCheck {
+    final ms = _stateBox.get('update_checked') as int?;
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  Future<void> setLastUpdateCheck(DateTime at) =>
+      _stateBox.put('update_checked', at.millisecondsSinceEpoch);
+
+  /// La versione per cui si e' risposto "non ora": non si richiede.
+  String? get skippedUpdate => _stateBox.get('update_skipped') as String?;
+
+  Future<void> setSkippedUpdate(String version) =>
+      _stateBox.put('update_skipped', version);
+
   // --- Artisti seguiti ---
   //
   // Si tiene la scheda, non solo l'id: l'elenco deve mostrare nome e foto

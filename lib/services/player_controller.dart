@@ -501,7 +501,10 @@ class PlayerController extends Notifier<PlayerState> {
     nowPlaying.listen();
     nowPlaying.onRemoteCommand = (command, position) {
       switch (command) {
+        // Play e pausa dal sistema dicono lo stato voluto, non "cambia": la
+        // notifica di Android o le cuffie possono ripetere un play.
         case 'play':
+          if (!state.isPlaying) toggle();
         case 'toggle':
           toggle();
         case 'pause':
@@ -567,6 +570,10 @@ class PlayerController extends Notifier<PlayerState> {
           isPlaying: s.isPlaying,
           position: s.position,
           duration: s.duration,
+          hasNext:
+              s.currentIndex < s.queue.length - 1 ||
+              s.repeat == RepeatMode.all ||
+              ref.read(radioProvider),
         );
   }
 
@@ -2175,6 +2182,35 @@ class PlayerController extends Notifier<PlayerState> {
     }
     if (_karaokeOn) unawaited(_base.seek(position));
     await _player.seek(position);
+    // Il prossimo aggiornamento della posizione arriva subito al sistema:
+    // la sua barra salta col brano, non due secondi dopo.
+    _npLastSync = DateTime.fromMillisecondsSinceEpoch(0);
+    unawaited(_checkSeek(position));
+  }
+
+  /// A volte, su un brano arrivato con un mix, la barra non spostava il
+  /// brano, e da solo non si e' riusciti a farlo ricapitare. Qui ci si
+  /// accorge se lo spostamento non e' stato preso: si scrive nel log com'e'
+  /// messo ogni player, per trovare la causa, e si riprova una volta.
+  Future<void> _checkSeek(Duration target, {bool retried = false}) async {
+    final p = _player;
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+    if (p != _player || _crossfading || _loading) return;
+    final at = p.state.position;
+    // Suonando, in 0,8 s il brano va avanti un poco: conta solo uno scarto
+    // grande.
+    if ((at - target).abs() < const Duration(seconds: 3)) return;
+    final other = _idle;
+    debugPrint(
+      'barra: spostamento non preso: chiesto $target, il player e\' a $at '
+      '(suona ${p.state.playing}, durata ${p.state.duration}), l\'altro a '
+      '${other.state.position} (suona ${other.state.playing}), mixing '
+      '${state.mixing}, karaoke $_karaokeOn, '
+      '${retried ? 'gia\' riprovato' : 'riprovo'}',
+    );
+    if (retried) return;
+    await p.seek(target);
+    unawaited(_checkSeek(target, retried: true));
   }
 
   /// Per il timer di spegnimento: a fine brano si ferma invece di passare
@@ -2300,6 +2336,16 @@ class PlayerController extends Notifier<PlayerState> {
   void debugStopPersisting() {
     assert(kDebugMode);
     _restored = false;
+  }
+
+  /// Solo per le prove nascoste: tutti i player muti in mpv, qualunque
+  /// volume poi chiedano i mix.
+  Future<void> debugMuteAll() async {
+    assert(kDebugMode);
+    for (final p in [_a, _b, _stem, _stemIn, _base]) {
+      final native = p.platform;
+      if (native is mk.NativePlayer) await native.setProperty('mute', 'yes');
+    }
   }
 
   /// Solo per le foto del README (lib/dev/readme_shots.dart): mostra

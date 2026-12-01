@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -26,6 +27,7 @@ import 'design/text_pulse.dart';
 import 'design/accent.dart';
 import 'dev/readme_demo.dart';
 import 'dev/readme_shots.dart';
+import 'widgets/update_prompt.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -199,6 +201,14 @@ class _SessionGateState extends ConsumerState<_SessionGate> {
       // dispositivo e' gia' li' quando apri la libreria. Silenziosa: se
       // non e' configurata o la rete manca, non succede niente.
       unawaited(runSync(ref));
+      // Una versione nuova su GitHub: qualche secondo dopo l'avvio, a
+      // musica gia' ripartita.
+      if (!readmeShotsEnabled &&
+          !Platform.environment.containsKey('FLUTTER_TEST')) {
+        Future<void>.delayed(const Duration(seconds: 8), () {
+          if (mounted) unawaited(checkForUpdates(ref));
+        });
+      }
     });
 
     _lifecycle = AppLifecycleListener(

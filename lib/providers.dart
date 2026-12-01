@@ -10,6 +10,7 @@ import 'models/explore.dart';
 import 'models/lyrics.dart';
 import 'models/playlist.dart';
 import 'models/track.dart';
+import 'services/app_update.dart';
 import 'services/dominant_color.dart';
 import 'services/downloads_controller.dart';
 import 'services/eq_controller.dart';
@@ -70,6 +71,11 @@ final potServiceProvider = Provider<PotService>((ref) {
   ref.onDispose(pot.dispose);
   return pot;
 });
+
+/// Le versioni nuove, dalle release su GitHub.
+final appUpdateServiceProvider = Provider<AppUpdateService>(
+  (ref) => AppUpdateService(),
+);
 
 /// Local HTTP proxy that makes YouTube stream URLs playable by the player.
 final streamProxyProvider = Provider<StreamProxy>((ref) {

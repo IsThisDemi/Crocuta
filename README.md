@@ -113,6 +113,8 @@ you slide a finger from one to the next.
 - An **endless queue** that keeps going with similar songs, and *Start
   Radio* from any track
 - Close the app, reopen it: same queue, same song, **same second**
+- Tells you when a **new version** is out; on Android it downloads and
+  installs it for you
 
 🎚️ **Sound and lyrics**
 - **Synced lyrics** that scroll on their own; tap a line to jump to it
@@ -143,9 +145,9 @@ you slide a finger from one to the next.
 |---|---|
 | 🍎 **Mac** | Media keys, Control Center, a desktop widget, keyboard shortcuts, and a full-screen player |
 | 📱 **iPhone** | Lock Screen and Dynamic Island, Home Screen, Lock Screen and **CarPlay** widgets, **Siri** and Shortcuts |
-| 🤖 **Android** | The same app, the same library, the same dock |
-| 🖥️ **Windows** | The same app, as an installer or a portable zip |
-| 🐧 **Linux** | The same app, as a `.deb` or a portable archive |
+| 🤖 **Android** | The same app and dock, with the song in the notification and on the Lock Screen, and headphone buttons that work |
+| 🖥️ **Windows** | The same app, as an installer or a portable zip, with media keys and the song in the volume flyout |
+| 🐧 **Linux** | The same app, as a `.deb` or a portable archive, in the desktop's media controls (MPRIS) |
 | 🔗 **Across them** | **Connect** to control one device from another, **sync** for your library and listening history |
 
 ## ✦ Get it

@@ -52,9 +52,11 @@ fetch "$ROOT/assets/models/beat_this.onnx" \
 # porta nel progetto, Linux la scarica tool/build_linux.sh).
 if [ "$(uname)" = Darwin ]; then
   ORT_DEST="$ROOT/third_party/onnxruntime/macos/libonnxruntime.1.30.0.dylib"
-  ORT_URL="https://github.com/microsoft/onnxruntime/releases/download/v1.30.0/onnxruntime-osx-arm64-1.30.0.tgz"
-  ORT_TGZ_SHA="6ebb5062a934537c352937821f9fe9718e7de1a2db1122a93dd363ffd53a7012"
-  ORT_SHA="bcc9110f9d638a119de2db7afb3ba9a1da8085f0cb3401e1c48ae1caf450b6fa"
+  # Dal pacchetto NuGet di Microsoft, come su Linux (tool/build_linux.sh):
+  # le release su GitHub di microsoft/onnxruntime non si scaricano piu'.
+  ORT_URL="https://www.nuget.org/api/v2/package/Microsoft.ML.OnnxRuntime/1.30.0"
+  ORT_PKG_SHA="30df119bd9164eaa187666d93147448fdd4a9a1a3caf83f1505daf7af2d1c5d2"
+  ORT_SHA="bffaa6ef856dba2c26f09c7c0e7018fd1562625f3485292c7ad28b83748c6879"
 
   # La libreria si presenta come @rpath/libonnxruntime.1.dylib, ma nel
   # pacchetto si chiama col numero intero: l'app, collegata a lei, all'avvio
@@ -67,14 +69,14 @@ if [ "$(uname)" = Darwin ]; then
   if ! ort_ok; then
     echo "==> scarico ONNX Runtime 1.30 per il Mac"
     TMP=$(mktemp -d)
-    curl -fL --retry 3 -o "$TMP/ort.tgz" "$ORT_URL"
-    if [ "$(shasum -a 256 "$TMP/ort.tgz" | cut -d' ' -f1)" != "$ORT_TGZ_SHA" ]; then
+    curl -fL --retry 3 -o "$TMP/ort.nupkg" "$ORT_URL"
+    if [ "$(shasum -a 256 "$TMP/ort.nupkg" | cut -d' ' -f1)" != "$ORT_PKG_SHA" ]; then
       rm -rf "$TMP"
       echo "ONNX Runtime scaricato ma l'impronta non torna" >&2
       exit 1
     fi
-    tar xzf "$TMP/ort.tgz" -C "$TMP"
-    LIB="$TMP/onnxruntime-osx-arm64-1.30.0/lib/libonnxruntime.1.30.0.dylib"
+    LIB="$TMP/libonnxruntime.1.30.0.dylib"
+    unzip -p "$TMP/ort.nupkg" runtimes/osx-arm64/native/libonnxruntime.dylib > "$LIB"
     if [ "$(shasum -a 256 "$LIB" | cut -d' ' -f1)" != "$ORT_SHA" ]; then
       rm -rf "$TMP"
       echo "libreria ONNX Runtime diversa da quella attesa" >&2

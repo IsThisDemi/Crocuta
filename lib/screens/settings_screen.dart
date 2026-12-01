@@ -19,6 +19,7 @@ import '../widgets/content_width.dart';
 import '../widgets/glass_surfaces.dart';
 import '../widgets/sub_page.dart';
 import '../widgets/toast.dart';
+import '../widgets/update_prompt.dart';
 import 'spotify_import_screen.dart';
 import '../design/spot.dart';
 import '../widgets/spot_slider.dart';
@@ -40,11 +41,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   int? _cacheBytes;
   int? _downloadBytes;
   bool _refreshing = false;
+  String? _version;
 
   @override
   void initState() {
     super.initState();
     unawaited(_measure());
+    unawaited(
+      appVersionLabel().then((v) {
+        if (mounted) setState(() => _version = v);
+      }),
+    );
   }
 
   Future<void> _measure() async {
@@ -516,6 +523,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ),
                       ],
                     ),
+            ),
+            _Group(
+              header: 'About',
+              rows: [
+                _Row(
+                  icon: Icons.info_outline_rounded,
+                  color: const Color(0xFF64748B),
+                  title: 'Version',
+                  value: _version,
+                ),
+                _Row(
+                  icon: Icons.system_update_rounded,
+                  color: const Color(0xFF6366F1),
+                  title: 'Check for Updates',
+                  onTap: () => unawaited(checkForUpdates(ref, manual: true)),
+                ),
+              ],
             ),
           ],
         ),

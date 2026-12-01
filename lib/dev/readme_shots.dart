@@ -22,6 +22,7 @@ import '../screens/settings_screen.dart';
 import '../screens/stats_screen.dart';
 import '../screens/video_screen.dart';
 import '../widgets/spot_slider.dart';
+import '../widgets/update_prompt.dart';
 import '../widgets/word_tab_bar.dart';
 
 /// Le foto del README, fatte dall'app stessa.
@@ -57,6 +58,38 @@ Future<void> runReadmeShots(WidgetRef ref) async {
   final out = Directory('${Directory.systemTemp.path}/readme_shots')
     ..createSync(recursive: true);
   debugPrint('readme: cartella ${out.path}');
+
+  // Non per il README: l'aggiornamento su Android con l'ultima release
+  // pubblicata. Scarica l'APK, ne controlla l'impronta e lo passa
+  // all'installatore (o alla pagina del permesso). Niente foto: si guarda
+  // il telefono da adb.
+  if (readmeShotsSet == 'apk') {
+    final service = ref.read(appUpdateServiceProvider);
+    final release = await service.latest();
+    debugPrint(
+      'readme: apk release ${release?.version} ${release?.androidApk}',
+    );
+    if (release != null) {
+      var shown = -1;
+      try {
+        final outcome = await service.installAndroid(
+          release,
+          onProgress: (p) {
+            final step = (p * 10).floor();
+            if (step != shown) {
+              shown = step;
+              debugPrint('readme: apk ${step * 10}%');
+            }
+          },
+        );
+        debugPrint('readme: apk esito $outcome');
+      } catch (e) {
+        debugPrint('readme: apk errore $e');
+      }
+    }
+    debugPrint('readme: fatto');
+    return;
+  }
 
   Future<void> settle([int ms = 2500]) =>
       Future<void>.delayed(Duration(milliseconds: ms));
@@ -394,11 +427,32 @@ Future<void> runReadmeShots(WidgetRef ref) async {
     return;
   }
 
+  // Non per il README: gli aggiornamenti. Il controllo dalle impostazioni
+  // (questa e' l'ultima versione: lo dice), poi l'avviso come apparirebbe
+  // per l'ultima release, fotografato e chiuso.
+  if (readmeShotsSet == 'update') {
+    await checkForUpdates(ref, manual: true);
+    await settle(1500);
+    await shot('u_toast');
+    final release = await ref.read(appUpdateServiceProvider).latest();
+    debugPrint('readme: update ultima ${release?.version} ${release?.pageUrl}');
+    if (release != null) {
+      unawaited(offerUpdate(ref, release));
+      await settle(1500);
+      await shot('u_prompt');
+      root().pop(null);
+      await settle(800);
+    }
+    debugPrint('readme: fatto');
+    return;
+  }
+
   // Non per il README: la barra di avanzamento presa col mouse mentre il
   // brano suona (muto), piu' volte, per vedere se a volte non risponde.
   if (readmeShotsSet == 'seek') {
     final g = GestureBinding.instance;
     await player.setVolume(0);
+    await player.debugMuteAll();
     await player.resumeSession();
     await settle(8000);
     root().push(PlayerRoute<void>(builder: (_) => const NowPlayingScreen()));
@@ -416,65 +470,98 @@ Future<void> runReadmeShots(WidgetRef ref) async {
 
     var id = 1500;
     const mouse = PointerDeviceKind.mouse;
-    for (var k = 0; k < 8; k++) {
-      final r = seekRect();
-      if (r == null) {
-        debugPrint('readme: seek nessuna barra');
-        break;
-      }
-      final before = ref.read(playerProvider).position;
-      final to = k.isEven ? 0.25 + 0.05 * k : 0.7 - 0.05 * k;
-      final a = Offset(r.left + r.width * (to - 0.1), r.center.dy);
-      final b = Offset(r.left + r.width * to, r.center.dy);
-      id++;
-      g.handlePointerEvent(
-        PointerAddedEvent(pointer: id, position: a, kind: mouse),
-      );
-      g.handlePointerEvent(
-        PointerHoverEvent(pointer: id, position: a, kind: mouse),
-      );
-      g.handlePointerEvent(
-        PointerDownEvent(
-          pointer: id,
-          position: a,
-          kind: mouse,
-          buttons: kPrimaryMouseButton,
-        ),
-      );
-      if (k % 3 != 2) {
-        var last = a;
-        for (var i = 1; i <= 8; i++) {
-          await Future<void>.delayed(const Duration(milliseconds: 20));
-          final q = Offset.lerp(a, b, i / 8)!;
-          g.handlePointerEvent(
-            PointerMoveEvent(
-              pointer: id,
-              position: q,
-              delta: q - last,
-              kind: mouse,
-              buttons: kPrimaryMouseButton,
-            ),
-          );
-          last = q;
+    Future<void> attempts(String round, int count) async {
+      for (var k = 0; k < count; k++) {
+        final r = seekRect();
+        if (r == null) {
+          debugPrint('readme: seek nessuna barra');
+          break;
         }
+        final before = ref.read(playerProvider).position;
+        final to = k.isEven ? 0.25 + 0.05 * k : 0.7 - 0.05 * k;
+        final a = Offset(r.left + r.width * (to - 0.1), r.center.dy);
+        final b = Offset(r.left + r.width * to, r.center.dy);
+        id++;
+        g.handlePointerEvent(
+          PointerAddedEvent(pointer: id, position: a, kind: mouse),
+        );
+        g.handlePointerEvent(
+          PointerHoverEvent(pointer: id, position: a, kind: mouse),
+        );
+        g.handlePointerEvent(
+          PointerDownEvent(
+            pointer: id,
+            position: a,
+            kind: mouse,
+            buttons: kPrimaryMouseButton,
+          ),
+        );
+        if (k % 3 != 2) {
+          var last = a;
+          for (var i = 1; i <= 8; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+            final q = Offset.lerp(a, b, i / 8)!;
+            g.handlePointerEvent(
+              PointerMoveEvent(
+                pointer: id,
+                position: q,
+                delta: q - last,
+                kind: mouse,
+                buttons: kPrimaryMouseButton,
+              ),
+            );
+            last = q;
+          }
+        }
+        final at = k % 3 != 2 ? b : a;
+        g.handlePointerEvent(
+          PointerUpEvent(pointer: id, position: at, kind: mouse),
+        );
+        await settle(1500);
+        final after = ref.read(playerProvider).position;
+        final dur = ref.read(playerProvider).duration;
+        final target = dur * ((at.dx - r.left) / r.width);
+        final moved = (after - target).abs() < const Duration(seconds: 4);
+        debugPrint(
+          'readme: seek $round/$k ${k % 3 != 2 ? 'trascina' : 'clic'} a '
+          '${(at.dx - r.left) / r.width} -> prima $before dopo $after di $dur '
+          'mixing ${ref.read(playerProvider).mixing} '
+          '${moved ? 'OK' : 'NON SI SPOSTA'}',
+        );
+        g.handlePointerEvent(
+          PointerRemovedEvent(pointer: id, position: at, kind: mouse),
+        );
+        await settle(2500);
       }
-      final at = k % 3 != 2 ? b : a;
-      g.handlePointerEvent(
-        PointerUpEvent(pointer: id, position: at, kind: mouse),
+    }
+
+    await attempts('avvio', 4);
+    // Il caso segnalato: il brano entrato con un mix di AutoMix. Si porta
+    // il brano a meno di un minuto dalla fine, si aspetta che il mix parta
+    // e finisca, e si riprova la barra.
+    final hadAutomix = ref.read(playerProvider).automix;
+    if (!hadAutomix) player.toggleAutomix();
+    for (var m = 0; m < 3; m++) {
+      final s0 = ref.read(playerProvider);
+      if (s0.duration <= Duration.zero) break;
+      await player.seek(s0.duration - const Duration(seconds: 50));
+      final until = DateTime.now().add(const Duration(seconds: 90));
+      while (!ref.read(playerProvider).mixing &&
+          DateTime.now().isBefore(until)) {
+        await settle(250);
+      }
+      debugPrint('readme: mix $m partito ${ref.read(playerProvider).mixing}');
+      while (ref.read(playerProvider).mixing &&
+          DateTime.now().isBefore(until)) {
+        await settle(250);
+      }
+      debugPrint(
+        'readme: mix $m finito, ora ${ref.read(playerProvider).current?.title}',
       );
       await settle(1500);
-      final after = ref.read(playerProvider).position;
-      final dur = ref.read(playerProvider).duration;
-      debugPrint(
-        'readme: seek $k ${k % 3 != 2 ? 'trascina' : 'clic'} a '
-        '${(at.dx - r.left) / r.width} -> prima $before dopo $after di $dur '
-        'mixing ${ref.read(playerProvider).mixing}',
-      );
-      g.handlePointerEvent(
-        PointerRemovedEvent(pointer: id, position: at, kind: mouse),
-      );
-      await settle(2500);
+      await attempts('dopo mix $m', 5);
     }
+    if (!hadAutomix) player.toggleAutomix();
     await player.toggle();
     root().pop();
     debugPrint('readme: fatto');

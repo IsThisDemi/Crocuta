@@ -156,6 +156,10 @@ Future<T?> showGlassAlert<T>({
   required String title,
   String? message,
   Widget? content,
+
+  /// Sopra il titolo: un segno grande, come l'icona di un'app negli
+  /// avvisi di iOS.
+  Widget? icon,
   required List<GlassAlertAction<T>> actions,
 }) {
   return showGeneralDialog<T>(
@@ -180,6 +184,7 @@ Future<T?> showGlassAlert<T>({
       title: title,
       message: message,
       content: content,
+      icon: icon,
       actions: actions,
     ),
   );
@@ -326,6 +331,7 @@ class _GlassAlert<T> extends StatelessWidget {
   final String title;
   final String? message;
   final Widget? content;
+  final Widget? icon;
   final List<GlassAlertAction<T>> actions;
 
   const _GlassAlert({
@@ -333,6 +339,7 @@ class _GlassAlert<T> extends StatelessWidget {
     required this.message,
     required this.content,
     required this.actions,
+    this.icon,
   });
 
   /// La larghezza di un alert di iOS, anche su una finestra da 1600px.
@@ -371,6 +378,10 @@ class _GlassAlert<T> extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (icon != null) ...[
+                        Center(child: icon),
+                        const SizedBox(height: AppSpacing.sm),
+                      ],
                       Text(
                         title,
                         textAlign: TextAlign.center,

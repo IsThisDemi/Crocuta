@@ -6,6 +6,7 @@
 
 #include <memory>
 
+#include "now_playing.h"
 #include "win32_window.h"
 
 // A window that does nothing but host a Flutter view.
@@ -28,6 +29,9 @@ class FlutterWindow : public Win32Window {
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+
+  // Il brano nei controlli multimediali di Windows.
+  std::unique_ptr<NowPlaying> now_playing_;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

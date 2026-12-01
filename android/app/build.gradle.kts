@@ -65,4 +65,6 @@ dependencies {
     // (SubjectLifter.kt). Il modello lo scarica Google Play services, non
     // pesa sull'APK.
     implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
+    // Notifica, schermata di blocco e tasti delle cuffie (NowPlaying.kt).
+    implementation("androidx.media3:media3-session:1.8.0")
 }

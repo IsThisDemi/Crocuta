@@ -93,7 +93,10 @@ phone from the last several years).
 From a computer with `adb` you can also run
 `adb install -r Crocuta-…-android-arm64.apk`.
 
-Lock-screen and notification controls aren't there yet on Android.
+Crocuta shows the song in the notification and on the Lock Screen, and
+answers headphone and Bluetooth buttons. When a new version is out, the app
+offers to download it: the first time, Android asks you to allow installs
+from Crocuta.
 
 ## 🖥️ Windows
 
@@ -132,8 +135,12 @@ recognition for it to use.
 
 ## Good to know
 
-- **Updating**: install the new version over the old one. Your library,
-  history and settings are kept.
+- **Updating**: Crocuta checks GitHub once a day and tells you when a new
+  version is out (or tap *Check for Updates* in Settings). On Android it
+  downloads and installs it; elsewhere it opens the release page. Install
+  the new version over the old one: your library, history and settings are
+  kept. The check asks GitHub only for the latest release and sends
+  nothing about you.
 - **Sync** between your devices is optional and runs on your own Google
   Drive: see [SYNC.md](SYNC.md).
 - **When playback stops working** for every song, YouTube has probably

@@ -125,6 +125,8 @@ The app is set up for **background audio** on iOS
 | Design | **Macchia**: black canvas, spot-shaped covers and controls that move like fluid (one 30 fps clock), accent from the cover; Outfit + Inter |
 | Connect | **Bonjour** (`bonsoir`) + WebSocket, authenticated with the sync secret |
 | Native on iPhone and Mac | WidgetKit, App Intents, MPNowPlayingInfoCenter |
+| System media controls elsewhere | A Media3 session and foreground service on Android, SMTC (C++/WinRT) on Windows, MPRIS over D-Bus (`package:dbus`) on Linux |
+| Updates | `app_update.dart`: the latest GitHub release; on Android the APK is checked against `SHA256SUMS.txt` and handed to the system installer |
 | State and data | Riverpod, Hive |
 | Sync | A Google Apps Script on your Drive (`tool/crocuta_sync.gs`), see [SYNC.md](SYNC.md) |
 
@@ -270,9 +272,8 @@ Shortcuts app. Requires **iOS 17**.
   extractable audio-only stream.
 - In CarPlay, Crocuta is only a **widget** (iOS 26): a real CarPlay app
   needs an entitlement Apple grants only on request. No Apple Watch app.
-- On Android there are no lock-screen or notification controls yet.
-- On Linux there's no voice search (no system speech recognition to use),
-  no media keys or desktop media controls yet, and no PO Token web view
+- On Linux there's no voice search (no system speech recognition to use)
+  and no PO Token web view
   (`flutter_inappwebview` has no Linux version): playback relies on the
   clients that don't need one.
 - **3D covers** lift the subject with the system where there is one

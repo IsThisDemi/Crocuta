@@ -10,6 +10,13 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
     <!-- Lo schermo resta acceso col karaoke e i testi a tutto schermo. -->
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <!-- La musica a schermo spento: il servizio in primo piano di
+         PlaybackService.kt, con la sua notifica. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <!-- Gli aggiornamenti dall'app (AppUpdater.kt): Android chiede comunque
+         conferma prima di installare. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <application
         android:label="Crocuta"
         android:name="${applicationName}"
@@ -36,6 +43,25 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- Notifica, schermata di blocco e cuffie (NowPlaying.kt). -->
+        <service
+            android:name=".PlaybackService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService"/>
+            </intent-filter>
+        </service>
+        <!-- L'APK scaricato, passato all'installatore (AppUpdater.kt). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_paths" />
+        </provider>
         <!-- Il modello di ML Kit per le copertine in rilievo
              (SubjectLifter.kt), da Google Play services. -->
         <meta-data
