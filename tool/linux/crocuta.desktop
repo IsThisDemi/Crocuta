@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Crocuta
+Comment=The music player that mixes like a DJ
+Exec=crocuta %U
+Icon=dev.riccardo.crocuta
+Categories=AudioVideo;Audio;Player;
+StartupWMClass=dev.riccardo.crocuta
+Terminal=false

@@ -83,7 +83,8 @@ class HomeContent extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       const Expanded(child: LargeTitle('Home')),
-                      _AskButton(onTap: () => showVoiceSheet(context)),
+                      if (voiceSupported)
+                        _AskButton(onTap: () => showVoiceSheet(context)),
                     ],
                   ),
                 ),

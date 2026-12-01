@@ -251,6 +251,15 @@ def android_icons():
     print("android adaptive")
 
 
+def linux_icon():
+    """Linux: una PNG per la finestra e per il file .desktop, con la forma
+    arrotondata di Windows (anche qui nessuna maschera di sistema)."""
+    folder = os.path.join(ROOT, "linux/runner/resources")
+    os.makedirs(folder, exist_ok=True)
+    macos_icon(512).save(os.path.join(folder, "crocuta.png"))
+    print("linux crocuta.png")
+
+
 def main():
     master = build(1024)
     os.makedirs(os.path.join(ROOT, "assets/icon"), exist_ok=True)
@@ -287,6 +296,8 @@ def main():
     big = macos_icon(256)
     big.save(ico, sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
     print("windows app_icon.ico")
+
+    linux_icon()
 
     android_icons()
 

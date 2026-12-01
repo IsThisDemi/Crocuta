@@ -1,7 +1,7 @@
 # Building and hacking on Crocuta
 
-Crocuta is a single **Flutter** codebase for macOS, Windows, iPhone and
-Android. This page covers building it, how it's put together, and its
+Crocuta is a single **Flutter** codebase for macOS, Windows, Linux, iPhone
+and Android. This page covers building it, how it's put together, and its
 known limits. To just install it, see [INSTALL.md](INSTALL.md).
 
 ## Requirements
@@ -13,6 +13,8 @@ known limits. To just install it, see [INSTALL.md](INSTALL.md).
   workload; [Inno Setup 6](https://jrsoftware.org/isinfo.php) for the
   installer
 - **Android**: the Android SDK and a JDK 17+ (Android Studio brings both)
+- **Linux**: just Docker, on any system (the Mac included): the build runs
+  in an Ubuntu 24.04 container with the same Flutter version you have
 
 ## Running
 
@@ -38,6 +40,7 @@ flutter run               # on a connected iPhone or Android phone
 ./tool/build_ipa.sh                                              # unsigned .ipa for AltStore
 flutter build apk --release --target-platform android-arm64      # the Android APK
 powershell -ExecutionPolicy Bypass -File tool\build_windows.ps1  # installer + portable zip
+./tool/build_linux.sh [x64|arm64]                                # .deb + .tar.gz, in Docker
 ```
 
 | Script | Output |
@@ -47,6 +50,7 @@ powershell -ExecutionPolicy Bypass -File tool\build_windows.ps1  # installer + p
 | `build_ipa.sh` | `build/ipa/Crocuta.ipa` |
 | `flutter build apk` | `build/app/outputs/flutter-apk/app-release.apk` |
 | `build_windows.ps1` | `build\windows-dist\` |
+| `build_linux.sh` | `build/linux-dist/` |
 
 If `build_dmg.sh` complains that the nested code is modified, delete
 `build/macos/Build/Products/Release/Crocuta.app` and run it again: an
@@ -59,7 +63,7 @@ for sideloading. To update an installed APK, build with the same machine
 ### Your own builds with sync built in
 
 None of the scripts puts a sync address or secret into the build. With
-`--with-env` (`-WithEnv` on Windows) they read `.env` (see
+`--with-env` (`-WithEnv` on Windows; not for Linux) they read `.env` (see
 [`.env.example`](../.env.example)) and include it as an initial value,
 adopted on first launch. That's handy for your own devices, but **don't
 share that build**: the values can be extracted from the binary.
@@ -111,7 +115,7 @@ The app is set up for **background audio** on iOS
 
 | Component | Choice |
 |---|---|
-| Framework | **Flutter**: one codebase for macOS, Windows, iPhone and Android |
+| Framework | **Flutter**: one codebase for macOS, Windows, Linux, iPhone and Android |
 | Catalog | The **YouTube Music** InnerTube API (WEB_REMIX): search, pages, up-next, videos |
 | Stream extraction | `youtube_explode_dart` + 9 rotating InnerTube clients, PO Token via a headless WebView |
 | Playback | **`media_kit`** / libmpv, rebuilt with the audio filters AutoMix needs |
@@ -267,3 +271,14 @@ Shortcuts app. Requires **iOS 17**.
 - In CarPlay, Crocuta is only a **widget** (iOS 26): a real CarPlay app
   needs an entitlement Apple grants only on request. No Apple Watch app.
 - On Android there are no lock-screen or notification controls yet.
+- On Linux there's no voice search (no system speech recognition to use),
+  no media keys or desktop media controls yet, and no PO Token web view
+  (`flutter_inappwebview` has no Linux version): playback relies on the
+  clients that don't need one.
+- **3D covers** lift the subject with the system where there is one
+  (Vision on Mac and iPhone, ML Kit on Android) and with
+  [IS-Net](https://github.com/xuebinqin/DIS) (Apache 2.0) through ONNX
+  Runtime on Windows and Linux, where the build puts the 179 MB model next
+  to the app. It's a saliency network rather than a person detector, so
+  `subject_net.dart` checks each cutout and keeps covers flat when it's
+  unsure.

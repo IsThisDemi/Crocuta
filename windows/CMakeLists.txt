@@ -102,6 +102,16 @@ install(CODE "
 install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
   DESTINATION "${INSTALL_BUNDLE_DATA_DIR}" COMPONENT Runtime)
 
+# La rete delle copertine in rilievo (lib/services/subject_net.dart), se
+# tool/fetch_models.ps1 l'ha scaricata: solo su Windows, quindi accanto
+# all'app e non tra gli asset di Flutter. Senza, le copertine restano
+# piatte.
+set(SUBJECT_MODEL "${CMAKE_CURRENT_SOURCE_DIR}/../assets/models/isnet-general-use.onnx")
+if(EXISTS "${SUBJECT_MODEL}")
+  install(FILES "${SUBJECT_MODEL}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
+    RENAME "subject.onnx" COMPONENT Runtime)
+endif()
+
 # Install the AOT library on non-Debug builds only.
 install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   CONFIGURATIONS Profile;Release

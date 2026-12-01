@@ -5,4 +5,5 @@ analyzer:
     - windows/**
     - macos/**
     - android/**
+    - linux/**
 include: package:flutter_lints/flutter.yaml

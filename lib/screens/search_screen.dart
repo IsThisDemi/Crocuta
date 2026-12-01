@@ -176,12 +176,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
             prefixIconConstraints: const BoxConstraints(minWidth: 46),
             suffixIcon: _query.isEmpty
-                ? IconButton(
-                    tooltip: 'Ask with your voice',
-                    color: context.colors.accent,
-                    icon: const Icon(Icons.mic_rounded, size: 26),
-                    onPressed: () => showVoiceSheet(context),
-                  )
+                ? voiceSupported
+                      ? IconButton(
+                          tooltip: 'Ask with your voice',
+                          color: context.colors.accent,
+                          icon: const Icon(Icons.mic_rounded, size: 26),
+                          onPressed: () => showVoiceSheet(context),
+                        )
+                      : null
                 : IconButton(
                     icon: const Icon(Icons.clear),
                     onPressed: () {

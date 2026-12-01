@@ -194,7 +194,10 @@ class _MotionCoverState extends ConsumerState<MotionCover>
               controller: controller,
               fit: BoxFit.cover,
               controls: NoVideoControls,
-              fill: Colors.transparent,
+              // Su Linux i fotogrammi arrivano col colore pieno ma l'alpha
+              // quasi a zero: sulla copertina si sommavano, come in
+              // trasparenza. Sul nero resta il video, opaco.
+              fill: Platform.isLinux ? Colors.black : Colors.transparent,
             ),
           ),
       ],

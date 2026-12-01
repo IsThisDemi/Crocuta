@@ -1,7 +1,6 @@
 // ignore_for_file: implementation_imports
 import 'dart:ffi' as ffi;
-import 'dart:io' show Platform;
-import 'dart:typed_data';
+import 'dart:io' show File, Platform;
 
 import 'package:flutter/foundation.dart';
 
@@ -237,6 +236,62 @@ class OnnxBeatNet implements BeatLogitsNet {
     } finally {
       runOptions.release();
       input.release();
+    }
+  }
+
+  void release() => _session.release();
+}
+
+/// La rete che stacca il soggetto di una copertina (IS-Net, vedi
+/// subject_net.dart), dove il sistema non lo fa: Windows. Sulla CPU, con
+/// pochi thread: una copertina alla volta, e una volta sola, mentre la
+/// musica suona.
+class OnnxSubjectNet {
+  final OrtSession _session;
+  final String _input;
+
+  OnnxSubjectNet._(this._session) : _input = _session.inputNames.first;
+
+  factory OnnxSubjectNet.fromFile(String path) {
+    OrtEnv.instance.init();
+    final options = OrtSessionOptions()
+      ..setIntraOpNumThreads((Platform.numberOfProcessors ~/ 2).clamp(2, 4));
+    return OnnxSubjectNet._(OrtSession.fromFile(File(path), options));
+  }
+
+  /// Da subjectNetInput a quanto e' soggetto ogni pixel, [side] al
+  /// quadrato.
+  Float32List run(Float32List input, int side) {
+    final count = input.length;
+    final data = calloc<ffi.Float>(count);
+    data.asTypedList(count).setAll(0, input);
+    final tensor = OnnxSpectrogramNet._tensor(data, count, [1, 3, side, side]);
+    final runOptions = OrtRunOptions();
+    try {
+      final outputs = _session.run(runOptions, {_input: tensor});
+      try {
+        final pp = calloc<ffi.Pointer<ffi.Void>>();
+        final status = OrtEnv.instance.ortApiPtr.ref.GetTensorMutableData
+            .asFunction<
+              bg.OrtStatusPtr Function(
+                ffi.Pointer<bg.OrtValue>,
+                ffi.Pointer<ffi.Pointer<ffi.Void>>,
+              )
+            >()(outputs.first!.ptr, pp);
+        OrtStatus.checkOrtStatus(status);
+        final result = Float32List.fromList(
+          pp.value.cast<ffi.Float>().asTypedList(side * side),
+        );
+        calloc.free(pp);
+        return result;
+      } finally {
+        for (final o in outputs) {
+          o?.release();
+        }
+      }
+    } finally {
+      runOptions.release();
+      tensor.release();
     }
   }
 

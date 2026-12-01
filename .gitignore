@@ -57,3 +57,5 @@ assets/models/
 
 # ONNX Runtime per il Mac: 42 MB, lo scarica tool/fetch_models.sh.
 third_party/onnxruntime/macos/*.dylib
+# ...e per Linux, lo scarica tool/build_linux.sh.
+third_party/onnxruntime/linux/*.so*

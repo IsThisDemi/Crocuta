@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -11,6 +12,8 @@ import 'package:path_provider/path_provider.dart';
 
 import '../providers.dart';
 import 'artwork.dart';
+import 'onnx_net.dart';
+import 'subject_net.dart';
 
 /// Il soggetto di una copertina staccato dallo sfondo, per le copertine in
 /// rilievo: la persona di una foto esce dalla macchia (vedi
@@ -18,13 +21,36 @@ import 'artwork.dart';
 ///
 /// Si calcola una volta per immagine e si tiene su disco: un PNG con il
 /// solo soggetto, o un segno che un soggetto non c'e' (una copertina
-/// grafica), cosi' non si riprova. Solo su Mac e iPhone, dove lo fa il
-/// sistema sul chip neurale.
+/// grafica), cosi' non si riprova.
+///
+/// Su Mac e iPhone lo fa il sistema (Vision), su Android ML Kit di Google
+/// (SubjectLifter.swift e .kt, dietro lo stesso canale). Su Windows e
+/// Linux una rete di scontorno nostra, IS-Net, che la build mette accanto
+/// all'app (vedi subject_net.dart): senza, le copertine restano piatte.
 class SubjectLift {
   static const _channel = MethodChannel('crocuta/subject');
 
   static bool get isSupported =>
-      !kIsWeb && (Platform.isMacOS || Platform.isIOS);
+      !kIsWeb &&
+      (Platform.isMacOS ||
+          Platform.isIOS ||
+          Platform.isAndroid ||
+          _netModel != null);
+
+  /// La rete per Windows e Linux, nella cartella data dell'app (la copia
+  /// la build, dopo tool/fetch_models).
+  static final String? _netModel = () {
+    if (kIsWeb || !(Platform.isWindows || Platform.isLinux)) return null;
+    final sep = Platform.pathSeparator;
+    final path = [
+      File(Platform.resolvedExecutable).parent.path,
+      'data',
+      'subject.onnx',
+    ].join(sep);
+    return File(path).existsSync() ? path : null;
+  }();
+
+  static _SubjectWorker? _worker;
 
   static Directory? _dir;
 
@@ -64,11 +90,19 @@ class SubjectLift {
     if (bytes == null) return null; // la rete: si riprova la prossima volta
     final Uint8List? lifted;
     try {
-      lifted = await _channel.invokeMethod<Uint8List>('lift', bytes);
+      final model = _netModel;
+      lifted = model != null
+          ? await (_worker ??= _SubjectWorker(model)).lift(bytes)
+          : await _channel.invokeMethod<Uint8List>('lift', bytes);
     } on PlatformException catch (e) {
+      // Anche ML Kit che sta ancora scaricando il suo modello: si riprova
+      // la prossima volta, senza segnare che il soggetto non c'e'.
       debugPrint('rilievo: non calcolato ($e)');
       return null;
     } on MissingPluginException {
+      return null;
+    } on SubjectNetException catch (e) {
+      debugPrint('rilievo: non calcolato ($e)');
       return null;
     }
     if (lifted == null) {
@@ -89,6 +123,70 @@ class SubjectLift {
       return null;
     }
   }
+}
+
+/// La rete di Windows e Linux non ha girato (il modello non si carica, la memoria):
+/// come un errore del sistema altrove, si riprova la prossima volta.
+class SubjectNetException implements Exception {
+  final String message;
+
+  SubjectNetException(this.message);
+
+  @override
+  String toString() => message;
+}
+
+/// L'isolate della rete di Windows e Linux: una copertina alla volta, e la
+/// interfaccia intanto si muove. La rete si carica alla prima e si libera
+/// dopo un minuto senza lavoro: sono centinaia di MB, e servono solo
+/// quando arrivano copertine nuove.
+class _SubjectWorker {
+  final Future<SendPort> _port;
+
+  _SubjectWorker(String model) : _port = _start(model);
+
+  static Future<SendPort> _start(String model) async {
+    final inbox = ReceivePort();
+    await Isolate.spawn(_subjectWorkerMain, (inbox.sendPort, model));
+    return await inbox.first as SendPort;
+  }
+
+  Future<Uint8List?> lift(Uint8List bytes) async {
+    final port = await _port;
+    final reply = ReceivePort();
+    port.send((TransferableTypedData.fromList([bytes]), reply.sendPort));
+    final msg = await reply.first;
+    reply.close();
+    if (msg is String) throw SubjectNetException(msg);
+    return (msg as TransferableTypedData?)?.materialize().asUint8List();
+  }
+}
+
+void _subjectWorkerMain((SendPort, String) args) {
+  final (main, model) = args;
+  OnnxSubjectNet? net;
+  Timer? idle;
+  final inbox = ReceivePort();
+  main.send(inbox.sendPort);
+  inbox.listen((msg) {
+    final (data, reply) = msg as (TransferableTypedData, SendPort);
+    idle?.cancel();
+    try {
+      final current = net ??= OnnxSubjectNet.fromFile(model);
+      final png = liftSubject(
+        data.materialize().asUint8List(),
+        (input) => current.run(input, subjectNetSize),
+      );
+      reply.send(png == null ? null : TransferableTypedData.fromList([png]));
+    } catch (e) {
+      reply.send('$e');
+    } finally {
+      idle = Timer(const Duration(minutes: 1), () {
+        net?.release();
+        net = null;
+      });
+    }
+  });
 }
 
 /// Il soggetto di una copertina, quando le copertine in rilievo sono

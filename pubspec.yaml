@@ -1,7 +1,7 @@
 name: crocuta
 description: "Crocuta — lettore musicale che cerca su YouTube Music ed estrae solo l'audio."
 publish_to: 'none'
-version: 1.4.0+5
+version: 1.4.0+6
 
 environment:
   sdk: ^3.11.3
@@ -19,6 +19,7 @@ dependencies:
   hive: ^2.2.3
   hive_flutter: ^1.1.0
   http: ^1.6.0
+  image: ^4.8.0
   liquid_glass_widgets: ^1.7.0
   media_kit: ^1.2.6
   media_kit_libs_video: ^1.0.7

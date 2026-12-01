@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,10 @@ import '../design/app_theme.dart';
 import '../services/voice_assistant.dart';
 import '../design/spot.dart';
 import 'glass_surfaces.dart';
+
+/// Se l'assistente vocale c'e': su Linux il riconoscimento del sistema
+/// manca (speech_to_text non lo supporta), e il microfono non si mostra.
+bool get voiceSupported => !Platform.isLinux;
 
 /// Apre l'assistente vocale, gia' in ascolto.
 ///

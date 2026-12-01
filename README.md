@@ -9,6 +9,7 @@
   <img alt="iPhone iOS 17+" src="https://img.shields.io/badge/iPhone-iOS%2017%2B-B8683C?style=for-the-badge&logo=apple&logoColor=white">
   <img alt="Windows 10+" src="https://img.shields.io/badge/Windows-10%2B-B8683C?style=for-the-badge&logo=windows11&logoColor=white">
   <img alt="Android 7+" src="https://img.shields.io/badge/Android-7%2B-B8683C?style=for-the-badge&logo=android&logoColor=white">
+  <img alt="Linux" src="https://img.shields.io/badge/Linux-x64%20%26%20ARM64-B8683C?style=for-the-badge&logo=linux&logoColor=white">
   <br>
   <img alt="No subscription" src="https://img.shields.io/badge/subscription-none-FF4D6D?style=for-the-badge&labelColor=24150D">
   <img alt="No ads" src="https://img.shields.io/badge/ads-zero-3DDC97?style=for-the-badge&labelColor=24150D">
@@ -144,6 +145,7 @@ you slide a finger from one to the next.
 | 📱 **iPhone** | Lock Screen and Dynamic Island, Home Screen, Lock Screen and **CarPlay** widgets, **Siri** and Shortcuts |
 | 🤖 **Android** | The same app, the same library, the same dock |
 | 🖥️ **Windows** | The same app, as an installer or a portable zip |
+| 🐧 **Linux** | The same app, as a `.deb` or a portable archive |
 | 🔗 **Across them** | **Connect** to control one device from another, **sync** for your library and listening history |
 
 ## ✦ Get it
@@ -157,6 +159,7 @@ Grab the latest build from the
 | 📱 **iPhone** | `Crocuta-…-iphone.ipa`, installed with AltStore and a free Apple ID |
 | 🤖 **Android** | `Crocuta-…-android-arm64.apk` |
 | 🖥️ **Windows** | `Crocuta-…-windows-setup.exe` or the portable zip |
+| 🐧 **Linux** (x64, ARM64) | `Crocuta-…-linux-x64.deb` or the `.tar.gz` |
 
 None of these are in an app store, so each platform asks for one extra
 step the first time: the **[install guide](docs/INSTALL.md)** walks you

@@ -1,4 +1,7 @@
+import 'dart:io' show Platform;
+
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../models/track.dart';
 import 'listen_cap.dart';
@@ -41,6 +44,11 @@ class StorageService {
   Future<void> init({String? path}) async {
     if (path != null) {
       Hive.init(path);
+    } else if (Platform.isLinux) {
+      // Su Linux nei dati dell'app (~/.local/share/dev.riccardo.crocuta),
+      // non nei Documenti: la cartella Documenti la da' xdg-user-dirs, che
+      // su molti sistemi non c'e', e senza l'app non partiva.
+      Hive.init((await getApplicationSupportDirectory()).path);
     } else {
       await Hive.initFlutter();
     }

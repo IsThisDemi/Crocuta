@@ -48,39 +48,43 @@ fetch "$ROOT/assets/models/beat_this.onnx" \
 # (53,6 dB contro il riferimento Python in entrambi i casi). La 1.15
 # accettava CoreML ma ricadeva sulla CPU. 42 MB: fuori da git, come il
 # modello, e con l'impronta controllata.
-ORT_DEST="$ROOT/third_party/onnxruntime/macos/libonnxruntime.1.30.0.dylib"
-ORT_URL="https://github.com/microsoft/onnxruntime/releases/download/v1.30.0/onnxruntime-osx-arm64-1.30.0.tgz"
-ORT_TGZ_SHA="6ebb5062a934537c352937821f9fe9718e7de1a2db1122a93dd363ffd53a7012"
-ORT_SHA="bcc9110f9d638a119de2db7afb3ba9a1da8085f0cb3401e1c48ae1caf450b6fa"
+# Solo sul Mac: sugli altri sistemi la libreria e' un'altra (Windows la
+# porta nel progetto, Linux la scarica tool/build_linux.sh).
+if [ "$(uname)" = Darwin ]; then
+  ORT_DEST="$ROOT/third_party/onnxruntime/macos/libonnxruntime.1.30.0.dylib"
+  ORT_URL="https://github.com/microsoft/onnxruntime/releases/download/v1.30.0/onnxruntime-osx-arm64-1.30.0.tgz"
+  ORT_TGZ_SHA="6ebb5062a934537c352937821f9fe9718e7de1a2db1122a93dd363ffd53a7012"
+  ORT_SHA="bcc9110f9d638a119de2db7afb3ba9a1da8085f0cb3401e1c48ae1caf450b6fa"
 
-# La libreria si presenta come @rpath/libonnxruntime.1.dylib, ma nel
-# pacchetto si chiama col numero intero: l'app, collegata a lei, all'avvio
-# cercava il nome breve, non lo trovava e non partiva. Le si da' il nome
-# con cui sta nel pacchetto, e una firma nuova, perche' cambiarlo invalida
-# quella di Microsoft. Il segno che e' gia' fatto e' il nome stesso.
-ORT_ID="@rpath/libonnxruntime.1.30.0.dylib"
-ort_ok() { [ -f "$ORT_DEST" ] && [ "$(otool -D "$ORT_DEST" | tail -1)" = "$ORT_ID" ]; }
+  # La libreria si presenta come @rpath/libonnxruntime.1.dylib, ma nel
+  # pacchetto si chiama col numero intero: l'app, collegata a lei, all'avvio
+  # cercava il nome breve, non lo trovava e non partiva. Le si da' il nome
+  # con cui sta nel pacchetto, e una firma nuova, perche' cambiarlo invalida
+  # quella di Microsoft. Il segno che e' gia' fatto e' il nome stesso.
+  ORT_ID="@rpath/libonnxruntime.1.30.0.dylib"
+  ort_ok() { [ -f "$ORT_DEST" ] && [ "$(otool -D "$ORT_DEST" | tail -1)" = "$ORT_ID" ]; }
 
-if ! ort_ok; then
-  echo "==> scarico ONNX Runtime 1.30 per il Mac"
-  TMP=$(mktemp -d)
-  curl -fL --retry 3 -o "$TMP/ort.tgz" "$ORT_URL"
-  if [ "$(shasum -a 256 "$TMP/ort.tgz" | cut -d' ' -f1)" != "$ORT_TGZ_SHA" ]; then
+  if ! ort_ok; then
+    echo "==> scarico ONNX Runtime 1.30 per il Mac"
+    TMP=$(mktemp -d)
+    curl -fL --retry 3 -o "$TMP/ort.tgz" "$ORT_URL"
+    if [ "$(shasum -a 256 "$TMP/ort.tgz" | cut -d' ' -f1)" != "$ORT_TGZ_SHA" ]; then
+      rm -rf "$TMP"
+      echo "ONNX Runtime scaricato ma l'impronta non torna" >&2
+      exit 1
+    fi
+    tar xzf "$TMP/ort.tgz" -C "$TMP"
+    LIB="$TMP/onnxruntime-osx-arm64-1.30.0/lib/libonnxruntime.1.30.0.dylib"
+    if [ "$(shasum -a 256 "$LIB" | cut -d' ' -f1)" != "$ORT_SHA" ]; then
+      rm -rf "$TMP"
+      echo "libreria ONNX Runtime diversa da quella attesa" >&2
+      exit 1
+    fi
+    cp "$LIB" "$ORT_DEST"
+    install_name_tool -id "$ORT_ID" "$ORT_DEST" 2>/dev/null
+    codesign --force --sign - --timestamp=none "$ORT_DEST"
     rm -rf "$TMP"
-    echo "ONNX Runtime scaricato ma l'impronta non torna" >&2
-    exit 1
+    ort_ok || { echo "libreria ONNX Runtime non valida" >&2; exit 1; }
+    echo "✓ ONNX Runtime in $ORT_DEST"
   fi
-  tar xzf "$TMP/ort.tgz" -C "$TMP"
-  LIB="$TMP/onnxruntime-osx-arm64-1.30.0/lib/libonnxruntime.1.30.0.dylib"
-  if [ "$(shasum -a 256 "$LIB" | cut -d' ' -f1)" != "$ORT_SHA" ]; then
-    rm -rf "$TMP"
-    echo "libreria ONNX Runtime diversa da quella attesa" >&2
-    exit 1
-  fi
-  cp "$LIB" "$ORT_DEST"
-  install_name_tool -id "$ORT_ID" "$ORT_DEST" 2>/dev/null
-  codesign --force --sign - --timestamp=none "$ORT_DEST"
-  rm -rf "$TMP"
-  ort_ok || { echo "libreria ONNX Runtime non valida" >&2; exit 1; }
-  echo "✓ ONNX Runtime in $ORT_DEST"
 fi

@@ -20,7 +20,14 @@ final DynamicLibrary _dylib = () {
   }
 
   if (Platform.isLinux) {
-    return DynamicLibrary.open('libonnxruntime.so.1.15.1');
+    // ONNX Runtime 1.30, nella cartella lib accanto all'eseguibile (la
+    // scarica tool/build_linux.sh): col percorso intero, perche' il nome
+    // da solo il caricatore lo cerca nelle cartelle di sistema.
+    final bundled =
+        '${File(Platform.resolvedExecutable).parent.path}/lib/libonnxruntime.so.1';
+    return DynamicLibrary.open(
+      File(bundled).existsSync() ? bundled : 'libonnxruntime.so.1',
+    );
   }
 
   throw UnsupportedError('Unknown platform: ${Platform.operatingSystem}');

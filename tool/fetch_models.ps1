@@ -1,5 +1,6 @@
-# Scarica i modelli di AutoMix (voce/base e battiti), su Windows.
-# Gemello di tool/fetch_models.sh: stesso file, stessa impronta.
+# Scarica i modelli di AutoMix (voce/base e battiti), su Windows, e quello
+# delle copertine in rilievo, che serve solo qui.
+# Gemello di tool/fetch_models.sh: stessi file, stessa impronta.
 #
 # Uso (da PowerShell, nella cartella del progetto):
 #   powershell -ExecutionPolicy Bypass -File tool\fetch_models.ps1
@@ -31,3 +32,13 @@ Get-Model (Join-Path $root 'assets\models\beat_this.onnx') `
   'https://github.com/CattyCathy/beat-this-onnx/releases/download/v0.0.1/beat-this-final0.onnx' `
   'e5e37b7d1802895e42559c5a1ced7619b1601d257a5c8e167c9d45de37c1b078' `
   'il modello dei battiti (82 MB)'
+
+# IS-Net (DIS, licenza Apache 2.0), la versione "general use" pubblicata
+# con rembg: stacca il soggetto delle copertine in rilievo. Solo su
+# Windows, dove il sistema non lo fa (Mac e iPhone usano Vision, Android ML
+# Kit): non sta negli asset dell'app, la build lo copia accanto all'exe
+# come data\subject.onnx (windows/CMakeLists.txt). 179 MB.
+Get-Model (Join-Path $root 'assets\models\isnet-general-use.onnx') `
+  'https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx' `
+  '60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a' `
+  'il modello delle copertine in rilievo (179 MB)'

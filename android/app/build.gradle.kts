@@ -59,3 +59,10 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Le copertine in rilievo: il soggetto staccato dallo sfondo
+    // (SubjectLifter.kt). Il modello lo scarica Google Play services, non
+    // pesa sull'APK.
+    implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
+}

@@ -13,6 +13,7 @@ handed to a friend as it is.
 - [iPhone](#-iphone)
 - [Android](#-android)
 - [Windows](#-windows)
+- [Linux](#-linux)
 - [Good to know](#good-to-know)
 
 ## 🍎 Mac
@@ -104,6 +105,30 @@ Requires **Windows 10** or newer, 64-bit.
 
 The app isn't signed with a paid certificate, so SmartScreen may say it
 protected your PC: click **More info → Run anyway**.
+
+## 🐧 Linux
+
+Requires a 64-bit computer, x64 or ARM64 (`-linux-arm64` files), with a
+recent distribution: Ubuntu 24.04 or newer, Debian 13, Fedora 40, Arch, or
+anything else with GTK 3 and `libmpv` 0.35 or newer.
+
+- **Ubuntu, Debian and derivatives**: install the package, which also
+  pulls in what it needs:
+
+  ```sh
+  sudo apt install ./Crocuta-…-linux-x64.deb
+  ```
+
+  Crocuta then shows up among your applications.
+- **Any other distribution**: install `mpv` (or just its library,
+  `libmpv`) from your package manager, unpack
+  `Crocuta-…-linux-x64.tar.gz` anywhere and launch `crocuta/crocuta`. To
+  get it in your application menu, copy `crocuta/crocuta.desktop` to
+  `~/.local/share/applications/`, with `Exec=` pointing to where you
+  unpacked it.
+
+Voice search isn't available on Linux: the system has no speech
+recognition for it to use.
 
 ## Good to know
 
