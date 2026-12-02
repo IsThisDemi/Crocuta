@@ -41,6 +41,29 @@ if [ ! -f "$SUBJECT" ] || [ "$(sha "$SUBJECT")" != "$SUBJECT_SHA" ]; then
     { rm -f "$SUBJECT"; echo "modello scaricato ma l'impronta non torna" >&2; exit 1; }
 fi
 
+# Whisper "small" (OpenAI, licenza MIT) quantizzato da onnx-community, a
+# una revisione fissa: il riconoscimento vocale, che Linux non ha. Vedi
+# lib/services/whisper.dart. 250 MB in quattro file.
+whisper() {
+  local dest="$ROOT/assets/models/whisper/$1" sum="$3"
+  if [ -f "$dest" ] && [ "$(sha "$dest")" = "$sum" ]; then return; fi
+  mkdir -p "$(dirname "$dest")"
+  echo "==> scarico Whisper: $1"
+  curl -fL --retry 3 -o "$dest.part" \
+    "https://huggingface.co/onnx-community/whisper-small/resolve/36050c46d777d46dc4b5f43f6d90574fc38f8732/$2"
+  mv "$dest.part" "$dest"
+  [ "$(sha "$dest")" = "$sum" ] ||
+    { rm -f "$dest"; echo "Whisper $1: l'impronta non torna" >&2; exit 1; }
+}
+whisper encoder.onnx onnx/encoder_model_quantized.onnx \
+  a43a83f3c5361cd591cfa7c36f14b43cf7cb22f47a415cc14a8d557be800fa92
+whisper decoder.onnx onnx/decoder_model_merged_quantized.onnx \
+  ec07c3cbb64172c39791e26ee870a65ac22b458c36722bfe2776b3dbf741e0c9
+whisper tokenizer.json tokenizer.json \
+  27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566
+whisper generation_config.json generation_config.json \
+  f538b28220c6a6d6f1af1458d4141cacb4ef4963df3de98a19490440c412ddf0
+
 # ONNX Runtime 1.30, la stessa versione del Mac, dal pacchetto NuGet di
 # Microsoft (che ha dentro le librerie per ogni sistema).
 NUPKG="$CACHE/Microsoft.ML.OnnxRuntime.1.30.0.nupkg"

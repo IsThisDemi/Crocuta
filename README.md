@@ -147,7 +147,7 @@ you slide a finger from one to the next.
 | 📱 **iPhone** | Lock Screen and Dynamic Island, Home Screen, Lock Screen and **CarPlay** widgets, **Siri** and Shortcuts |
 | 🤖 **Android** | The same app and dock, with the song in the notification and on the Lock Screen, and headphone buttons that work |
 | 🖥️ **Windows** | The same app, as an installer or a portable zip, with media keys and the song in the volume flyout |
-| 🐧 **Linux** | The same app, as a `.deb` or a portable archive, in the desktop's media controls (MPRIS) |
+| 🐧 **Linux** | The same app, as a `.deb` or a portable archive, in the desktop's media controls (MPRIS), with voice search |
 | 🔗 **Across them** | **Connect** to control one device from another, **sync** for your library and listening history |
 
 ## ✦ Get it

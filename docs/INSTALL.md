@@ -130,8 +130,9 @@ anything else with GTK 3 and `libmpv` 0.35 or newer.
   `~/.local/share/applications/`, with `Exec=` pointing to where you
   unpacked it.
 
-Voice search isn't available on Linux: the system has no speech
-recognition for it to use.
+Voice search records with `parec` (PulseAudio or PipeWire) or `arecord`
+(ALSA): most desktops have one already, otherwise install
+`pulseaudio-utils` or `alsa-utils`.
 
 ## Good to know
 

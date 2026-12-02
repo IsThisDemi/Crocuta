@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
+import 'whisper_speech.dart';
 import 'windows_microphones.dart';
 
 import '../models/track.dart';
@@ -54,14 +55,18 @@ class VoiceState {
 /// L'assistente vocale interno: ascolta una frase, la capisce con
 /// [parseVoiceCommand] e la esegue.
 ///
-/// Il riconoscimento e' quello del sistema — su iPhone e Mac lo stesso
-/// motore di Siri, su Windows quello di Windows — e la frase non passa da
-/// nessun server nostro. Mentre ascolta la musica si ferma: il microfono
-/// sentirebbe lei invece di chi parla.
+/// Il riconoscimento: su iPhone e Mac lo stesso motore di Siri, su Android
+/// quello del sistema, su Windows e Linux Whisper dentro l'app
+/// (whisper_speech.dart). La frase non passa da nessun server nostro.
+/// Mentre ascolta la musica si ferma: il microfono sentirebbe lei invece di
+/// chi parla.
 class VoiceAssistant extends Notifier<VoiceState> {
   late final _SpeechBackend _speech = Platform.isIOS || Platform.isMacOS
       ? _NativeSpeech()
-      : _PluginSpeech();
+      : switch (WhisperSpeech.create()) {
+          final whisper? => _WhisperBackend(whisper, _artistPrompt),
+          null => _PluginSpeech(),
+        };
   bool _ready = false;
   bool _wasPlaying = false;
   bool _handled = false;
@@ -100,6 +105,7 @@ class VoiceAssistant extends Notifier<VoiceState> {
               unawaited(_handle(state.heard));
             }
           },
+          onEnd: () => unawaited(stopAndRun()),
         );
       } catch (e) {
         debugPrint('voce: riconoscimento non disponibile ($e)');
@@ -131,8 +137,9 @@ class VoiceAssistant extends Notifier<VoiceState> {
       return;
     }
     // Chi non dice niente: dopo sette secondi si lascia perdere. E in ogni
-    // caso non piu' di quindici.
-    _armSilence(const Duration(seconds: 7));
+    // caso non piu' di quindici. Whisper la fine della frase la trova da
+    // se', dalla voce.
+    if (!_speech.endsItself) _armSilence(const Duration(seconds: 7));
     _limit?.cancel();
     _limit = Timer(const Duration(seconds: 15), () => unawaited(stopAndRun()));
   }
@@ -167,6 +174,28 @@ class VoiceAssistant extends Notifier<VoiceState> {
   /// La lingua del sistema: "it_IT" diventa "it-IT".
   String _locale() => Platform.localeName.split('.').first.replaceAll('_', '-');
 
+  /// Gli artisti che ascolti di piu', per Whisper: con i nomi davanti li
+  /// scrive giusti ("Sfera Ebbasta" e non "sfera e basta").
+  String _artistPrompt() {
+    final storage = ref.read(storageServiceProvider);
+    final counts = <String, int>{};
+    for (final t in [
+      ...storage.favorites,
+      ...storage.downloads,
+      ...storage.recentlyPlayed,
+    ]) {
+      for (final name in t.author.split(RegExp(r',|&| feat\.? | ft\. | x '))) {
+        final n = name.trim();
+        if (n.length > 1) counts[n] = (counts[n] ?? 0) + 1;
+      }
+    }
+    final top =
+        (counts.entries.toList()..sort((a, b) => b.value.compareTo(a.value)))
+            .take(40)
+            .map((e) => e.key);
+    return top.isEmpty ? '' : 'Artisti: ${top.join(', ')}.';
+  }
+
   void _onResult(String words, bool isFinal) {
     if (_handled) return;
     state = state.copyWith(heard: words);
@@ -182,9 +211,19 @@ class VoiceAssistant extends Notifier<VoiceState> {
     _handled = true;
     _silence?.cancel();
     _limit?.cancel();
-    await _speech.stop();
+    // Whisper scrive la frase solo adesso, alla fine: intanto "sta
+    // pensando".
+    if (_speech.endsItself) {
+      state = state.copyWith(phase: VoicePhase.working, level: 0);
+    }
+    String? transcribed;
+    try {
+      transcribed = await _speech.stop();
+    } catch (e) {
+      debugPrint('voce: trascrizione fallita ($e)');
+    }
     await _restoreAudio();
-    final heard = words.trim();
+    final heard = (transcribed ?? words).trim();
     if (heard.isEmpty) {
       await _resumeIfNeeded();
       _finish("I didn't catch that", failed: true);
@@ -406,16 +445,24 @@ class VoiceAssistant extends Notifier<VoiceState> {
       List.of(tracks)..shuffle(Random());
 }
 
-/// Il riconoscimento: il nostro su iPhone e Mac, il pacchetto su Windows.
+/// Il riconoscimento: il nostro su iPhone e Mac, Whisper su Windows e
+/// Linux, il pacchetto su Android (e su Windows senza il modello).
 abstract class _SpeechBackend {
   Future<bool> init({
     required void Function(String words, bool isFinal) onResult,
     required void Function(double level) onLevel,
     required void Function(String message) onError,
+    required void Function() onEnd,
   });
   Future<void> start(String locale);
-  Future<void> stop();
+
+  /// Smette di ascoltare. Chi trascrive solo alla fine (Whisper) da' qui
+  /// la frase; gli altri null, l'hanno gia' mandata con onResult.
+  Future<String?> stop();
   Future<void> cancel();
+
+  /// Se trova da se' la fine della frase (e la scrive solo allora).
+  bool get endsItself => false;
 }
 
 /// VoiceRecognizer.swift: microfono del dispositivo e non degli AirPods,
@@ -428,6 +475,7 @@ class _NativeSpeech implements _SpeechBackend {
     required void Function(String words, bool isFinal) onResult,
     required void Function(double level) onLevel,
     required void Function(String message) onError,
+    required void Function() onEnd,
   }) async {
     _channel.setMethodCallHandler((call) async {
       switch (call.method) {
@@ -448,10 +496,16 @@ class _NativeSpeech implements _SpeechBackend {
       _channel.invokeMethod('start', {'locale': locale});
 
   @override
-  Future<void> stop() => _channel.invokeMethod('stop');
+  Future<String?> stop() async {
+    await _channel.invokeMethod('stop');
+    return null;
+  }
 
   @override
   Future<void> cancel() => _channel.invokeMethod('cancel');
+
+  @override
+  bool get endsItself => false;
 }
 
 /// Il pacchetto speech_to_text, per Windows.
@@ -465,6 +519,7 @@ class _PluginSpeech implements _SpeechBackend {
     required void Function(String words, bool isFinal) onResult,
     required void Function(double level) onLevel,
     required void Function(String message) onError,
+    required void Function() onEnd,
   }) {
     _onResult = onResult;
     _onLevel = onLevel;
@@ -488,10 +543,51 @@ class _PluginSpeech implements _SpeechBackend {
   );
 
   @override
-  Future<void> stop() => _stt.stop();
+  Future<String?> stop() async {
+    await _stt.stop();
+    return null;
+  }
 
   @override
   Future<void> cancel() => _stt.cancel();
+
+  @override
+  bool get endsItself => false;
+}
+
+/// Whisper, su Windows e Linux: whisper_speech.dart.
+class _WhisperBackend implements _SpeechBackend {
+  final WhisperSpeech _whisper;
+  final String Function() _prompt;
+
+  _WhisperBackend(this._whisper, this._prompt);
+
+  @override
+  Future<bool> init({
+    required void Function(String words, bool isFinal) onResult,
+    required void Function(double level) onLevel,
+    required void Function(String message) onError,
+    required void Function() onEnd,
+  }) async {
+    _whisper.init(onLevel: onLevel, onEnd: onEnd, onError: onError);
+    return Platform.isWindows || linuxCanRecord;
+  }
+
+  @override
+  Future<void> start(String locale) => _whisper.start(
+    // "it-IT" -> "it": Whisper vuole solo la lingua.
+    language: locale.split('-').first.toLowerCase(),
+    prompt: _prompt(),
+  );
+
+  @override
+  Future<String?> stop() => _whisper.stop();
+
+  @override
+  Future<void> cancel() => _whisper.cancel();
+
+  @override
+  bool get endsItself => true;
 }
 
 class _Miss implements Exception {

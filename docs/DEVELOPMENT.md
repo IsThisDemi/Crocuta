@@ -126,6 +126,7 @@ The app is set up for **background audio** on iOS
 | Connect | **Bonjour** (`bonsoir`) + WebSocket, authenticated with the sync secret |
 | Native on iPhone and Mac | WidgetKit, App Intents, MPNowPlayingInfoCenter |
 | System media controls elsewhere | A Media3 session and foreground service on Android, SMTC (C++/WinRT) on Windows, MPRIS over D-Bus (`package:dbus`) on Linux |
+| Voice | The system's recognizer on Mac, iPhone and Android; **Whisper** small (OpenAI, MIT) on ONNX Runtime on Windows and Linux, with your top artists as a hint so it spells them right |
 | Updates | `app_update.dart`: the latest GitHub release; on Android the APK is checked against `SHA256SUMS.txt` and handed to the system installer |
 | State and data | Riverpod, Hive |
 | Sync | A Google Apps Script on your Drive (`tool/crocuta_sync.gs`), see [SYNC.md](SYNC.md) |
@@ -175,6 +176,8 @@ lib/
 │   ├── connect.dart               # Crocuta Connect (Bonjour + WebSocket)
 │   ├── sync_service.dart          # sync through Google Apps Script
 │   ├── siri_service.dart          # the library Siri can name
+│   ├── voice_assistant.dart       # the voice assistant: listen, understand, play
+│   ├── whisper.dart               # Whisper on Windows and Linux (+ _net, _speech)
 │   ├── eq_controller.dart         # 10-band equalizer + preamp (libmpv af)
 │   ├── now_playing_service.dart   # lock screen / Control Center bridge
 │   └── storage_service.dart       # Hive: likes, playlists, stats, session
@@ -272,8 +275,12 @@ Shortcuts app. Requires **iOS 17**.
   extractable audio-only stream.
 - In CarPlay, Crocuta is only a **widget** (iOS 26): a real CarPlay app
   needs an entitlement Apple grants only on request. No Apple Watch app.
-- On Linux there's no voice search (no system speech recognition to use)
-  and no PO Token web view
+- On Windows and Linux voice search runs **Whisper** small inside the app
+  (`whisper.dart`, 250 MB next to the app): Windows' own dictation only
+  knows English, and Linux has none. It records the sentence, finds the end
+  by itself and transcribes it in a second or two; Linux records with
+  `parec` or `arecord`.
+- On Linux there's no PO Token web view
   (`flutter_inappwebview` has no Linux version): playback relies on the
   clients that don't need one.
 - **3D covers** lift the subject with the system where there is one

@@ -9,7 +9,9 @@
 #include <iostream>
 #include <thread>
 #include <string>
+#include <chrono>
 #include <functional>
+#include <future>
 #include <variant>
 
 namespace speech_to_text_windows {
@@ -92,6 +94,8 @@ SpeechToTextWindowsPlugin::SpeechToTextWindowsPlugin()
 SpeechToTextWindowsPlugin::~SpeechToTextWindowsPlugin() {
   std::cout << "SpeechToTextWindowsPlugin destroyed" << std::endl;
   
+  EndCapture();
+
   std::lock_guard<std::mutex> lock(m_mutex);
   
   if (m_listening) {
@@ -163,6 +167,12 @@ void SpeechToTextWindowsPlugin::HandleMethodCall(
     GetAudioInputs(std::move(result));
   } else if (method_name == "setAudioInput") {
     SetAudioInput(method_call, std::move(result));
+  } else if (method_name == "captureStart") {
+    CaptureStart(std::move(result));
+  } else if (method_name == "captureRead") {
+    CaptureRead(std::move(result));
+  } else if (method_name == "captureStop") {
+    CaptureStop(std::move(result));
   } else {
     result->NotImplemented();
   }
@@ -515,6 +525,116 @@ void SpeechToTextWindowsPlugin::SetAudioInput(
     }
   }
   result->Success(flutter::EncodableValue(applied || !m_initialized));
+}
+
+// Crocuta: comincia a registrare dal microfono scelto (o da quello di
+// sistema), mono a 16 kHz e 16 bit, il formato di Whisper: SAPI converte da
+// se'. Risponde quando il microfono e' aperto, o con l'errore.
+void SpeechToTextWindowsPlugin::CaptureStart(
+    std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
+  EndCapture();
+  {
+    std::lock_guard<std::mutex> lock(m_captureMutex);
+    m_captured.clear();
+    m_captureError = S_OK;
+  }
+  std::wstring inputId;
+  {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    inputId = m_audioInputId;
+  }
+  auto opened = std::make_shared<std::promise<HRESULT>>();
+  auto ready = opened->get_future();
+  m_capturing = true;
+  m_captureThread = std::thread([this, opened, inputId]() {
+    CoInitializeEx(NULL, COINIT_MULTITHREADED);
+    ISpAudio* audio = nullptr;
+    HRESULT hr = S_OK;
+    {
+      // CreateAudioInput legge il microfono scelto: lo stesso di adesso.
+      std::lock_guard<std::mutex> lock(m_mutex);
+      std::wstring saved = m_audioInputId;
+      m_audioInputId = inputId;
+      hr = CreateAudioInput(&audio);
+      m_audioInputId = saved;
+    }
+    WAVEFORMATEX format = {};
+    format.wFormatTag = WAVE_FORMAT_PCM;
+    format.nChannels = 1;
+    format.nSamplesPerSec = 16000;
+    format.wBitsPerSample = 16;
+    format.nBlockAlign = 2;
+    format.nAvgBytesPerSec = 32000;
+    if (SUCCEEDED(hr)) hr = audio->SetFormat(SPDFID_WaveFormatEx, &format);
+    if (SUCCEEDED(hr)) hr = audio->SetState(SPAS_RUN, 0);
+    opened->set_value(hr);
+    // Un decimo di secondo alla volta: tanto aspetta EndCapture, al massimo.
+    BYTE buffer[3200];
+    while (SUCCEEDED(hr) && m_capturing) {
+      ULONG got = 0;
+      hr = audio->Read(buffer, sizeof(buffer), &got);
+      if (SUCCEEDED(hr) && got > 0) {
+        std::lock_guard<std::mutex> lock(m_captureMutex);
+        m_captured.insert(m_captured.end(), buffer, buffer + got);
+      }
+    }
+    if (FAILED(hr)) {
+      std::lock_guard<std::mutex> lock(m_captureMutex);
+      m_captureError = hr;
+    }
+    if (audio) {
+      audio->SetState(SPAS_CLOSED, 0);
+      audio->Release();
+    }
+    CoUninitialize();
+  });
+  HRESULT hr = ready.wait_for(std::chrono::seconds(5)) == std::future_status::ready
+                   ? ready.get()
+                   : E_FAIL;
+  if (FAILED(hr)) {
+    EndCapture();
+    char code[16];
+    snprintf(code, sizeof(code), "%08lx", static_cast<unsigned long>(hr));
+    result->Error("CAPTURE", std::string("Microfono non aperto: ") + code);
+    return;
+  }
+  result->Success(flutter::EncodableValue(true));
+}
+
+// Crocuta: l'audio arrivato dall'ultima lettura (byte PCM 16 bit).
+void SpeechToTextWindowsPlugin::CaptureRead(
+    std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
+  std::vector<uint8_t> out;
+  HRESULT error = S_OK;
+  {
+    std::lock_guard<std::mutex> lock(m_captureMutex);
+    out.swap(m_captured);
+    error = m_captureError;
+  }
+  if (FAILED(error) && out.empty()) {
+    char code[16];
+    snprintf(code, sizeof(code), "%08lx", static_cast<unsigned long>(error));
+    result->Error("CAPTURE", std::string("Microfono interrotto: ") + code);
+    return;
+  }
+  result->Success(flutter::EncodableValue(out));
+}
+
+// Crocuta: smette di registrare e da' l'ultimo pezzo.
+void SpeechToTextWindowsPlugin::CaptureStop(
+    std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
+  EndCapture();
+  std::vector<uint8_t> out;
+  {
+    std::lock_guard<std::mutex> lock(m_captureMutex);
+    out.swap(m_captured);
+  }
+  result->Success(flutter::EncodableValue(out));
+}
+
+void SpeechToTextWindowsPlugin::EndCapture() {
+  m_capturing = false;
+  if (m_captureThread.joinable()) m_captureThread.join();
 }
 
 void SpeechToTextWindowsPlugin::SendTextRecognition(const std::string& text, bool is_final) {

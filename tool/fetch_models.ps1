@@ -42,3 +42,25 @@ Get-Model (Join-Path $root 'assets\models\isnet-general-use.onnx') `
   'https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx' `
   '60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a' `
   'il modello delle copertine in rilievo (179 MB)'
+
+# Whisper "small" (OpenAI, licenza MIT) quantizzato da onnx-community, a
+# una revisione fissa: il riconoscimento vocale. Il dettato di Windows
+# conosce solo l'inglese; vedi lib/services/whisper.dart. La build lo copia
+# in data\whisper (windows/CMakeLists.txt). 250 MB in quattro file.
+$whisper = 'https://huggingface.co/onnx-community/whisper-small/resolve/36050c46d777d46dc4b5f43f6d90574fc38f8732'
+Get-Model (Join-Path $root 'assets\models\whisper\encoder.onnx') `
+  "$whisper/onnx/encoder_model_quantized.onnx" `
+  'a43a83f3c5361cd591cfa7c36f14b43cf7cb22f47a415cc14a8d557be800fa92' `
+  'Whisper: encoder.onnx'
+Get-Model (Join-Path $root 'assets\models\whisper\decoder.onnx') `
+  "$whisper/onnx/decoder_model_merged_quantized.onnx" `
+  'ec07c3cbb64172c39791e26ee870a65ac22b458c36722bfe2776b3dbf741e0c9' `
+  'Whisper: decoder.onnx'
+Get-Model (Join-Path $root 'assets\models\whisper\tokenizer.json') `
+  "$whisper/tokenizer.json" `
+  '27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566' `
+  'Whisper: tokenizer.json'
+Get-Model (Join-Path $root 'assets\models\whisper\generation_config.json') `
+  "$whisper/generation_config.json" `
+  'f538b28220c6a6d6f1af1458d4141cacb4ef4963df3de98a19490440c412ddf0' `
+  'Whisper: generation_config.json'

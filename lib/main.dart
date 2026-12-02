@@ -10,6 +10,7 @@ import 'package:media_kit/media_kit.dart';
 import 'design/app_theme.dart';
 import 'design/chrome.dart';
 import 'providers.dart';
+import 'services/app_log.dart';
 import 'services/library_tidy.dart';
 import 'screens/app_shell.dart';
 import 'shortcuts.dart';
@@ -34,6 +35,9 @@ Future<void> main() async {
 
   // Initialize media_kit (libmpv) — required before creating any Player.
   MediaKit.ensureInitialized();
+
+  // Su Windows e Linux i messaggi dell'app vanno anche su file.
+  await AppLog.start();
 
   // Preload the Liquid Glass shaders (non-blocking async I/O).
   await LiquidGlassWidgets.initialize();

@@ -256,7 +256,13 @@ class OnnxSubjectNet {
     OrtEnv.instance.init();
     final options = OrtSessionOptions()
       ..setIntraOpNumThreads((Platform.numberOfProcessors ~/ 2).clamp(2, 4));
-    return OnnxSubjectNet._(OrtSession.fromFile(File(path), options));
+    // Dai byte e non dal percorso: il pacchetto lo passa a ONNX Runtime in
+    // UTF-8, e su Windows ONNX Runtime lo vuole in UTF-16. Il percorso
+    // arrivava storpiato, "File doesn't exist", e nessuna copertina si
+    // staccava.
+    return OnnxSubjectNet._(
+      OrtSession.fromBuffer(File(path).readAsBytesSync(), options),
+    );
   }
 
   /// Da subjectNetInput a quanto e' soggetto ogni pixel, [side] al

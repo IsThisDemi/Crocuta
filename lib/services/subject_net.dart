@@ -60,7 +60,13 @@ Float32List normalizeMask(Float32List raw) {
 ///   sollevato mostrerebbe un alone dello sfondo;
 /// - un contorno lunghissimo per la sua area: lettere, scritte, frammenti
 ///   sparsi, non una persona.
-bool maskWorthLifting(Float32List mask, int width, int height) {
+bool maskWorthLifting(Float32List mask, int width, int height) =>
+    maskRejection(mask, width, height) == null;
+
+/// Perche' un ritaglio non merita il rilievo, con i numeri, o null se lo
+/// merita: per il log, dove si capisce quale soglia ha tenuto piatta una
+/// copertina.
+String? maskRejection(Float32List mask, int width, int height) {
   // Su una griglia piccola: bastano le proporzioni.
   const g = 256;
   final cells = Uint8List(g * g);
@@ -81,8 +87,13 @@ bool maskWorthLifting(Float32List mask, int width, int height) {
     }
   }
   final coverage = sum / (g * g);
-  if (coverage <= 0.05 || coverage >= 0.8) return false;
-  if (seen == 0 || unsure / seen > 0.5) return false;
+  final cov = 'copertura ${coverage.toStringAsFixed(2)}';
+  if (coverage <= 0.05) return '$cov: soggetto troppo piccolo';
+  if (coverage >= 0.8) return "$cov: quasi tutta l'immagine";
+  final unsureShare = seen == 0 ? 1.0 : unsure / seen;
+  if (unsureShare > 0.5) {
+    return '$cov, incerti ${unsureShare.toStringAsFixed(2)}: bordo incerto';
+  }
   var edges = 0;
   for (var y = 0; y < g; y++) {
     for (var x = 0; x < g; x++) {
@@ -91,7 +102,11 @@ bool maskWorthLifting(Float32List mask, int width, int height) {
       if (y + 1 < g && cells[(y + 1) * g + x] != c) edges++;
     }
   }
-  return edges / math.sqrt(area) <= 30;
+  final ragged = edges / math.sqrt(area);
+  if (ragged > 30) {
+    return '$cov, contorno ${ragged.toStringAsFixed(1)}: frammenti o scritte';
+  }
+  return null;
 }
 
 /// L'immagine da cui si parte: decodificata, girata come va, e non piu'
@@ -123,15 +138,23 @@ img.Image? subjectSource(Uint8List bytes) {
 /// [subjectNetInput] alla sua uscita, [subjectNetSize] al quadrato.
 Uint8List? liftSubject(
   Uint8List bytes,
-  Float32List Function(Float32List input) net,
-) {
+  Float32List Function(Float32List input) net, {
+  void Function(String reason)? onReject,
+}) {
   final image = subjectSource(bytes);
-  if (image == null) return null;
+  if (image == null) {
+    onReject?.call("non e' un'immagine");
+    return null;
+  }
   final raw = net(subjectNetInput(image));
   final square = normalizeMask(raw);
   final w = image.width, h = image.height;
   final mask = _resize(square, subjectNetSize, w, h);
-  if (!maskWorthLifting(mask, w, h)) return null;
+  final rejection = maskRejection(mask, w, h);
+  if (rejection != null) {
+    onReject?.call(rejection);
+    return null;
+  }
   final out = img.Image(width: w, height: h, numChannels: 4);
   for (final p in image) {
     // Il bordo un po' piu' netto di come esce dalla rete: le mezze tinte

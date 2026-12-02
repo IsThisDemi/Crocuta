@@ -6,12 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../design/app_theme.dart';
 import '../services/voice_assistant.dart';
+import '../services/whisper_speech.dart';
 import '../design/spot.dart';
 import 'glass_surfaces.dart';
 
-/// Se l'assistente vocale c'e': su Linux il riconoscimento del sistema
-/// manca (speech_to_text non lo supporta), e il microfono non si mostra.
-bool get voiceSupported => !Platform.isLinux;
+/// Se l'assistente vocale c'e': su Linux il sistema non ha un
+/// riconoscimento, e serve Whisper (il modello accanto all'app, e parec o
+/// arecord per registrare). Senza, il microfono non si mostra.
+bool get voiceSupported =>
+    !Platform.isLinux || (WhisperSpeech.isSupported && linuxCanRecord);
 
 /// Apre l'assistente vocale, gia' in ascolto.
 ///

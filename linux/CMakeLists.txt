@@ -134,6 +134,16 @@ if(EXISTS "${SUBJECT_MODEL}")
     RENAME "subject.onnx" COMPONENT Runtime)
 endif()
 
+# Whisper, il riconoscimento vocale (lib/services/whisper.dart), se
+# tool/build_linux.sh l'ha scaricato: in data/whisper accanto all'app. Senza,
+# l'assistente vocale non si mostra.
+set(WHISPER_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../assets/models/whisper")
+if(EXISTS "${WHISPER_DIR}/encoder.onnx" AND EXISTS "${WHISPER_DIR}/decoder.onnx")
+  install(FILES "${WHISPER_DIR}/encoder.onnx" "${WHISPER_DIR}/decoder.onnx"
+    "${WHISPER_DIR}/tokenizer.json" "${WHISPER_DIR}/generation_config.json"
+    DESTINATION "${INSTALL_BUNDLE_DATA_DIR}/whisper" COMPONENT Runtime)
+endif()
+
 # Install the AOT library on non-Debug builds only.
 if(NOT CMAKE_BUILD_TYPE MATCHES "Debug")
   install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"

@@ -7,9 +7,13 @@
 
 #include <windows.h>
 #include <sapi.h>
+#include <atomic>
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <string>
+#include <thread>
+#include <vector>
 
 namespace speech_to_text_windows {
 
@@ -42,6 +46,12 @@ class SpeechToTextWindowsPlugin : public flutter::Plugin {
                      std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
   HRESULT CreateAudioInput(ISpAudio** audio);
 
+  // Crocuta: l'audio grezzo del microfono, per Whisper (vedi CROCUTA.md).
+  void CaptureStart(std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
+  void CaptureRead(std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
+  void CaptureStop(std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
+  void EndCapture();
+
   void SendTextRecognition(const std::string& text, bool is_final = false);
   void SendError(const std::string& error);
   void SendStatus(const std::string& status);
@@ -62,6 +72,14 @@ class SpeechToTextWindowsPlugin : public flutter::Plugin {
   std::mutex m_mutex;
   bool m_initialized;
   bool m_listening;
+
+  // Crocuta: la registrazione per Whisper. Il thread legge il microfono e
+  // accumula in m_captured; Dart lo svuota con captureRead.
+  std::thread m_captureThread;
+  std::atomic<bool> m_capturing{false};
+  std::mutex m_captureMutex;
+  std::vector<uint8_t> m_captured;
+  HRESULT m_captureError = S_OK;
 
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> m_channel;
   flutter::PluginRegistrarWindows* m_registrar;

@@ -87,13 +87,30 @@ class SubjectLift {
     final bytes =
         await _download(hiResArtwork(url) ?? url) ??
         (hiResArtwork(url) == null ? null : await _download(url));
-    if (bytes == null) return null; // la rete: si riprova la prossima volta
+    // Nel log un pezzo dell'indirizzo basta a riconoscere la copertina.
+    final name = url.length > 48 ? '…${url.substring(url.length - 48)}' : url;
+    if (bytes == null) {
+      debugPrint('rilievo: $name non scaricata, si riprova');
+      return null; // la rete: si riprova la prossima volta
+    }
     final Uint8List? lifted;
+    final clock = Stopwatch()..start();
     try {
       final model = _netModel;
-      lifted = model != null
-          ? await (_worker ??= _SubjectWorker(model)).lift(bytes)
-          : await _channel.invokeMethod<Uint8List>('lift', bytes);
+      if (model != null) {
+        final (png, reason) = await (_worker ??= _SubjectWorker(
+          model,
+        )).lift(bytes);
+        lifted = png;
+        debugPrint(
+          png != null
+              ? 'rilievo: $name staccata in ${clock.elapsedMilliseconds} ms'
+              : 'rilievo: $name piatta ($reason) in '
+                    '${clock.elapsedMilliseconds} ms',
+        );
+      } else {
+        lifted = await _channel.invokeMethod<Uint8List>('lift', bytes);
+      }
     } on PlatformException catch (e) {
       // Anche ML Kit che sta ancora scaricando il suo modello: si riprova
       // la prossima volta, senza segnare che il soggetto non c'e'.
@@ -151,14 +168,16 @@ class _SubjectWorker {
     return await inbox.first as SendPort;
   }
 
-  Future<Uint8List?> lift(Uint8List bytes) async {
+  /// Il PNG del soggetto, o null col motivo per cui resta piatta.
+  Future<(Uint8List?, String?)> lift(Uint8List bytes) async {
     final port = await _port;
     final reply = ReceivePort();
     port.send((TransferableTypedData.fromList([bytes]), reply.sendPort));
     final msg = await reply.first;
     reply.close();
     if (msg is String) throw SubjectNetException(msg);
-    return (msg as TransferableTypedData?)?.materialize().asUint8List();
+    final (png, reason) = msg as (TransferableTypedData?, String?);
+    return (png?.materialize().asUint8List(), reason);
   }
 }
 
@@ -173,11 +192,16 @@ void _subjectWorkerMain((SendPort, String) args) {
     idle?.cancel();
     try {
       final current = net ??= OnnxSubjectNet.fromFile(model);
+      String? reason;
       final png = liftSubject(
         data.materialize().asUint8List(),
         (input) => current.run(input, subjectNetSize),
+        onReject: (r) => reason = r,
       );
-      reply.send(png == null ? null : TransferableTypedData.fromList([png]));
+      reply.send((
+        png == null ? null : TransferableTypedData.fromList([png]),
+        reason,
+      ));
     } catch (e) {
       reply.send('$e');
     } finally {
