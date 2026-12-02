@@ -31,6 +31,10 @@ subscription, no ads, no account. Songs flow into each other on the beat,
 the vocals step aside when you want to sing, and your library is waiting on
 every device you own.
 
+<p align="center">
+  <a href="docs/readme/crocuta-launch.mp4"><img src="docs/readme/launch.jpg" alt="Watch the Crocuta launch film (1:28)" width="88%"></a>
+</p>
+
 ## ✦ Why Crocuta
 
 <table>
