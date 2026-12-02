@@ -19,6 +19,7 @@ import 'track_analyzer.dart';
 import 'waveform.dart';
 import 'karaoke.dart';
 import 'mini_player_window.dart';
+import 'mix_choice.dart';
 import 'mix_info.dart';
 import 'radio_seeds.dart';
 import 'shuffle_order.dart';
@@ -590,6 +591,7 @@ class PlayerController extends Notifier<PlayerState> {
     List<Track>? queue,
     Duration? startAt,
   }) async {
+    _dropPreview();
     _abortCrossfade();
     _retryCount = 0;
     var q = queue ?? [track];
@@ -1137,10 +1139,19 @@ class PlayerController extends Notifier<PlayerState> {
     final ni = _upcomingIndex();
     if (ni >= s.queue.length) return null;
     final next = s.queue[ni];
-    // The next track of the same album is not mixed.
-    if (cur.albumId != null && next.albumId == cur.albumId) return null;
+    // A transition set by hand in the mix editor (mix_choice.dart).
+    final choice = ref.read(mixChoicesProvider.notifier).of(cur.id, next.id);
+    // The next track of the same album is not mixed, unless you set the
+    // transition yourself.
+    if (cur.albumId != null && next.albumId == cur.albumId && choice.isAuto) {
+      return null;
+    }
     final late = _lateFor == cur.id ? _lateFrom : null;
-    final key = '${cur.id}>${next.id}${late == null ? '' : '@$late'}';
+    // The choice is part of the key: changed in the editor while the song
+    // plays, the plan is made again before the mix starts.
+    final key =
+        '${cur.id}>${next.id}${late == null ? '' : '@$late'}'
+        '${choice.isAuto ? '' : '#${choice.hashCode}'}';
     if (_beatPlanKey == key) return _beatPlan;
     if (_vocalsDoneFor != cur.id) return null;
     if (!_vocalsStartOf.containsKey(next.id)) return null;
@@ -1168,6 +1179,7 @@ class PlayerController extends Notifier<PlayerState> {
       // The playing track may itself be shifted, by the mix that brought
       // it: its key is the one that is heard.
       outKeyShift: _keyShift[_player] ?? 0,
+      choice: choice,
     );
     if (plan != null) {
       debugPrint(
@@ -1951,7 +1963,9 @@ class PlayerController extends Notifier<PlayerState> {
     // The new track's lyrics, to know where its vocals will end.
     unawaited(_loadVocalsEnd(nextTrack));
 
-    ref.read(recentlyPlayedProvider.notifier).add(nextTrack);
+    if (!_previewing) {
+      ref.read(recentlyPlayedProvider.notifier).add(nextTrack);
+    }
     _persist(now: true);
     _warmNextTrack(nextTrack);
     // Also after a mix: the radio only restocked on a normal track change,
@@ -1981,7 +1995,7 @@ class PlayerController extends Notifier<PlayerState> {
     }
     // Registered here and not in playTrack, so that advancing in the queue
     // counts too: before, only the track picked by hand ended up in recents.
-    ref.read(recentlyPlayedProvider.notifier).add(track);
+    if (!_previewing) ref.read(recentlyPlayedProvider.notifier).add(track);
     _persist(now: true);
     unawaited(_loadVocalsEnd(track));
     _warmNextTrack(track);
@@ -2266,7 +2280,7 @@ class PlayerController extends Notifier<PlayerState> {
   /// fires several times a second, and writing every tick would hammer Hive
   /// for no benefit.
   void _persist({bool now = false}) {
-    if (!_restored) return;
+    if (!_restored || _previewing) return;
     if (!now) {
       final since = DateTime.now().difference(_lastPersist);
       if (since < const Duration(seconds: 5)) return;
@@ -2617,7 +2631,7 @@ class PlayerController extends Notifier<PlayerState> {
   /// Records play count and listen duration for stats.
   void _recordStats() {
     final trackId = _lastStatsTrackId ?? state.current?.id;
-    if (trackId == null) return;
+    if (trackId == null || _previewing) return;
     Duration? listenDuration;
     if (_playStartedAt != null) {
       listenDuration = _listened;
@@ -2958,6 +2972,196 @@ class PlayerController extends Notifier<PlayerState> {
     unawaited(_setTempo(_base, rate * (1 + nudge)));
   }
 
+  /// What the mix editor shows for "[out] then [incoming]": it downloads
+  /// and analyses both if needed, and reads their lyrics for the vocals.
+  /// Null if one of them can't be analysed.
+  Future<MixPair?> inspectMix(Track out, Track incoming) async {
+    try {
+      final service = ref.read(youtubeServiceProvider);
+      final preloader = ref.read(songPreloaderProvider);
+      Future<(BeatGrid?, List<double>?)> analyse(Track t) async {
+        final id = await service.audioIdFor(t.id);
+        if (await preloader.fileFor(id) == null) {
+          await preloader
+              .ensureDownloaded(id)
+              .timeout(const Duration(seconds: 90));
+        }
+        final grid = await _analyzer.gridFor(id);
+        return (grid, grid == null ? null : await _analyzer.envelopeFor(id));
+      }
+
+      Future<Lyrics?> lyrics(Track t) async {
+        try {
+          return await lyricsFor(ref, title: t.title, artist: t.author);
+        } catch (_) {
+          return null;
+        }
+      }
+
+      final (a, aEnv) = await analyse(out);
+      final (b, bEnv) = await analyse(incoming);
+      if (a == null || b == null) return null;
+      final outLyrics = await lyrics(out);
+      final inLyrics = await lyrics(incoming);
+      final end = vocalsEndOf(outLyrics);
+      final start = vocalsStartOf(inLyrics);
+      return MixPair(
+        out: out,
+        incoming: incoming,
+        outGrid: a.outro,
+        inGrid: b,
+        outWave: waveformOf(a, envelope: aEnv),
+        inWave: waveformOf(b, envelope: bEnv),
+        outVocalsEnd: end == null ? null : end.inMilliseconds / 1000,
+        inVocalsStart: start == null ? null : start.inMilliseconds / 1000,
+        outLines: [
+          for (final l in outLyrics?.lines ?? const <LyricsLine>[])
+            l.time.inMilliseconds / 1000,
+        ],
+      );
+    } catch (e) {
+      debugPrint('mix editor: ${out.title} > ${incoming.title} not ready ($e)');
+      return null;
+    }
+  }
+
+  /// A mix editor preview is playing: the session isn't saved and the
+  /// tracks don't count in stats or recents.
+  bool _previewing = false;
+  int _previewToken = 0;
+  ({
+    List<Track> queue,
+    int index,
+    Duration position,
+    bool playing,
+    bool automix,
+    RepeatMode repeat,
+    bool radio,
+  })?
+  _beforePreview;
+
+  /// Which pair the preview is playing, null when none.
+  final previewingMix = ValueNotifier<String?>(null);
+
+  /// Plays the transition from [out] to [incoming] as it will sound, with
+  /// the choice saved for the pair, through the real mix engine. It starts
+  /// a few seconds before the mix, so the incoming track and the stems get
+  /// ready as they do in a real one, and when the mix is over it puts back
+  /// what was playing, where it was.
+  Future<void> previewMix(Track out, Track incoming, BeatMixPlan plan) async {
+    final token = ++_previewToken;
+    if (!_previewing) {
+      _recordStats();
+      final s = state;
+      _beforePreview = (
+        queue: s.queue,
+        index: s.currentIndex,
+        position: s.position,
+        playing: s.isPlaying,
+        automix: s.automix,
+        repeat: s.repeat,
+        radio: ref.read(radioProvider),
+      );
+      _previewing = true;
+    }
+    previewingMix.value = mixPairKey(out.id, incoming.id);
+    ref.read(radioProvider.notifier).set(false);
+    _abortCrossfade();
+    state = state.copyWith(
+      queue: [out, incoming],
+      currentIndex: 0,
+      automix: true,
+      repeat: RepeatMode.off,
+      isLoading: true,
+      isPlaying: false,
+      position: Duration.zero,
+      duration: Duration.zero,
+      clearError: true,
+    );
+    const lead = 12.0;
+    final from = math.max(0.0, plan.outStart - lead);
+    await _loadAndPlay(
+      out,
+      startAt: Duration(milliseconds: (from * 1000).round()),
+    );
+    // Over when the incoming track has played the whole mix and a couple
+    // of seconds more; never more than the time it should have taken.
+    final limit = DateTime.now().add(
+      Duration(seconds: (lead + plan.length / plan.speed + 20).round()),
+    );
+    final after = plan.inStart + plan.length * plan.speed + 2;
+    var started = false;
+    var paused = false;
+    var stillFor = 0;
+    while (token == _previewToken && _previewing) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      final s = state;
+      final done =
+          s.currentIndex == 1 &&
+          !s.mixing &&
+          s.position.inMilliseconds / 1000 >= after;
+      if (s.isPlaying) started = true;
+      // Paused by hand: the preview is over, and what was playing comes
+      // back paused too.
+      // A brief stop while the players swap doesn't count.
+      stillFor = started && !s.isPlaying && !s.isLoading ? stillFor + 1 : 0;
+      paused = stillFor >= 4;
+      if (done || paused || DateTime.now().isAfter(limit)) break;
+    }
+    if (token == _previewToken) await endMixPreview(resume: !paused);
+  }
+
+  /// Forgets the preview without putting anything back: something else was
+  /// chosen to play meanwhile.
+  void _dropPreview() {
+    if (!_previewing) return;
+    _previewToken++;
+    _previewing = false;
+    _beforePreview = null;
+    previewingMix.value = null;
+  }
+
+  /// Stops the preview, if there's one, and puts back what was playing.
+  Future<void> endMixPreview({bool resume = true}) async {
+    final b = _beforePreview;
+    if (!_previewing || b == null) return;
+    _previewToken++;
+    _abortCrossfade();
+    _playStartedAt = null;
+    _playingSince = null;
+    _listened = Duration.zero;
+    _lastStatsTrackId = null;
+    ref.read(radioProvider.notifier).set(b.radio);
+    final has = b.index >= 0 && b.index < b.queue.length;
+    state = state.copyWith(
+      queue: b.queue,
+      currentIndex: b.index,
+      automix: b.automix,
+      repeat: b.repeat,
+      position: b.position,
+      isPlaying: false,
+      isLoading: has && b.playing && resume,
+    );
+    if (has) {
+      final play = b.playing && resume;
+      await _loadAndPlay(b.queue[b.index], startAt: b.position, paused: !play);
+      if (play) _playStartedAt = DateTime.now();
+      _lastStatsTrackId = b.queue[b.index].id;
+    } else {
+      await _player.stop();
+      state = const PlayerState().copyWith(
+        automix: b.automix,
+        repeat: b.repeat,
+        shuffle: state.shuffle,
+        volume: state.volume,
+      );
+    }
+    _previewing = false;
+    _beforePreview = null;
+    previewingMix.value = null;
+    _persist(now: true);
+  }
+
   /// A track's tempo and key, for the reordering. It downloads it into the
   /// stock if it is not there: the analysis reads from disk. Null if it fails.
   Future<MixTraits?> mixTraitsOf(Track track) async {
@@ -3100,6 +3304,16 @@ class PlayerController extends Notifier<PlayerState> {
     if (on && state.current != null) unawaited(_loadVocalsEnd(state.current!));
   }
 
+  /// Inserts [track] among the songs up next, [offset] places after the
+  /// playing one: 0 plays it next. For the party's guests (party.dart).
+  void insertUpcoming(Track track, int offset) {
+    final q = [...state.queue];
+    final at = (state.currentIndex + 1 + offset).clamp(0, q.length);
+    q.insert(at, track);
+    state = state.copyWith(queue: q);
+    _persist(now: true);
+  }
+
   /// Inserts a track right after the currently playing one.
   void playNext(Track track) {
     final q = [...state.queue];
@@ -3182,6 +3396,7 @@ class PlayerController extends Notifier<PlayerState> {
   }
 
   void clearQueue() {
+    _dropPreview();
     _recordStats();
     _player.stop();
     _pendingResume = null;

@@ -82,7 +82,7 @@ void main() {
     await capture(
       tester,
       const FavoritesScreen(),
-      name: 'preferiti_ordina_menu',
+      name: 'liked_sort_menu',
       overrides: _overrides,
       interact: _openMenu,
     );
@@ -109,7 +109,7 @@ void main() {
     await capture(
       tester,
       const FavoritesScreen(),
-      name: 'preferiti_ordina_menu_mac',
+      name: 'liked_sort_menu_mac',
       size: const Size(1280, 860),
       overrides: _overrides,
       interact: (t) async {
@@ -127,7 +127,7 @@ void main() {
       await capture(
         tester,
         const FavoritesScreen(),
-        name: 'preferiti_per_titolo',
+        name: 'liked_by_title',
         size: _tall,
         overrides: _overrides,
         interact: (t) async {
@@ -151,7 +151,7 @@ void main() {
       await capture(
         tester,
         const FavoritesScreen(),
-        name: 'preferiti_filtro_vuoto',
+        name: 'liked_filter_empty',
         size: _tall,
         overrides: _overrides,
         // No downloaded songs: "Downloaded Only" empties the list.
@@ -179,7 +179,7 @@ void main() {
     await capture(
       tester,
       const FavoritesScreen(),
-      name: 'preferiti_senza_espliciti',
+      name: 'liked_no_explicit',
       size: _tall,
       overrides: _overrides,
       interact: (t) async {

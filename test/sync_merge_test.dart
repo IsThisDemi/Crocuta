@@ -229,4 +229,33 @@ void main() {
       [100, 200],
     ]);
   });
+
+  test('hand-set transitions: the newer change wins, a reset included', () {
+    final local = _side()
+      ..['mixes'] = {
+        'a>b': {'k': 'fade', 't': 100},
+        'c>d': {'k': 'echo', 't': 500},
+      };
+    final remote = _side()
+      ..['mixes'] = {
+        'a>b': {'k': 'filterBuild', 'b': 8, 't': 200},
+        // Reset to Auto on the other device, after the local choice.
+        'c>d': {'t': 600},
+        'e>f': {'k': 'cut', 't': 50},
+      };
+    final out = SyncService.mergeForTest(local: local, remote: remote);
+    final mixes = out['mixes'] as Map;
+    expect(mixes['a>b'], {'k': 'filterBuild', 'b': 8, 't': 200});
+    expect(mixes['c>d'], {'t': 600});
+    expect(mixes['e>f'], {'k': 'cut', 't': 50});
+  });
+
+  test('a device without mixes yet keeps the other one\'s', () {
+    final remote = _side()
+      ..['mixes'] = {
+        'a>b': {'k': 'fade', 't': 100},
+      };
+    final out = SyncService.mergeForTest(local: _side(), remote: remote);
+    expect((out['mixes'] as Map).keys, ['a>b']);
+  });
 }

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../models/lyrics.dart';
 import 'beat_analysis.dart';
 import 'key_analysis.dart';
+import 'mix_choice.dart';
 import 'phrase_analysis.dart';
 
 /// Where the vocals end: the last line with text, plus the time to sing it.
@@ -1315,6 +1316,7 @@ BeatMixPlan? planBeatMix({
   bool stems = false,
   double? notBefore,
   int outKeyShift = 0,
+  MixChoice? choice,
 }) {
   // Phrases are searched once: the outgoing track on its end grid, the
   // incoming one on its start grid, the same ones the mix uses.
@@ -1333,8 +1335,13 @@ BeatMixPlan? planBeatMix({
     echoFirst: echoFirst,
     notBefore: notBefore,
     outKeyShift: outKeyShift,
+    choice: choice,
   );
-  if (!stems) return plan(echoFirst: false);
+  // A handover decided by hand doesn't move to the last sung bar: it's
+  // already where you put it.
+  if (!stems || (choice != null && !choice.isAuto)) {
+    return plan(echoFirst: false);
+  }
   // First the move only stems allow: entering on the last sung bar and
   // sending it into echo. If the incoming track sings too early for the echo
   // to fit, the usual mix — which waits for the end of the line and
@@ -1358,17 +1365,22 @@ BeatMixPlan? _planBeatMix({
   bool echoFirst = false,
   double? notBefore,
   int outKeyShift = 0,
+  MixChoice? choice,
 }) {
   final sure =
       out.confidence >= minConfidence && incoming.confidence >= minConfidence;
   final blend = sure ? tempoBlend(out.bpm, incoming.bpm) : null;
-  if (blend == null) {
+  // Without shared beats, or if you chose a style that doesn't need them:
+  // the cut or the fade. A beat-matched style chosen on two tracks that
+  // don't agree becomes the cut: overlapping beats sound worse.
+  if (blend == null || (choice?.unmatched ?? false)) {
     return _planCut(
       out: out,
       incoming: incoming,
       outMap: outMap,
       vocalsEnd: vocalsEnd,
       notBefore: notBefore,
+      choice: choice,
     );
   }
   final speed = blend.inc;
@@ -1444,6 +1456,14 @@ BeatMixPlan? _planBeatMix({
   );
   var kind = style.kind;
   final why = [style.reason];
+  // The style or length chosen by hand: they hold even against AutoMix's
+  // rules (the long blend on vocals that arrive early, for example).
+  final manual = choice?.kind != null || choice?.bars != null;
+  if (choice?.kind case final k?) {
+    kind = k;
+    why.add('style chosen by hand: ${k.name}');
+  }
+
   var bars = switch (kind) {
     // Thirty-two only if outro and intro both have them, and if they fit in a
     // minute: beyond that, even the best blend feels long.
@@ -1462,6 +1482,13 @@ BeatMixPlan? _planBeatMix({
     }
     if (bars < 16) kind = MixKind.quick;
   }
+  if (manual) {
+    bars = choice?.bars ?? (kind == MixKind.echo ? 2 : bars);
+    bars = bars.clamp(1, 32);
+    if (kind == MixKind.blend && bars < 16) kind = MixKind.quick;
+    if (kind == MixKind.quick && bars >= 16) kind = MixKind.blend;
+    if (choice?.bars != null) why.add('$bars bars chosen by hand');
+  }
 
   // --- Where the incoming track starts ---
   //
@@ -1479,6 +1506,12 @@ BeatMixPlan? _planBeatMix({
       final snapped = incoming.firstBar + k * incoming.barLength;
       if (snapped >= inFirst - 1e-6) inStart = snapped;
     }
+  }
+  // Where it enters, chosen by hand: on the nearest bar of its grid.
+  if (choice?.inStart case final x?) {
+    final k = ((x - incoming.firstBar) / incoming.barLength).roundToDouble();
+    inStart = math.max(0, incoming.firstBar + k * incoming.barLength);
+    why.add("entry chosen by hand at ${inStart.toStringAsFixed(1)} s");
   }
 
   // From where to exit, for a mix of length [length].
@@ -1663,7 +1696,8 @@ BeatMixPlan? _planBeatMix({
       inVocalsStart != null &&
       inVocalsStart > inStart &&
       !echoFirst &&
-      !duckable) {
+      !duckable &&
+      !manual) {
     final room = inToOut(inVocalsStart - inStart);
     final fit = (room / bar).floor();
     if (fit < 4) {
@@ -1685,12 +1719,20 @@ BeatMixPlan? _planBeatMix({
     start = pickStart(length);
     if (outMap.phrased) start = onPhrase(start, length);
   }
+  // The exit chosen by hand: on the nearest bar, and never before the music
+  // starts.
+  if (choice?.outStart case final x?) {
+    final k = ((x - out.firstBar) / out.barLength).roundToDouble();
+    start = math.max(out.musicStart, out.firstBar + k * out.barLength);
+    why.add("exit chosen by hand at ${start.toStringAsFixed(1)} s");
+  }
   // If the loop is needed to get to the end, at most eight bars: the same bar
   // repeated sixteen times, for half a minute, is noticeable. And the drop
   // swap wants the outgoing track full until the drop, not a looped bar. The
   // filter build holds up the loop: under the rising highpass it's a DJ's
   // "loop roll".
-  if ((kind == MixKind.blend ||
+  if (!manual &&
+      (kind == MixKind.blend ||
           kind == MixKind.rolling ||
           kind == MixKind.dropSwap) &&
       start + length > out.musicEnd) {
@@ -1855,6 +1897,7 @@ BeatMixPlan _planCut({
   required PhraseMap outMap,
   double? vocalsEnd,
   double? notBefore,
+  MixChoice? choice,
 }) {
   final outTypical = out.medianLevel;
   final inTypical = incoming.medianLevel;
@@ -1867,8 +1910,14 @@ BeatMixPlan _planCut({
       outTypical != null && outTail != null && outTail <= outTypical - 6;
   final quietStart =
       inTypical != null && inHead != null && inHead <= inTypical - 6;
-  final fade = quietEnd || quietStart;
-  final reason = !fade
+  final fade = switch (choice?.kind) {
+    MixKind.fade => true,
+    MixKind.cut => false,
+    _ => quietEnd || quietStart,
+  };
+  final reason = choice?.kind == MixKind.fade || choice?.kind == MixKind.cut
+      ? 'style chosen by hand: ${choice!.kind!.name}'
+      : !fade
       ? 'beats that do not match: filtered transition with echo'
       : quietEnd
       ? 'beats that do not match, the outgoing track ends fading out'
@@ -1916,6 +1965,10 @@ BeatMixPlan _planCut({
     }
   }
   drop = math.min(drop, out.musicEnd);
+  // The exit and entry chosen by hand, as they are: without shared beats
+  // there's no bar to align them on.
+  if (choice?.outStart case final x?) drop = x + before;
+  if (choice?.inStart case final x?) inStart = math.max(0, x);
   if (notBefore != null && drop - before < notBefore) drop = notBefore + before;
   final start = math.max(out.musicStart, drop - before);
 

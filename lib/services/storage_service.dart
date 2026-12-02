@@ -22,6 +22,7 @@ class StorageService {
   static const _loudnessBoxName = 'loudness';
   static const _beatsBoxName = 'beats';
   static const _lyricsBoxName = 'lyrics';
+  static const _mixesBoxName = 'mixes';
 
   late final Box _favoritesBox;
   late final Box _stateBox;
@@ -35,6 +36,7 @@ class StorageService {
   late final Box _playLogBox;
   late final Box _statTracksBox;
   late final Box _loudnessBox;
+  late final Box _mixesBox;
   late final Box _beatsBox;
   late final Box _lyricsBox;
 
@@ -64,6 +66,7 @@ class StorageService {
     _playLogBox = await Hive.openBox(_playLogBoxName);
     _statTracksBox = await Hive.openBox(_statTracksBoxName);
     _loudnessBox = await Hive.openBox(_loudnessBoxName);
+    _mixesBox = await Hive.openBox(_mixesBoxName);
     _beatsBox = await Hive.openBox(_beatsBoxName);
     _lyricsBox = await Hive.openBox(_lyricsBoxName);
     await _prepareForSync();
@@ -995,6 +998,24 @@ class StorageService {
 
   /// YouTube's `loudnessDb` for every track already resolved. Also needed
   /// for those playing from a file, for which YouTube isn't asked anything.
+  /// The transitions set by hand in the mix editor, by pair key
+  /// ("outId>inId"), each with when it was changed (`t`, ms since epoch).
+  /// A pair reset to Auto stays as just its time, so sync knows the reset
+  /// is newer than an older choice on another device.
+  Map<String, Map<String, dynamic>> get mixChoices => {
+    for (final e in _mixesBox.toMap().entries)
+      e.key.toString(): Map<String, dynamic>.from(e.value as Map),
+  };
+
+  Future<void> putMixChoice(String pair, Map<String, dynamic> entry) =>
+      _mixesBox.put(pair, entry);
+
+  /// Replaces them all, after a sync.
+  Future<void> replaceMixChoices(Map<String, Map<String, dynamic>> all) async {
+    await _mixesBox.clear();
+    await _mixesBox.putAll(all);
+  }
+
   double? loudnessOf(String id) => (_loudnessBox.get(id) as num?)?.toDouble();
 
   Future<void> saveLoudness(String id, double db) async {

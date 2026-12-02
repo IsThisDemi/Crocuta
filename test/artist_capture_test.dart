@@ -118,7 +118,7 @@ void main() {
     await capture(
       tester,
       const ArtistScreen(browseId: 'UC1', name: 'PinkPantheress'),
-      name: 'artista',
+      name: 'artist',
       safeAreaTop: 59,
       overrides: [
         playerProvider.overrideWith(() => FakePlayer(const PlayerState())),
@@ -153,7 +153,7 @@ void main() {
     await capture(
       tester,
       const ArtistScreen(browseId: 'UC1', name: 'PinkPantheress'),
-      name: 'artista_misure',
+      name: 'artist_sizes',
       safeAreaTop: 59,
       overrides: [
         playerProvider.overrideWith(() => FakePlayer(const PlayerState())),
@@ -181,7 +181,7 @@ void main() {
     await capture(
       tester,
       const ArtistScreen(browseId: 'UC1', name: 'PinkPantheress'),
-      name: 'artista_macchia',
+      name: 'artist_blob',
       safeAreaTop: 59,
       overrides: [
         playerProvider.overrideWith(() => FakePlayer(const PlayerState())),
@@ -191,7 +191,7 @@ void main() {
 
     // On the pixels and not on the tree: a clip that doesn't paint, or the
     // gray placeholder in place of the photo, aren't visible in the tree.
-    final read = await pixelsOf(tester, 'artista_macchia');
+    final read = await pixelsOf(tester, 'artist_blob');
     final spot = tester.getRect(photoSpot);
 
     // The fixture is light (red above 200): at the center of the blob it's there.
@@ -217,7 +217,7 @@ void main() {
     await capture(
       tester,
       const ArtistScreen(browseId: 'UC1', name: 'PinkPantheress'),
-      name: 'artista_largo',
+      name: 'artist_wide',
       size: const Size(1440, 900),
       overrides: [
         playerProvider.overrideWith(() => FakePlayer(const PlayerState())),

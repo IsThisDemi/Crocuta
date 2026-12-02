@@ -43,7 +43,7 @@ void main() {
     await capture(
       tester,
       const AppShell(),
-      name: 'macchia_shell_largo',
+      name: 'blob_shell_wide',
       size: const Size(1300, 820),
       overrides: _playing,
     );
@@ -66,7 +66,7 @@ void main() {
     await capture(
       tester,
       const AppShell(),
-      name: 'macchia_shell_telefono',
+      name: 'blob_shell_phone',
       overrides: _playing,
     );
     expect(find.byType(DenRail), findsNothing);
@@ -92,7 +92,7 @@ void main() {
     await capture(
       tester,
       const AppShell(),
-      name: 'macchia_shell_libreria',
+      name: 'blob_shell_library',
       overrides: _playing,
       interact: (t) async {
         await t.tap(

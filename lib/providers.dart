@@ -16,6 +16,7 @@ import 'services/downloads_controller.dart';
 import 'services/eq_controller.dart';
 import 'services/follows_controller.dart';
 import 'services/mini_player_window.dart';
+import 'services/mix_choice.dart';
 import 'services/now_playing_service.dart';
 import 'services/pot_service.dart';
 import 'services/player_controller.dart';
@@ -240,6 +241,7 @@ Future<SyncOutcome> runSync(WidgetRef ref) async {
   ref.invalidate(followsProvider);
   ref.invalidate(statsProvider);
   ref.invalidate(lastSyncProvider);
+  ref.invalidate(mixChoicesProvider);
   return outcome;
 }
 

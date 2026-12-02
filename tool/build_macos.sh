@@ -2,7 +2,7 @@
 #
 # Builds the macOS app in release, ad-hoc signed.
 #
-# Uso:  ./tool/build_macos.sh [--debug] [--with-env]
+# Usage: ./tool/build_macos.sh [--debug] [--with-env]
 #
 set -euo pipefail
 

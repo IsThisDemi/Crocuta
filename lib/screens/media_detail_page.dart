@@ -18,6 +18,7 @@ import '../widgets/spot_controls.dart';
 import '../widgets/thumbnail.dart';
 import '../widgets/track_tile.dart';
 import '../widgets/content_width.dart';
+import '../widgets/mix_editor.dart';
 
 /// Everything a media detail page needs to render.
 class MediaDetail {
@@ -112,6 +113,7 @@ class MediaDetailPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tracks = detail.tracks;
+    final mixes = tracks.length > 1 && ref.watch(mixTransitionsShownProvider);
 
     // The page takes its colour from its own artwork rather than from
     // whatever is playing: on an album page the album decides, the way
@@ -183,7 +185,7 @@ class MediaDetailPage extends ConsumerWidget {
                             ),
                           )
                     else ...[
-                      for (var i = 0; i < tracks.length; i++)
+                      for (var i = 0; i < tracks.length; i++) ...[
                         _Row(
                           track: tracks[i],
                           queue: tracks,
@@ -192,6 +194,14 @@ class MediaDetailPage extends ConsumerWidget {
                           trailing: detail.trailingBuilder?.call(tracks[i], i),
                           onSwipeRemove: detail.onSwipeRemove,
                         ),
+                        // The transition into the next song, as it will
+                        // play from this list.
+                        if (mixes && i + 1 < tracks.length)
+                          MixTransitionChip(
+                            out: tracks[i],
+                            incoming: tracks[i + 1],
+                          ),
+                      ],
                       _Footnote(parts: detail.footnote),
                       ?detail.footer,
                     ],
@@ -254,6 +264,20 @@ class _Header extends ConsumerWidget {
                       player.playTrack(start, queue: tracks);
                     },
                   ),
+                  // The transitions between the songs, to set them by hand
+                  // like a DJ: shown between the rows.
+                  if (tracks.length > 1)
+                    _RoundAction(
+                      icon: Icons.swap_vert_rounded,
+                      label: 'Mixes',
+                      // On the phone the word doesn't fit next to the
+                      // other two: the icon alone.
+                      iconOnly: !wide,
+                      active: ref.watch(mixTransitionsShownProvider),
+                      onTap: ref
+                          .read(mixTransitionsShownProvider.notifier)
+                          .toggle,
+                    ),
                 ],
               );
 
@@ -373,18 +397,40 @@ class _RoundAction extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
+  /// On, for a toggle: the word takes the record's colour too.
+  final bool active;
+
+  /// Just the icon, with the word as its tooltip.
+  final bool iconOnly;
+
   const _RoundAction({
     required this.icon,
     required this.label,
     required this.onTap,
+    this.active = false,
+    this.iconOnly = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (iconOnly) {
+      return IconButton(
+        tooltip: label,
+        isSelected: active,
+        onPressed: onTap,
+        icon: Icon(
+          icon,
+          size: 24,
+          color: active ? context.colors.accent : context.colors.textStrong,
+        ),
+      );
+    }
     return TextButton.icon(
       onPressed: onTap,
       style: TextButton.styleFrom(
-        foregroundColor: context.colors.textStrong,
+        foregroundColor: active
+            ? context.colors.accent
+            : context.colors.textStrong,
         textStyle: context.texts.titleMedium,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       ),

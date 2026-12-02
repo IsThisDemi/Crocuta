@@ -58,7 +58,7 @@ void main() {
     await capture(
       tester,
       const SectionScreen(link: singles),
-      name: 'sezione_griglia',
+      name: 'section_grid',
       size: const Size(430, 932),
       safeAreaTop: 59,
       overrides: [
@@ -96,7 +96,7 @@ void main() {
     await capture(
       tester,
       const SectionScreen(link: songs),
-      name: 'sezione_brani',
+      name: 'section_songs',
       size: const Size(430, 932),
       safeAreaTop: 59,
       overrides: [

@@ -42,7 +42,7 @@ void main() {
     await capture(
       tester,
       const EqScreen(),
-      name: 'equalizzatore',
+      name: 'equalizer',
       overrides: [
         playerProvider.overrideWith(
           () => FakePlayer(const PlayerState(queue: [_track], currentIndex: 0)),
@@ -59,7 +59,7 @@ void main() {
     await capture(
       tester,
       const EqScreen(),
-      name: 'equalizzatore_largo',
+      name: 'equalizer_wide',
       size: const Size(1100, 800),
       overrides: [
         playerProvider.overrideWith(

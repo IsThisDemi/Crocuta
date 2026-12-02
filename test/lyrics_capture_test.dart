@@ -41,7 +41,7 @@ void main() {
     await capture(
       tester,
       const LyricsScreen(title: 'Corrente Ascensionale', artist: 'Marea Bassa'),
-      name: 'testi',
+      name: 'lyrics',
       overrides: [
         playerProvider.overrideWith(
           () => FakePlayer(

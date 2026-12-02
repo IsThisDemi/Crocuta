@@ -38,7 +38,7 @@
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>To save your Replay cards to Photos.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Crocuta finds your other devices running Crocuta on this network, to control them or move your music between them.</string>
+	<string>Crocuta finds your other devices running Crocuta on this network, to control them or move your music between them, and lets party guests add songs from their phones.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -15,7 +15,7 @@ class AppColors {
   // translucent `surface` (0x1AFFFFFF), so every Material surface derived
   // from it — dialogs, menus, cards — composited 10% white over whatever
   // happened to be behind, which is what made text unreadable.
-  static const ink900 = Color(0xFF000000); // app canvas: nero vero
+  static const ink900 = Color(0xFF000000); // app canvas: true black
   static const ink800 = Color(0xFF0B0B0B); // surface
   static const ink700 = Color(0xFF141414); // sheets
   static const ink600 = Color(0xFF1C1C1C); // dialogs

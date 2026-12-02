@@ -95,7 +95,7 @@ void main() {
     await capture(
       tester,
       const SearchScreen(),
-      name: 'ricerca_ingresso',
+      name: 'search_landing',
       size: const Size(430, 932),
       safeAreaTop: 59,
       overrides: landingOverrides(['yeat', 'shiva']),
@@ -148,7 +148,7 @@ void main() {
     await capture(
       tester,
       const SearchScreen(),
-      name: 'ricerca_digitando',
+      name: 'search_typing',
       size: const Size(430, 932),
       safeAreaTop: 59,
       overrides: landingOverrides(['yeat']),
@@ -170,7 +170,7 @@ void main() {
     await capture(
       tester,
       const SearchScreen(),
-      name: 'ricerca_ingresso_larga',
+      name: 'search_landing_wide',
       size: const Size(1400, 880),
       overrides: landingOverrides(['yeat', 'shiva']),
     );
@@ -196,7 +196,7 @@ void main() {
     await capture(
       tester,
       const SearchScreen(),
-      name: 'ricerca_scorsa',
+      name: 'search_scrolled',
       size: const Size(430, 932),
       safeAreaTop: 59,
       overrides: landingOverrides(['yeat', 'shiva']),

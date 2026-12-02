@@ -48,7 +48,7 @@ void main() {
     await capture(
       tester,
       const FavoritesScreen(),
-      name: 'preferiti_notch',
+      name: 'liked_notch',
       safeAreaTop: notch,
       overrides: [
         playerProvider.overrideWith(() => FakePlayer(const PlayerState())),

@@ -14,6 +14,9 @@ import '../widgets/track_tile.dart';
 import '../widgets/progress_fill.dart';
 import '../widgets/toast.dart';
 import '../widgets/large_title.dart';
+import '../widgets/mix_editor.dart';
+import '../services/party.dart';
+import 'party_screen.dart';
 import '../widgets/spot_controls.dart';
 import '../widgets/section_header.dart';
 
@@ -46,6 +49,11 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
     final queue = player.queue;
     final current = player.currentIndex;
     final notifier = ref.read(playerProvider.notifier);
+    // The transitions between songs, with AutoMix on and when asked for:
+    // tapped, each opens the mix editor.
+    final mixes = player.automix && ref.watch(mixTransitionsShownProvider);
+    // Who added each song, during a party.
+    final guests = ref.watch(partyProvider.select((p) => p.requests));
 
     // The tracks after the current one, and those before. Without a current
     // track (queue restored and never started) it is all "after".
@@ -86,6 +94,14 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     const Expanded(child: LargeTitle('Queue')),
+                    // The shared queue: guests add songs from their phones.
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: _PartyButton(
+                        on: ref.watch(partyProvider.select((p) => p.running)),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Text(
@@ -151,6 +167,10 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
                             ? const _SmartReorderButton()
                             : null,
                       ),
+                      // From the playing song into the first one up next.
+                      if (mixes && upcoming.isNotEmpty)
+                        if (player.current case final now?)
+                          MixTransitionChip(out: now, incoming: upcoming.first),
                     ],
                   ),
                   // The list's indices count from after the current
@@ -164,8 +184,7 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
                   itemBuilder: (context, j) {
                     final i = start + j;
                     final track = queue[i];
-                    return TrackTile(
-                      key: ValueKey('${track.id}_$i'),
+                    final tile = TrackTile(
                       track: track,
                       // In the queue "add to queue" would duplicate the
                       // track, and the sideways drag would be confused
@@ -183,6 +202,18 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          if (guests[track.id] case final r?)
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 110),
+                              child: Text(
+                                r.guestName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.texts.labelMedium?.copyWith(
+                                  color: context.colors.accent,
+                                ),
+                              ),
+                            ),
                           IconButton(
                             icon: Icon(
                               Icons.close_rounded,
@@ -201,6 +232,23 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
                           ),
                         ],
                       ),
+                    );
+                    // The transition into the next song hangs under the
+                    // row, and moves with it when it is dragged.
+                    return KeyedSubtree(
+                      key: ValueKey('${track.id}_$i'),
+                      child: mixes && i + 1 < queue.length
+                          ? Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                tile,
+                                MixTransitionChip(
+                                  out: track,
+                                  incoming: queue[i + 1],
+                                ),
+                              ],
+                            )
+                          : tile,
                     );
                   },
                 ),
@@ -337,6 +385,15 @@ class _Modes extends ConsumerWidget {
                 active: radio,
                 onTap: ref.read(radioProvider.notifier).toggle,
               ),
+              // The transitions between the songs below, to see them and
+              // set them by hand: only with AutoMix, which plays them.
+              if (player.automix)
+                _ModePill(
+                  icon: Icons.swap_vert_rounded,
+                  label: 'Mixes',
+                  active: ref.watch(mixTransitionsShownProvider),
+                  onTap: ref.read(mixTransitionsShownProvider.notifier).toggle,
+                ),
             ],
           ),
         ),
@@ -488,6 +545,26 @@ class _SmartReorderButton extends ConsumerWidget {
           onPressed: onTap,
         ),
       ),
+    );
+  }
+}
+
+/// Opens the party screen; lit while the party is on.
+class _PartyButton extends StatelessWidget {
+  final bool on;
+
+  const _PartyButton({required this.on});
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      style: TextButton.styleFrom(
+        foregroundColor: on ? context.colors.accent : context.colors.textMuted,
+        visualDensity: VisualDensity.compact,
+      ),
+      icon: const Icon(Icons.celebration_rounded, size: 18),
+      label: Text(on ? 'Party on' : 'Party'),
+      onPressed: () => openParty(context),
     );
   }
 }

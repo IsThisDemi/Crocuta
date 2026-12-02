@@ -165,6 +165,8 @@ lib/
 │   ├── player_controller.dart     # queue, shuffle, repeat, session
 │   ├── song_preloader.dart        # on-disk cache with a cap and LRU eviction
 │   ├── automix.dart               # AutoMix: where to mix, how, for how long
+│   ├── mix_choice.dart            # transitions set by hand in the mix editor
+│   ├── party.dart                 # the party: shared queue over a local web page
 │   ├── phrase_analysis.dart       # phrases and sections, for where a mix starts
 │   ├── stem_separator.dart        # vocals and instrumental with ONNX Runtime
 │   ├── karaoke.dart               # the vocals that fade out
@@ -195,6 +197,7 @@ lib/
 │   ├── eq_screen.dart             # equalizer
 │   ├── video_screen.dart          # full-screen music video
 │   ├── settings_screen.dart       # settings
+│   ├── party_screen.dart          # the party on a TV: song, lyrics, QR, who added what
 │   └── now_playing_screen.dart    # full-screen player
 ├── widgets/
 │   ├── app_background.dart        # canvas; the cover fades in and tints the page
@@ -206,6 +209,7 @@ lib/
 │   ├── track_context_menu.dart    # one list of actions, two presentations
 │   ├── media_card.dart            # cards and horizontal rails
 │   ├── motion_cover.dart          # the living cover
+│   ├── mix_editor.dart            # shape an AutoMix transition by hand, with preview
 │   └── connect_views.dart         # the Connect sheet and remote
 └── dev/readme_shots.dart          # debug-only driver for the README screenshots
 

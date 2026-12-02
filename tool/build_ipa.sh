@@ -6,7 +6,7 @@
 # time, so no paid developer team is needed here — and none
 # should be used.
 #
-# Uso:  ./tool/build_ipa.sh [--with-env]
+# Usage: ./tool/build_ipa.sh [--with-env]
 #
 set -euo pipefail
 

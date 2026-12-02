@@ -45,7 +45,7 @@ class _Host extends StatelessWidget {
                   const SizedBox(width: AppSpacing.sm),
                   const Expanded(
                     child: Text(
-                      'Brano di prova con un titolo lungo',
+                      'A test song with a long title',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -59,7 +59,7 @@ class _Host extends StatelessWidget {
               builder: (ctx) => FilledButton(
                 key: const ValueKey('open'),
                 onPressed: () => open(ctx),
-                child: const Text('Apri'),
+                child: const Text('Open'),
               ),
             ),
           ),
@@ -106,7 +106,7 @@ void main() {
   testWidgets('name: Create is disabled while empty, then the trimmed text', (
     tester,
   ) async {
-    String? result = 'mai chiamato';
+    String? result = 'never called';
     await capture(
       tester,
       _Host(
@@ -116,7 +116,7 @@ void main() {
           confirmLabel: 'Create',
         ),
       ),
-      name: 'glass_dialog_vuoto',
+      name: 'glass_dialog_empty',
       interact: _tapOpen,
     );
     // Empty: pressing Create closes nothing.
@@ -135,7 +135,7 @@ void main() {
   testWidgets('Cancel returns null, the destructive confirm true', (
     tester,
   ) async {
-    String? name = 'mai chiamato';
+    String? name = 'never called';
     bool? deleted;
     await capture(
       tester,
@@ -263,7 +263,7 @@ void main() {
           ],
         ),
       ),
-      name: 'glass_menu_bordo',
+      name: 'glass_menu_edge',
       interact: _tapOpen,
     );
   });

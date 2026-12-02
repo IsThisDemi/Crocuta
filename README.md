@@ -41,7 +41,9 @@ every device you own.
 Every song flows into the next **on the beat**, like on a DJ deck. Crocuta
 reads the tempo, the key and the phrases, and **splits vocals from the
 instrumental**, so two voices never clash. *Smart Reorder* lines up your
-queue for transitions that just flow.
+queue for transitions that just flow, and the **mix editor** lets you shape
+any transition yourself: style, length, and where each song leaves and
+enters.
 
 </td>
 <td width="33%" valign="top">
@@ -56,7 +58,8 @@ track. Lyrics are synced line by line and saved for offline listening.
 ### 📡 Crocuta Connect
 Your devices **find each other** on the same Wi-Fi: control your Mac from
 your phone, or **hand the music over** from one to the other without
-missing a beat.
+missing a beat. Throwing a party? Show the **QR**: guests add songs from
+their phones, no app needed, and AutoMix blends them in.
 
 </td>
 </tr>

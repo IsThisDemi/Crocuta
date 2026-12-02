@@ -1,7 +1,7 @@
 name: crocuta
 description: "Crocuta — music player that searches YouTube Music and extracts only the audio."
 publish_to: 'none'
-version: 1.5.1+8
+version: 1.6.0+9
 
 environment:
   sdk: ^3.11.3
@@ -28,6 +28,7 @@ dependencies:
   onnxruntime: ^1.4.1
   package_info_plus: ^10.2.2
   path_provider: ^2.1.6
+  qr: ^4.0.1
   share_plus: ^13.3.0
   speech_to_text: ^7.5.0
   url_launcher: ^6.3.3
@@ -46,6 +47,8 @@ flutter:
 
   assets:
     - assets/pot_bundle.js
+    # The page guests open from the party QR (services/party.dart).
+    - assets/party/index.html
     # The model that separates vocals and backing for AutoMix: kept out of
     # git, downloaded by tool/fetch_models.sh (the build scripts call it).
     - assets/models/voc_ft.onnx

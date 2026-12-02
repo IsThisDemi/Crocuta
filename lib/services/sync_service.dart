@@ -135,6 +135,7 @@ class SyncService {
     'stats': _storage.getAllPlayStats(),
     'log': _storage.playLogByTrack,
     'statTracks': _storage.statTracksJson,
+    'mixes': _storage.mixChoices,
     'marks': {
       'fav': _storage.marks('fav'),
       'recent': _storage.marks('recent'),
@@ -353,6 +354,22 @@ class SyncService {
     };
 
     out['statTracks'] = statTracks;
+
+    // Transitions set by hand: for each pair the newer change wins, a reset
+    // to Auto included.
+    final mixes = <String, dynamic>{};
+    for (final side in [remote, local]) {
+      for (final e in ((side['mixes'] as Map?) ?? const {}).entries) {
+        final entry = e.value;
+        if (entry is! Map) continue;
+        final t = (entry['t'] as num?)?.toInt() ?? 0;
+        final best = mixes[e.key] as Map?;
+        if (best == null || t >= ((best['t'] as num?)?.toInt() ?? 0)) {
+          mixes[e.key.toString()] = Map<String, dynamic>.from(entry);
+        }
+      }
+    }
+    out['mixes'] = mixes;
     return out;
   }
 
@@ -402,6 +419,11 @@ class SyncService {
       for (final raw in (data['followed'] as List?) ?? const [])
         Map<String, dynamic>.from(raw as Map),
     ]);
+    await _storage.replaceMixChoices({
+      for (final e in ((data['mixes'] as Map?) ?? const {}).entries)
+        if (e.value is Map)
+          e.key.toString(): Map<String, dynamic>.from(e.value as Map),
+    });
     await _storage.replaceAllPlayStats({
       for (final e in ((data['stats'] as Map?) ?? const {}).entries)
         e.key.toString(): Map<String, dynamic>.from(e.value as Map),

@@ -169,7 +169,7 @@ void main() {
     await capture(
       tester,
       const ArtistScreen(browseId: 'AR1', name: 'Marea Bassa'),
-      name: 'artista',
+      name: 'artist',
       overrides: [
         playerProvider.overrideWith(() => FakePlayer(const PlayerState())),
         artistPageProvider('AR1').overrideWith((ref) async => artist),
@@ -209,7 +209,7 @@ void main() {
     await capture(
       tester,
       const ArtistScreen(browseId: 'AR2', name: 'Sonda Verticale'),
-      name: 'artista_senza_foto',
+      name: 'artist_no_photo',
       overrides: [
         playerProvider.overrideWith(() => FakePlayer(const PlayerState())),
         artistPageProvider('AR2').overrideWith((ref) async => artist),
@@ -255,7 +255,7 @@ void main() {
     await capture(
       tester,
       const ArtistScreen(browseId: 'AR3', name: 'Marea Bassa'),
-      name: 'artista_desktop',
+      name: 'artist_desktop',
       size: const Size(1600, 1100),
       overrides: [
         playerProvider.overrideWith(() => FakePlayer(const PlayerState())),
@@ -273,7 +273,7 @@ void main() {
     await capture(
       tester,
       const NowPlayingScreen(),
-      name: 'now_playing_basso',
+      name: 'now_playing_short',
       size: const Size(1100, 620),
       overrides: [
         playerProvider.overrideWith(() => FakePlayer(_state)),
@@ -301,7 +301,7 @@ void main() {
     await capture(
       tester,
       const NowPlayingScreen(),
-      name: 'now_playing_titolo_lungo',
+      name: 'now_playing_long_title',
       size: const Size(390, 780),
       overrides: [
         playerProvider.overrideWith(

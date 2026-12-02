@@ -39,7 +39,7 @@ void main() {
       await capture(
         tester,
         const PlaylistsScreen(),
-        name: 'playlist_pagina',
+        name: 'playlist_page',
         overrides: [
           playerProvider.overrideWith(() => FakePlayer(const PlayerState())),
         ],

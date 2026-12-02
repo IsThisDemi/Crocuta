@@ -19,7 +19,7 @@ void main() {
     await capture(
       tester,
       const QueueScreen(),
-      name: 'coda_sezioni',
+      name: 'queue_sections',
       size: const Size(430, 932),
       overrides: [
         playerProvider.overrideWith(

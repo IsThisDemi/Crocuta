@@ -10,6 +10,7 @@ import '../design/app_theme.dart';
 import '../design/chrome.dart';
 import '../design/spot.dart';
 import '../providers.dart';
+import '../services/party.dart';
 import '../services/mini_player_window.dart';
 import '../services/karaoke.dart';
 import '../services/player_state.dart';
@@ -32,6 +33,7 @@ import '../widgets/thumbnail.dart';
 import '../widgets/track_tile.dart';
 import 'eq_screen.dart';
 import 'lyrics_screen.dart';
+import 'party_screen.dart';
 import '../models/track.dart';
 import 'video_screen.dart';
 import '../widgets/motion_cover.dart';
@@ -1128,7 +1130,7 @@ class _SuggestedSection extends ConsumerWidget {
 }
 
 /// The "…" menu entries.
-enum _More { shuffle, repeat, automix, radio, sleep }
+enum _More { shuffle, repeat, automix, radio, sleep, party }
 
 /// The "…" button next to the heart: it opens the toggles menu.
 ///
@@ -1283,6 +1285,11 @@ class _MoreButtonState extends ConsumerState<_MoreButton> {
               ? 'Sleep timer: end of song'
               : 'Sleep timer: $left min',
         ),
+        GlassMenuItem(
+          value: _More.party,
+          icon: Icons.celebration_rounded,
+          label: ref.read(partyProvider).running ? 'Party: on' : 'Party…',
+        ),
       ],
     );
     if (!mounted || picked == null) return;
@@ -1298,6 +1305,8 @@ class _MoreButtonState extends ConsumerState<_MoreButton> {
         ref.read(radioProvider.notifier).toggle();
       case _More.sleep:
         await _showSleepSheet(context, ref);
+      case _More.party:
+        await openParty(context);
     }
   }
 }

@@ -55,7 +55,7 @@ void main() {
     await capture(
       tester,
       const LibraryScreen(),
-      name: 'libreria',
+      name: 'library',
       overrides: [
         playerProvider.overrideWith(() => FakePlayer(const PlayerState())),
         recentlyPlayedProvider.overrideWith(_FakeRecents.new),
@@ -68,7 +68,7 @@ void main() {
     await capture(
       tester,
       const LibraryScreen(),
-      name: 'libreria_larga',
+      name: 'library_wide',
       size: const Size(1800, 900),
       overrides: [
         playerProvider.overrideWith(() => FakePlayer(const PlayerState())),

@@ -32,7 +32,7 @@ void main() {
     await capture(
       tester,
       const SubPage(child: QueueScreen()),
-      name: 'coda_da_player',
+      name: 'queue_from_player',
       size: const Size(430, 932),
       safeAreaTop: 59,
       overrides: playing,
@@ -42,7 +42,7 @@ void main() {
     await capture(
       tester,
       const QueueScreen(),
-      name: 'coda_da_navbar',
+      name: 'queue_from_navbar',
       size: const Size(430, 932),
       safeAreaTop: 59,
       overrides: playing,

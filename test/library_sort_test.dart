@@ -409,7 +409,7 @@ void main() {
 
   group('playlists', () {
     final pls = [
-      UserPlaylist(name: 'notte', createdAt: DateTime(2026, 1)),
+      UserPlaylist(name: 'night', createdAt: DateTime(2026, 1)),
       UserPlaylist(name: 'Allenamento', createdAt: DateTime(2026, 3)),
       UserPlaylist(name: 'Èstate', createdAt: DateTime(2026, 2)),
     ];
