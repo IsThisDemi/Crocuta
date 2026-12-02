@@ -29,8 +29,8 @@ LibraryView _v(SortKey k, {bool rev = false, Set<SongFilter> f = const {}}) =>
     LibraryView(k, reversed: rev, filters: f);
 
 void main() {
-  group('testi', () {
-    test('senza maiuscole ne accenti, numeri in ordine naturale', () {
+  group('texts', () {
+    test('case- and accent-insensitive, numbers in natural order', () {
       final words = [
         'Zeta',
         'écoute',
@@ -51,7 +51,7 @@ void main() {
       ]);
     });
 
-    test('"The" davanti a un artista non conta, se dopo c e altro', () {
+    test('"The" before an artist does not count, if something follows', () {
       final names = ['The Weeknd', 'Travis Scott', 'The', 'Weezer', 'Theo'];
       expect([...names]..sort(compareArtists), [
         'The',
@@ -63,7 +63,7 @@ void main() {
     });
   });
 
-  group('brani', () {
+  group('songs', () {
     final songs = [
       _s('1', 'Passion', 'PinkPantheress', album: 'Fancy That', secs: 200),
       _s('2', 'Hatër', 'Yeat', album: 'LYFESTYLE', secs: 150, explicit: true),
@@ -73,7 +73,7 @@ void main() {
     ];
     final added = {'1': 500, '2': 400, '3': 300, '4': 200, '5': 100};
 
-    test('Recently Added dal piu nuovo, e girato dal piu vecchio', () {
+    test('Recently Added newest first, and flipped oldest first', () {
       expect(_ids(sortTracks(songs, _v(SortKey.added), addedAt: added)), [
         '1',
         '2',
@@ -85,7 +85,7 @@ void main() {
         _ids(sortTracks(songs, _v(SortKey.added, rev: true), addedAt: added)),
         ['5', '4', '3', '2', '1'],
       );
-      // Senza date conta la posizione: l'ultimo aggiunto e' l'ultimo.
+      // Without dates the position counts: the last added is the last.
       expect(_ids(sortTracks(songs, _v(SortKey.added))), [
         '5',
         '4',
@@ -95,7 +95,7 @@ void main() {
       ]);
     });
 
-    test('titolo con gli accenti al loro posto, e al contrario', () {
+    test('title with accents in their place, and reversed', () {
       expect(_ids(sortTracks(songs, _v(SortKey.title))), [
         '4',
         '3',
@@ -112,8 +112,8 @@ void main() {
       ]);
     });
 
-    test('artista senza "The", poi disco, poi titolo', () {
-      // The Kid LAROI sta alla K, prima di Kid Yugi.
+    test('artist without "The", then album, then title', () {
+      // The Kid LAROI goes under K, before Kid Yugi.
       expect(_ids(sortTracks(songs, _v(SortKey.artist))), [
         '5',
         '3',
@@ -123,7 +123,7 @@ void main() {
       ]);
     });
 
-    test('senza disco in fondo, in tutti e due i versi', () {
+    test('without album at the bottom, in both directions', () {
       expect(_ids(sortTracks(songs, _v(SortKey.album))), [
         '5',
         '1',
@@ -140,7 +140,7 @@ void main() {
       ]);
     });
 
-    test('piu ascoltati in cima; a parita decide il titolo', () {
+    test('most played at the top; on a tie the title decides', () {
       final plays = {'3': 9, '1': 4, '4': 4};
       expect(_ids(sortTracks(songs, _v(SortKey.plays), plays: plays)), [
         '3',
@@ -155,7 +155,7 @@ void main() {
       );
     });
 
-    test('durata dalla piu corta; senza durata in fondo', () {
+    test('duration from the shortest; without duration at the bottom', () {
       expect(_ids(sortTracks(songs, _v(SortKey.duration))), [
         '5',
         '2',
@@ -172,7 +172,7 @@ void main() {
       ]);
     });
 
-    test('stabile: a parita di tutto resta l ordine di partenza', () {
+    test('stable: on a full tie the starting order is kept', () {
       final same = [
         for (var i = 0; i < 40; i++) _s('$i', 'Uguale', 'Stesso', album: 'X'),
       ];
@@ -181,12 +181,12 @@ void main() {
         expect(
           _ids(sortTracks(same, _v(k, rev: true))),
           _ids(same),
-          reason: '${k.name} girato',
+          reason: '${k.name} reversed',
         );
       }
     });
 
-    test('Hide Explicit toglie gli espliciti', () {
+    test('Hide Explicit removes the explicit ones', () {
       final out = sortTracks(
         songs,
         _v(SortKey.added, f: {SongFilter.clean}),
@@ -195,20 +195,23 @@ void main() {
       expect(_ids(out), ['1', '3', '4', '5']);
     });
 
-    test('Downloaded Only lascia gli scaricati, e si somma alla ricerca', () {
-      final view = _v(SortKey.title, f: {SongFilter.downloaded});
-      expect(_ids(sortTracks(songs, view, downloaded: {'2', '4', '9'})), [
-        '4',
-        '2',
-      ]);
-      expect(
-        _ids(sortTracks(songs, view, query: 'hater', downloaded: {'2', '4'})),
-        ['2'],
-      );
-      expect(sortTracks(songs, view), isEmpty);
-    });
+    test(
+      'Downloaded Only keeps the downloaded ones, and adds to the search',
+      () {
+        final view = _v(SortKey.title, f: {SongFilter.downloaded});
+        expect(_ids(sortTracks(songs, view, downloaded: {'2', '4', '9'})), [
+          '4',
+          '2',
+        ]);
+        expect(
+          _ids(sortTracks(songs, view, query: 'hater', downloaded: {'2', '4'})),
+          ['2'],
+        );
+        expect(sortTracks(songs, view), isEmpty);
+      },
+    );
 
-    test('cercare ignora maiuscole e accenti', () {
+    test('searching ignores case and accents', () {
       expect(_ids(sortTracks(songs, _v(SortKey.title), query: 'EBANO')), ['5']);
       expect(_ids(sortTracks(songs, _v(SortKey.title), query: 'lyfe')), [
         '4',
@@ -216,7 +219,7 @@ void main() {
       ]);
     });
 
-    test('ordine della playlist, e al contrario', () {
+    test('playlist order, and reversed', () {
       expect(_ids(sortTracks(songs, _v(SortKey.playlist))), _ids(songs));
       expect(
         _ids(sortTracks(songs, _v(SortKey.playlist, rev: true))),
@@ -225,8 +228,8 @@ void main() {
     });
   });
 
-  group('vista', () {
-    test('toccare la voce attiva gira il verso, un altra riparte', () {
+  group('view', () {
+    test('tapping the active entry flips the direction, another restarts', () {
       final v = LibraryView.initial(SortKey.liked);
       expect(v.isCustom(SortKey.liked), isFalse);
       final flipped = v.pick(SortKey.added);
@@ -238,7 +241,7 @@ void main() {
       expect(byTitle.direction, 'A to Z');
     });
 
-    test('i filtri si accendono, si spengono e restano cambiando voce', () {
+    test('filters turn on, turn off and stay when changing entry', () {
       final v = LibraryView.initial(
         SortKey.liked,
       ).toggle(SongFilter.clean).pick(SortKey.artist);
@@ -249,7 +252,7 @@ void main() {
     });
 
     test(
-      'si salva e si rilegge; i valori vecchi o estranei tornano di serie',
+      'saved and read back; old or foreign values go back to the default',
       () {
         final v = _v(SortKey.plays, rev: true, f: {SongFilter.downloaded});
         final back = LibraryView.decode(
@@ -259,7 +262,7 @@ void main() {
           allowed: SongFilter.values,
         );
         expect(back, v);
-        // Quello che salvava la versione di prima.
+        // What the previous version saved.
         expect(
           LibraryView.decode('artist', const [], options: SortKey.liked),
           _v(SortKey.artist),
@@ -268,7 +271,7 @@ void main() {
           LibraryView.decode('boh:rev', const ['boh'], options: SortKey.liked),
           _v(SortKey.added),
         );
-        // Un filtro che la pagina non offre non si accende.
+        // A filter the page doesn't offer doesn't turn on.
         expect(
           LibraryView.decode(
             'title',
@@ -281,7 +284,7 @@ void main() {
       },
     );
 
-    test('Memo ricalcola solo quando cambia la chiave', () {
+    test('Memo recomputes only when the key changes', () {
       final memo = Memo<int>();
       var runs = 0;
       final list = [1, 2];
@@ -290,13 +293,13 @@ void main() {
       memo((list, _v(SortKey.title)), compute);
       expect(runs, 1);
       memo(([1, 2], _v(SortKey.title)), compute);
-      expect(runs, 2, reason: 'una lista nuova e una lista cambiata');
+      expect(runs, 2, reason: 'a new list and a changed list');
       memo(([1, 2], _v(SortKey.title, rev: true)), compute);
       expect(runs, 3);
     });
   });
 
-  group('dischi', () {
+  group('albums', () {
     AlbumCard a(String id, String title, String artist) => AlbumCard(
       browseId: id,
       title: title,
@@ -310,12 +313,12 @@ void main() {
       a('D', '2093', 'Yeat'),
     ];
 
-    test('di serie come arrivano, girati al contrario', () {
+    test('default as they arrive, reversed', () {
       expect(sortAlbums(albums, _v(SortKey.added)), albums);
       expect(sortAlbums(albums, _v(SortKey.added, rev: true)), albums.reversed);
     });
 
-    test('per titolo e per artista senza "The"', () {
+    test('by title and by artist without "The"', () {
       expect(
         [for (final x in sortAlbums(albums, _v(SortKey.title))) x.browseId],
         ['D', 'B', 'C', 'A'],
@@ -326,7 +329,7 @@ void main() {
       );
     });
 
-    test('per anno dal piu nuovo, senza anno in fondo', () {
+    test('by year newest first, without year at the bottom', () {
       final years = {'A': 2025, 'B': 2020, 'D': 2025};
       expect(
         [
@@ -352,7 +355,7 @@ void main() {
     });
   });
 
-  group('artisti', () {
+  group('artists', () {
     const artists = [
       FollowedArtist(browseId: 'w', name: 'The Weeknd'),
       FollowedArtist(browseId: 'a', name: 'ANNA'),
@@ -360,7 +363,7 @@ void main() {
       FollowedArtist(browseId: 'y', name: 'Yeat'),
     ];
 
-    test('per nome senza "The" e senza maiuscole', () {
+    test('by name without "The" and case-insensitive', () {
       expect(
         [for (final x in sortArtists(artists, _v(SortKey.name))) x.browseId],
         ['a', 'k', 'w', 'y'],
@@ -374,34 +377,37 @@ void main() {
       );
     });
 
-    test('dall ultimo seguito; i senza data in fondo, dal piu nuovo', () {
-      final at = {'a': 100, 'y': 300};
-      expect(
-        [
-          for (final x in sortArtists(
-            artists,
-            _v(SortKey.followed),
-            followedAt: at,
-          ))
-            x.browseId,
-        ],
-        ['y', 'a', 'k', 'w'],
-      );
-      expect(
-        [
-          for (final x in sortArtists(
-            artists,
-            _v(SortKey.followed, rev: true),
-            followedAt: at,
-          ))
-            x.browseId,
-        ],
-        ['w', 'k', 'a', 'y'],
-      );
-    });
+    test(
+      'from the last followed; those without a date at the bottom, newest first',
+      () {
+        final at = {'a': 100, 'y': 300};
+        expect(
+          [
+            for (final x in sortArtists(
+              artists,
+              _v(SortKey.followed),
+              followedAt: at,
+            ))
+              x.browseId,
+          ],
+          ['y', 'a', 'k', 'w'],
+        );
+        expect(
+          [
+            for (final x in sortArtists(
+              artists,
+              _v(SortKey.followed, rev: true),
+              followedAt: at,
+            ))
+              x.browseId,
+          ],
+          ['w', 'k', 'a', 'y'],
+        );
+      },
+    );
   });
 
-  group('playlist', () {
+  group('playlists', () {
     final pls = [
       UserPlaylist(name: 'notte', createdAt: DateTime(2026, 1)),
       UserPlaylist(name: 'Allenamento', createdAt: DateTime(2026, 3)),
@@ -414,17 +420,17 @@ void main() {
         i,
     ];
 
-    test('dalla piu recente, con la posizione vera', () {
+    test('most recent first, with the real position', () {
       expect(order(_v(SortKey.added)), [1, 2, 0]);
       expect(order(_v(SortKey.added, rev: true)), [0, 2, 1]);
     });
 
-    test('per ultima modifica; senza modifica conta la creazione', () {
+    test('by last edit; without an edit the creation counts', () {
       final updated = {'p0': DateTime(2026, 6).millisecondsSinceEpoch};
       expect(order(_v(SortKey.updated), updated: updated), [0, 1, 2]);
     });
 
-    test('per nome, senza maiuscole ne accenti', () {
+    test('by name, case- and accent-insensitive', () {
       expect(order(_v(SortKey.name)), [1, 2, 0]);
       expect(order(_v(SortKey.name, rev: true)), [0, 2, 1]);
     });

@@ -38,13 +38,13 @@ import '../widgets/motion_cover.dart';
 import '../widgets/player_keys.dart';
 import '../widgets/connect_views.dart';
 
-/// Cosa occupa la parte alta del player.
+/// What occupies the top part of the player.
 enum _Pane { artwork, lyrics, queue }
 
 class NowPlayingScreen extends ConsumerStatefulWidget {
-  /// Il pannello aperto all'arrivo: 'lyrics' o 'queue'. Serve alle foto
-  /// del README (lib/dev/readme_shots.dart); di norma si apre sulla
-  /// copertina.
+  /// The panel open on arrival: 'lyrics' or 'queue'. Used by the README
+  /// photos (lib/dev/readme_shots.dart); normally it opens on the
+  /// cover.
   final String? initialPane;
 
   const NowPlayingScreen({super.key, this.initialPane});
@@ -54,11 +54,11 @@ class NowPlayingScreen extends ConsumerStatefulWidget {
 }
 
 class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
-  /// Testo e coda si aprono qui dentro, al posto della copertina, come in
-  /// Apple Music. Prima erano pagine a parte: si usciva dal player per
-  /// leggere il testo, e per tornare ai comandi bisognava riaprirlo.
-  /// Il videoclip in loop si vede al posto della copertina: niente
-  /// rilievo, che e' della copertina ferma.
+  /// Lyrics and queue open in here, in place of the cover, as in
+  /// Apple Music. Before they were separate pages: you left the player to
+  /// read the lyrics, and to get back to the controls you had to reopen it.
+  /// The looping music video is shown in place of the cover: no
+  /// emboss, which belongs to the still cover.
   bool _videoCover = false;
 
   late _Pane _pane = switch (widget.initialPane) {
@@ -70,27 +70,28 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   void _toggle(_Pane pane) =>
       setState(() => _pane = _pane == pane ? _Pane.artwork : pane);
 
-  /// Da questa larghezza testo e coda non prendono il posto della
-  /// copertina ma le si affiancano, come Apple Music sul Mac: sotto, in
-  /// una finestra larga, il pannello era una colonna da telefono in mezzo
-  /// a due fasce vuote, e i comandi sparivano per lasciargli il posto.
+  /// From this width lyrics and queue do not take the place of the
+  /// cover but sit beside it, like Apple Music on the Mac: below it, in
+  /// a wide window, the panel was a phone column between two empty
+  /// bands, and the controls vanished to make room for it.
   static const double _wideMin = 900;
 
-  /// Quanto ci mette la colonna del player a scivolare di lato.
+  /// How long the player's column takes to slide sideways.
   static const Duration _slide = Duration(milliseconds: 480);
 
   @override
   Widget build(BuildContext context) {
-    // Solo i campi che questa schermata disegna davvero.
+    // Only the fields this screen really draws.
     //
-    // Prima osservava l'intero stato del player, e la posizione cambia
-    // cinque-dieci volte al secondo: l'albero intero — sfondo sfocato
-    // compreso — si ricostruiva a quel ritmo. Durante un trascinamento a
-    // 60fps vuol dire una ricostruzione ogni sei-dodici fotogrammi, che si
-    // sente come una serie di scatti regolari mentre si scorre. La barra di
-    // avanzamento la posizione se la osserva da se'.
-    // Shuffle, ripeti e AutoMix non stanno piu' qui: li osserva il
-    // pulsante "…" che li mostra, e cambiarli non ricostruisce il player.
+    // Before, it watched the player's whole state, and the position changes
+    // five to ten times a second: the whole tree — blurred background
+    // included — was rebuilt at that rate. During a drag at
+    // 60fps that means a rebuild every six to twelve frames, which is
+    // felt as a series of regular stutters while scrolling. The progress
+    // bar watches the position by itself.
+    // Shuffle, repeat and AutoMix are no longer here: the "…" button
+    // that shows them watches them, and changing them does not rebuild
+    // the player.
     final (track, error, isLoading, isPlaying) = ref.watch(
       playerProvider.select(
         (s) => (s.current, s.error, s.isLoading, s.isPlaying),
@@ -110,19 +111,19 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     final artwork = Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 32),
-        // In pausa la copertina si ritira un poco e torna grande quando
-        // riparte, come in Apple Music: lo stato si legge da lontano, senza
-        // cercare il tasto. Durante il caricamento resta grande, altrimenti
-        // fra un brano e l'altro pulserebbe.
+        // When paused the cover shrinks a little and comes back big when
+        // it restarts, as in Apple Music: the state reads from afar, without
+        // looking for the button. During loading it stays big, otherwise
+        // between one track and the next it would pulse.
         child: AnimatedScale(
           scale: isPlaying || isLoading ? 1.0 : 0.84,
           duration: const Duration(milliseconds: 450),
           curve: isPlaying || isLoading
               ? Curves.easeOutBack
               : Curves.easeOutCubic,
-          // La copertina e' una macchia, con attorno le macchie dei suoi
-          // colori. Si tiene un margine a destra e in basso a sinistra per
-          // i satelliti, che escono dal riquadro.
+          // The cover is a blob, with the blobs of its colours around it.
+          // A margin is kept on the right and bottom left for the
+          // satellites, which come out of the box.
           child: LayoutBuilder(
             builder: (context, box) {
               final side = math.min(box.maxWidth * 0.84, box.maxHeight * 0.94);
@@ -133,10 +134,10 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                   child: SpotCover(
                     url: track.thumbnailUrl,
                     size: side,
-                    // In rilievo, ma non mentre gira il videoclip.
+                    // Embossed, but not while the music video plays.
                     liftUrl: _videoCover ? null : track.thumbnailUrl,
-                    // Il videoclip in loop, muto, quando c'e'. Tenendo
-                    // premuto: spegnerlo, o guardare il video vero.
+                    // The looping music video, muted, when there is one. Hold
+                    // to turn it off, or watch the real video.
                     child: GestureDetector(
                       onLongPressStart: (d) =>
                           _coverMenu(context, track, d.globalPosition),
@@ -168,9 +169,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     );
     final details = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
-      // Il cuore accanto al titolo, come la stella di Apple Music: e' un
-      // giudizio su questo brano, e sta con il suo nome. Da solo in cima,
-      // all'angolo opposto della freccia, sembrava un comando della pagina.
+      // The heart next to the title, like Apple Music's star: it is a
+      // judgement on this track, and sits with its name. Alone at the top,
+      // at the opposite corner from the arrow, it looked like a page command.
       child: Row(
         children: [
           Expanded(
@@ -186,13 +187,14 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                   ).textTheme.displaySmall?.copyWith(fontSize: 40, height: 1.0),
                 ),
                 const SizedBox(height: 4),
-                // Fra titolo e interpreti: l'album e' un dato del brano, non di
-                // chi lo suona. Dall'alto si legge il titolo, dove sta, e di chi e'.
+                // Between title and performers: the album is a datum of the
+                // track, not of whoever plays it. From above you read the
+                // title, where it is, and whose it is.
                 AlbumLink(track: track, style: linkStyle),
                 const SizedBox(height: 4),
-                // Gli interpreti nel colore del brano, spento: il Builder
-                // legge l'accento dell'AccentScope del player, che sta sotto
-                // il contesto di questa schermata.
+                // The performers in the track's colour, muted: the Builder
+                // reads the accent of the player's AccentScope, which sits
+                // under this screen's context.
                 Builder(
                   builder: (context) => ArtistLinks(
                     track: track,
@@ -219,18 +221,19 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
           ),
           const SizedBox(width: AppSpacing.sm),
           const _FavButton(),
-          // Gli interruttori (shuffle, AutoMix, coda infinita, ripeti,
-          // timer) in un menu accanto al cuore, come il "…" di Apple
-          // Music: erano una fila di cinque icone sopra il play, e con le
-          // altre due file il player ne mostrava quindici. Quelli accesi
-          // restano in vista, piccoli, dentro il pulsante.
+          // The toggles (shuffle, AutoMix, infinite queue, repeat,
+          // timer) in a menu next to the heart, like Apple Music's "…":
+          // they were a row of five icons above the play, and with the
+          // other two rows the player showed fifteen. The ones that are
+          // on stay in view, small, inside the button.
           const _MoreButton(),
         ],
       ),
     );
 
-    // Con testo o coda aperti la copertina diventa una riga, come in Apple
-    // Music: resta chiaro cosa suona, e tutto lo spazio va al pannello.
+    // With lyrics or queue open the cover becomes a row, as in Apple
+    // Music: it stays clear what is playing, and all the space goes to the
+    // panel.
     final Widget top = switch (_pane) {
       _Pane.artwork => Column(
         children: [
@@ -252,9 +255,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
       ),
     };
 
-    // In un Builder: il colore del brano lo mette l'AccentScope qui sotto,
-    // e il contesto della schermata sta sopra di lui. Letto da li', gli
-    // interruttori accesi restavano sul viola di marca a ogni brano.
+    // In a Builder: the track's colour is set by the AccentScope below,
+    // and the screen's context sits above it. Read from there, the
+    // toggles that were on stayed on the brand purple at every track.
     final controls = Builder(
       builder: (context) {
         return Column(
@@ -262,7 +265,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
             const SizedBox(height: 16),
             const SeekBar(),
             const SizedBox(height: 10),
-            // Precedente e successivo come glifi grandi, senza cerchio.
+            // Previous and next as big glyphs, without a circle.
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -287,23 +290,25 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
               ],
             ),
             const SizedBox(height: 6),
-            // Il volume sotto il play, come in Apple Music: sul Mac e sul
-            // telefono con le cuffie e' il comando che si cerca piu' spesso
-            // dopo il play, e prima stava solo nei tasti della tastiera.
+            // The volume under the play, as in Apple Music: on the Mac and on
+            // a phone with headphones it is the control sought most often
+            // after the play, and before it was only in the keyboard keys.
             const _VolumeBar(),
             const SizedBox(height: 10),
-            // Row 3: la fila in fondo di Apple Music — testo, uscita audio,
-            // coda — piu' l'equalizzatore, che e' un'impostazione del suono
-            // come l'uscita. Stanno sempre allo stesso posto, aperti o chiusi.
+            // Row 3: Apple Music's bottom row — lyrics, audio output,
+            // queue — plus the equalizer, which is a sound setting
+            // like the output. They are always in the same place, open or
+            // closed.
             _PaneBar(
               pane: _pane,
               onLyrics: () => _toggle(_Pane.lyrics),
               onQueue: () => _toggle(_Pane.queue),
-              // Un foglio sopra il player, non una pagina: si regola il suono
-              // senza perdere di vista il brano, e si chiude con un gesto.
+              // A sheet over the player, not a page: you adjust the sound
+              // without losing sight of the track, and it closes with a
+              // gesture.
               onEq: () => showEqSheet(context),
-              // Il videoclip vero, da guardare: il brano si ferma e riparte
-              // alla chiusura.
+              // The real music video, to watch: the track stops and restarts
+              // on closing.
               onVideo: () => VideoScreen.open(context, track),
             ),
             const SizedBox(height: 12),
@@ -312,8 +317,8 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
       },
     );
 
-    // Esc chiude, come un foglio sul Mac: sul desktop la barretta si clicca,
-    // ma la mano sta gia' sulla tastiera.
+    // Esc closes, like a sheet on the Mac: on desktop the little bar is
+    // clickable, but the hand is already on the keyboard.
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.escape): () =>
@@ -323,9 +328,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         autofocus: true,
         child: DrawerDismiss(
           child: AccentScope(
-            // Come album e artista: il colore lo detta la copertina in
-            // ascolto. Senza questo la schermata restava sul viola di
-            // marca mentre lo sfondo seguiva gia' l'artwork.
+            // As for album and artist: the colour is dictated by the cover
+            // playing. Without this the screen stayed on the brand purple
+            // while the background already followed the artwork.
             artworkUrl: track.thumbnailUrl,
             child: Scaffold(
               // Apple Music style: blurred cover spanning the whole background,
@@ -334,10 +339,10 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
               body: Stack(
                 fit: StackFit.expand,
                 children: [
-                  // Nero, con il colore del brano che sale da dietro la
-                  // copertina. Era la copertina sfocata a tutto schermo:
-                  // in Macchia la base e' nera e il colore e' una luce, non
-                  // un muro, cosi' le macchie si staccano dal fondo.
+                  // Black, with the track's colour rising from behind the
+                  // cover. It used to be the full-screen blurred cover:
+                  // in Macchia the base is black and the colour is a light, not
+                  // a wall, so the blobs stand out from the background.
                   Builder(
                     builder: (context) => AccentGlow(
                       color: context.colors.accent,
@@ -351,46 +356,47 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                   ),
                   SafeArea(
                     child: Padding(
-                      // I semafori della finestra galleggiano sopra il contenuto:
-                      // senza questo margine la barra del player ci finisce sotto.
+                      // The window's traffic lights float over the content:
+                      // without this margin the player bar ends up under them.
                       padding: EdgeInsets.only(top: topWindowInset(context)),
                       child: Column(
                         children: [
-                          // Sul telefono la barretta ha la sua riga; sul
-                          // desktop galleggia sopra (vedi sotto) e non ruba
-                          // altezza a comandi e copertina.
+                          // On the phone the little bar has its own row; on
+                          // desktop it floats above (see below) and does not
+                          // steal height from the controls and the cover.
                           if (!_GrabberState._desktop)
                             const DrawerHandle(child: _Grabber()),
                           Expanded(
-                            // Il player occupa esattamente una schermata: i
-                            // suggeriti stanno sotto e si raggiungono scorrendo.
-                            // L'altezza qui e' fissata (non un minimo) perche' la
-                            // copertina possa usare Expanded per prendersi lo
-                            // spazio che avanza: dentro uno scroll l'altezza
-                            // sarebbe illimitata e Expanded non avrebbe nulla da
-                            // cui partire.
+                            // The player takes up exactly one screen: the
+                            // suggestions are below and reached by scrolling.
+                            // The height here is fixed (not a minimum) so the
+                            // cover can use Expanded to take the
+                            // space that is left: inside a scroll the height
+                            // would be unbounded and Expanded would have
+                            // nothing to start from.
                             child: LayoutBuilder(
                               builder: (context, constraints) => SingleChildScrollView(
-                                // Con testo o coda aperti scorre il pannello,
-                                // non il player: due scroll uno dentro
-                                // l'altro si contenderebbero lo stesso gesto.
+                                // With lyrics or queue open the panel scrolls,
+                                // not the player: two scrolls one inside
+                                // the other would fight over the same gesture.
                                 physics: paneOpen
                                     ? const NeverScrollableScrollPhysics()
                                     : DrawerDismiss.physicsOf(context),
                                 child: Column(
                                   children: [
                                     SizedBox(
-                                      // Una schermata sola finche' c'e'
-                                      // spazio, ma con un minimo: sotto, il
-                                      // blocco fisso (titolo su due righe,
-                                      // artisti, album, seek e comandi) non si
-                                      // comprime oltre e sfondava. Con il
-                                      // minimo se ne occupa lo scroll che gia'
-                                      // avvolge tutto.
-                                      // 480 e non 560: sotto, in una finestra
-                                      // del Mac non altissima, la fila in
-                                      // fondo finiva oltre il bordo. La
-                                      // copertina si stringe per fare posto.
+                                      // A single screen as long as there is
+                                      // space, but with a minimum: below it,
+                                      // the fixed block (title on two lines,
+                                      // artists, album, seek and controls)
+                                      // does not compress further and broke
+                                      // through. With the minimum the scroll
+                                      // that already wraps everything takes
+                                      // over.
+                                      // 480 and not 560: below that, in a
+                                      // Mac window that is not very tall, the
+                                      // bottom row ended up past the edge.
+                                      // The cover shrinks to make room.
                                       height: constraints.maxHeight < _minHeight
                                           ? _minHeight
                                           : constraints.maxHeight,
@@ -439,9 +445,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                                               ),
                                             ),
                                     ),
-                                    // Fuori dal riquadro alto una schermata:
-                                    // si raggiungono scorrendo. Con un
-                                    // pannello aperto no: non si scorre.
+                                    // Outside the box one screen tall:
+                                    // reached by scrolling. With an open
+                                    // panel not: there is no scrolling.
                                     if (!paneOpen) ...[
                                       _SuggestedSection(
                                         videoId: track.id,
@@ -458,8 +464,8 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                       ),
                     ),
                   ),
-                  // Sul desktop la barretta galleggia in cima, sopra il
-                  // player a tutto schermo: compare col mouse vicino.
+                  // On desktop the little bar floats at the top, above the
+                  // full-screen player: it appears with the mouse nearby.
                   if (_GrabberState._desktop)
                     const Positioned(
                       top: 0,
@@ -476,37 +482,37 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     );
   }
 
-  /// L'altezza sotto cui il player smette di stare in una schermata e
-  /// comincia a scorrere: quella del blocco fisso (titolo, barra, comandi,
-  /// fila in fondo) con una copertina piccola.
+  /// The height below which the player stops fitting in one screen and
+  /// starts to scroll: that of the fixed block (title, bar, controls,
+  /// bottom row) with a small cover.
   static const double _minHeight = 480;
 
-  /// Testo o coda del brano [track], come pannello del player. Con
-  /// [width] e' la colonna di destra del player largo.
+  /// Lyrics or queue of the track [track], as a player panel. With
+  /// [width] it is the right column of the wide player.
   Widget _paneView(Track track, _Pane pane, {double? width}) {
     if (pane == _Pane.queue) return const QueueScreen(embedded: true);
     return LyricsView(
-      // Un brano nuovo e' un testo nuovo: senza chiave lo stato (verso
-      // attivo, scorrimento) passava da uno all'altro.
+      // A new track is a new text: without a key the state (active
+      // line, scroll) passed from one to the other.
       key: ValueKey(track.id),
       title: track.title,
       artist: track.author,
       topInset: AppSpacing.xl,
-      // Nella colonna larga il corpo di Apple Music sul Mac: il testo si
-      // legge da piu' lontano, e lo spazio c'e'.
+      // In the wide column Apple Music's body on the Mac: the text is
+      // read from further away, and the space is there.
       fontSize: width == null ? 26 : (width >= 600 ? 32 : 28),
       maxWidth: width == null ? 620 : 760,
     );
   }
 
-  /// Il player su una finestra larga: con testo o coda aperti la colonna
-  /// del player (copertina, titolo, barra, comandi) scivola a sinistra e
-  /// il pannello prende il resto, a tutta altezza. Chiuso, la colonna
-  /// torna al centro e la pagina e' identica a quella stretta.
+  /// The player on a wide window: with lyrics or queue open the player's
+  /// column (cover, title, bar, controls) slides to the left and
+  /// the panel takes the rest, at full height. Closed, the column
+  /// returns to the centre and the page is identical to the narrow one.
   ///
-  /// La colonna resta intera, non diventa la riga compatta del telefono:
-  /// su un Mac lo spazio c'e', e il testo si segue meglio con la
-  /// copertina e i comandi accanto.
+  /// The column stays whole, it does not become the phone's compact row:
+  /// on a Mac the space is there, and the text is easier to follow with the
+  /// cover and the controls beside it.
   Widget _wide(double width, {required Track track, required Widget player}) {
     final open = _pane != _Pane.artwork;
     final margin = math.max(AppSpacing.lg, width * 0.04);
@@ -516,8 +522,8 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     final panelWidth = width - panelLeft - margin;
     return Stack(
       children: [
-        // Scivola invece di saltare: si vede dove va la copertina, e il
-        // pannello entra nello spazio che lei lascia.
+        // It slides instead of jumping: you see where the cover goes, and the
+        // panel enters the space it leaves.
         AnimatedPositioned(
           duration: _slide,
           curve: Curves.easeInOutCubic,
@@ -532,8 +538,8 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
           bottom: 0,
           left: panelLeft,
           width: panelWidth,
-          // Lo switcher tiene il pannello vecchio finche' sfuma, e poi lo
-          // toglie: un testo nascosto non deve restare a inseguire il brano.
+          // The switcher keeps the old panel while it fades, and then
+          // removes it: a hidden text must not stay chasing the track.
           child: AnimatedSwitcher(
             duration: _slide,
             switchInCurve: Curves.easeOutCubic,
@@ -554,8 +560,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                     key: ValueKey(_pane),
                     child: Column(
                       children: [
-                        // Il microfono del karaoke: nella colonna stretta
-                        // sta nella riga del brano, qui in cima al testo.
+                        // The karaoke microphone: in the narrow column
+                        // it sits in the track's row, here at the top of the
+                        // text.
                         if (_pane == _Pane.lyrics) ...[
                           const Padding(
                             padding: EdgeInsets.only(top: AppSpacing.sm),
@@ -622,15 +629,15 @@ IconData _repeatIcon(RepeatMode mode) => switch (mode) {
   RepeatMode.one => Icons.repeat_one,
 };
 
-/// La barretta in cima, come Apple Music: al posto della freccia e del
-/// titolo "Now playing", che dicevano con due oggetti quello che la forma
-/// del cassetto dice da sola.
+/// The little bar at the top, like Apple Music: in place of the arrow and
+/// the "Now playing" title, which said with two objects what the drawer's
+/// shape says by itself.
 ///
-/// Sul telefono si trascina giu' (lo fa DrawerDismiss) o si tocca. Sul
-/// desktop, dove una schermata non si trascina, e' un pulsante, e non si
-/// vede: il player resta a tutto schermo, pulito, e la barretta compare
-/// solo col mouse nella fascia in alto — come i comandi di un video. Un
-/// clic chiude; Esc fa lo stesso.
+/// On the phone it is dragged down (DrawerDismiss does it) or tapped. On
+/// desktop, where a screen cannot be dragged, it is a button, and it is not
+/// visible: the player stays full screen, clean, and the little bar appears
+/// only with the mouse in the top strip — like a video's controls. A
+/// click closes; Esc does the same.
 class _Grabber extends StatefulWidget {
   const _Grabber();
 
@@ -641,7 +648,7 @@ class _Grabber extends StatefulWidget {
 class _GrabberState extends State<_Grabber> {
   bool _hover = false;
 
-  /// Il mouse nella fascia in alto: solo allora, sul desktop, si vede.
+  /// The mouse in the top strip: only then, on desktop, is it visible.
   bool _near = false;
 
   static final bool _desktop = !(Platform.isIOS || Platform.isAndroid);
@@ -666,8 +673,8 @@ class _GrabberState extends State<_Grabber> {
   }
 
   Widget _pill(BuildContext context) {
-    // A destra il pulsante dei dispositivi (Crocuta Connect), che c'e' solo
-    // quando in rete c'e' un altro Crocuta.
+    // On the right the devices button (Crocuta Connect), which is only there
+    // when there is another Crocuta on the network.
     return Stack(
       alignment: Alignment.center,
       children: [
@@ -692,11 +699,11 @@ class _GrabberState extends State<_Grabber> {
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => Navigator.of(context).maybePop(),
-              // Piu' grande della barretta: si prende senza mirare.
+              // Bigger than the little bar: it can be grabbed without aiming.
               child: SizedBox(
                 width: 96,
-                // Sul desktop una fascia piu' alta, che il mouse trova
-                // senza cercarla.
+                // On desktop a taller strip, which the mouse finds
+                // without searching for it.
                 height: _desktop ? 44 : 28,
                 child: Center(
                   child: AnimatedContainer(
@@ -720,9 +727,10 @@ class _GrabberState extends State<_Grabber> {
   }
 }
 
-/// Il brano in una riga, sopra testo e coda. Toccarla riporta la copertina.
-/// Il cuore del brano in riproduzione: un'icona nuda accanto al titolo,
-/// non un cerchio di vetro.
+/// The track in one row, above lyrics and queue. Tapping it brings the
+/// cover back.
+/// The playing track's heart: a bare icon next to the title,
+/// not a glass circle.
 class _FavButton extends ConsumerWidget {
   const _FavButton();
 
@@ -756,8 +764,8 @@ class _FavButton extends ConsumerWidget {
 class _CompactHeader extends ConsumerWidget {
   final VoidCallback onTap;
 
-  /// Col testo aperto: accanto al cuore il microfono del karaoke, come in
-  /// Apple Music Sing, che sta proprio li'.
+  /// With the lyrics open: next to the heart the karaoke microphone, as in
+  /// Apple Music Sing, which is right there.
   final bool sing;
 
   const _CompactHeader({required this.onTap, this.sing = false});
@@ -819,8 +827,8 @@ class _CompactHeader extends ConsumerWidget {
             ),
             if (sing) const _SingToggle(),
             const _FavButton(),
-            // Anche qui: con testo o coda aperti, sul telefono, gli
-            // interruttori non devono sparire.
+            // Here too: with lyrics or queue open, on the phone, the
+            // toggles must not disappear.
             const _MoreButton(),
           ],
         ),
@@ -829,7 +837,7 @@ class _CompactHeader extends ConsumerWidget {
   }
 }
 
-/// Il microfono del karaoke, come Apple Music Sing.
+/// The karaoke microphone, like Apple Music Sing.
 class _SingToggle extends ConsumerWidget {
   const _SingToggle();
 
@@ -848,8 +856,8 @@ class _SingToggle extends ConsumerWidget {
   }
 }
 
-/// Sotto l'intestazione, col karaoke acceso e la base pronta: quanta voce
-/// resta.
+/// Under the header, with karaoke on and the backing ready: how much vocal
+/// remains.
 class _SingBar extends ConsumerWidget {
   const _SingBar();
 
@@ -861,7 +869,7 @@ class _SingBar extends ConsumerWidget {
     if (!k.enabled) {
       child = const SizedBox.shrink();
     } else if (k.preparing != null) {
-      // Mentre si prepara, a dirlo e' il microfono che si riempie.
+      // While it is preparing, the microphone filling up says so.
       child = const SizedBox.shrink();
     } else {
       child = Padding(
@@ -899,8 +907,8 @@ class _SingBar extends ConsumerWidget {
   }
 }
 
-/// Sfuma testo e coda verso i bordi invece di tagliarli di netto, come fa
-/// Apple: si capisce che il pannello continua sopra e sotto.
+/// Fades lyrics and queue towards the edges instead of cutting them off
+/// sharply, as Apple does: you can tell the panel continues above and below.
 class _EdgeFade extends StatelessWidget {
   final Widget child;
 
@@ -926,7 +934,7 @@ class _EdgeFade extends StatelessWidget {
   }
 }
 
-/// La fila in fondo al player: testo, equalizzatore, uscita audio, coda.
+/// The bottom row of the player: lyrics, equalizer, audio output, queue.
 class _PaneBar extends StatelessWidget {
   final _Pane pane;
   final VoidCallback onLyrics;
@@ -944,11 +952,11 @@ class _PaneBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Macchia: ogni comando e' una macchiolina scura viva con l'icona nel
-    // colore del brano; il pannello aperto si riempie del colore del brano.
-    // Il nome compare col mouse sopra.
-    // Su una riga sola, sempre: in una finestra stretta la fila si
-    // rimpicciolisce invece di andare a capo e spingere giu' il player.
+    // Macchia: each control is a living little dark blob with the icon in
+    // the track's colour; the open panel fills with the track's colour.
+    // The name appears with the mouse over.
+    // On a single row, always: in a narrow window the row
+    // shrinks instead of wrapping and pushing the player down.
     return Center(
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -992,9 +1000,9 @@ class _PaneBar extends StatelessWidget {
   }
 }
 
-/// Un interruttore del player: un'icona nuda. Acceso, dietro compare un
-/// tondo tenue nel colore del brano e l'icona prende quel colore; col
-/// mouse sopra, un alone appena accennato dice che si puo' premere.
+/// A player toggle: a bare icon. When on, a faint circle in the track's
+/// colour appears behind and the icon takes that colour; with the mouse
+/// over, a barely-there halo says it can be pressed.
 class _Toggle extends StatefulWidget {
   final IconData icon;
   final IconData? activeIcon;
@@ -1002,8 +1010,8 @@ class _Toggle extends StatefulWidget {
   final bool active;
   final VoidCallback onTap;
 
-  /// Mentre prepara qualcosa (la base del karaoke): il tondo si riempie
-  /// del colore del brano, da sinistra, invece di una barra a parte.
+  /// While it prepares something (the karaoke backing): the circle fills
+  /// with the track's colour, from the left, instead of a separate bar.
   final double? progress;
 
   const _Toggle({
@@ -1054,9 +1062,9 @@ class _ToggleState extends State<_Toggle> {
                     duration: AppMotion.fast,
                     width: 40,
                     height: 40,
-                    // Attivo: una macchia viva del colore del brano, come il
-                    // segno della sezione nella navigazione. Mentre si
-                    // prepara il fondo pieno lo disegna ProgressFill.
+                    // Active: a living blob in the track's colour, like the
+                    // section mark in the navigation. While it
+                    // prepares, ProgressFill draws the solid background.
                     decoration: ShapeDecoration(
                       shape: SpotBorder(
                         seed: 'toggle-${widget.icon.codePoint}',
@@ -1119,17 +1127,17 @@ class _SuggestedSection extends ConsumerWidget {
   }
 }
 
-/// Le voci del menu "…".
+/// The "…" menu entries.
 enum _More { shuffle, repeat, automix, radio, sleep }
 
-/// Il pulsante "…" accanto al cuore: apre il menu degli interruttori.
+/// The "…" button next to the heart: it opens the toggles menu.
 ///
-/// Spento e' un tondo tenue con i tre puntini, come in Apple Music. Con
-/// qualcosa acceso si allunga in una capsula che mostra, piccole e nel
-/// colore del brano, le icone di cio' che e' attivo: shuffle o ripeti
-/// accesi cambiano cosa suonera' dopo, e nasconderli del tutto in un menu
-/// li renderebbe una sorpresa. Cosi' si vedono senza che servano cinque
-/// pulsanti.
+/// Off it is a faint circle with the three dots, as in Apple Music. With
+/// something on it stretches into a capsule that shows, small and in the
+/// track's colour, the icons of what is active: shuffle or repeat
+/// on change what will play next, and hiding them entirely in a menu
+/// would make them a surprise. This way they are seen without needing five
+/// buttons.
 class _MoreButton extends ConsumerStatefulWidget {
   const _MoreButton();
 
@@ -1141,9 +1149,9 @@ class _MoreButtonState extends ConsumerState<_MoreButton> {
   bool _hover = false;
   bool _down = false;
 
-  /// Quanto e' largo il menu, a occhio: serve ad allinearne il bordo
-  /// destro al pulsante invece di farlo uscire verso destra. Se sbaglia,
-  /// il menu lo riporta comunque dentro lo schermo.
+  /// How wide the menu is, roughly: it serves to align its right edge to
+  /// the button instead of letting it go out to the right. If it is wrong,
+  /// the menu still brings it back inside the screen.
   static const double _menuWidth = 250;
 
   @override
@@ -1178,8 +1186,8 @@ class _MoreButtonState extends ConsumerState<_MoreButton> {
             onTapCancel: () => setState(() => _down = false),
             onTapUp: (_) => setState(() => _down = false),
             onTap: _open,
-            // Un margine attorno: il tondo e' piccolo, ma si prende senza
-            // mirare, come gli altri pulsanti da 40.
+            // A margin around: the circle is small, but it can be grabbed without
+            // aiming, like the other 40 buttons.
             child: Padding(
               padding: const EdgeInsets.all(4),
               child: AnimatedScale(
@@ -1195,9 +1203,9 @@ class _MoreButtonState extends ConsumerState<_MoreButton> {
                     padding: EdgeInsets.only(left: on.isEmpty ? 0 : 10),
                     decoration: ShapeDecoration(
                       shape: const StadiumBorder(),
-                      // Macchia: il gruppo non ha un fondo suo, sta sul
-                      // nero come le altre icone del player; col mouse
-                      // sopra un velo leggero dice che si puo' premere.
+                      // Macchia: the group has no background of its own, it
+                      // sits on black like the other player icons; with the
+                      // mouse over a light veil says it can be pressed.
                       color: Colors.white.withValues(alpha: _hover ? 0.1 : 0),
                     ),
                     child: Row(
@@ -1234,10 +1242,10 @@ class _MoreButtonState extends ConsumerState<_MoreButton> {
     final radio = ref.read(radioProvider);
     final timer = ref.read(sleepTimerProvider);
     final left = timer?.minutesLeft(DateTime.now());
-    // Sotto il pulsante, col bordo destro allineato al suo.
+    // Under the button, with the right edge aligned to its own.
     final corner = box.localToGlobal(Offset(box.size.width, box.size.height));
-    // Ogni voce dice com'e' adesso, con le stesse parole che i
-    // pulsanti avevano nel suggerimento: toccarla cambia lo stato.
+    // Each entry says how it is now, with the same words the
+    // buttons had in the tooltip: tapping it changes the state.
     final picked = await showGlassMenu<_More>(
       context: context,
       globalPosition: Offset(corner.dx - _menuWidth, corner.dy),
@@ -1294,12 +1302,12 @@ class _MoreButtonState extends ConsumerState<_MoreButton> {
   }
 }
 
-/// Il volume, sotto il play: la stessa barra dell'avanzamento, senza la
-/// testa finche' non la si tocca e spenta a riposo, perche' non rubi la
-/// scena ai comandi. Col mouse sopra si ingrossa e si accende.
+/// The volume, under the play: the same bar as the progress, without the
+/// head until it is touched and off at rest, so it does not steal
+/// the scene from the controls. With the mouse over it thickens and lights up.
 ///
-/// Osserva solo il volume: il player sopra non si ricostruisce a ogni
-/// passo del trascinamento.
+/// It only watches the volume: the player above is not rebuilt at every
+/// step of the drag.
 class _VolumeBar extends ConsumerStatefulWidget {
   const _VolumeBar();
 
@@ -1333,15 +1341,15 @@ class _VolumeBarState extends ConsumerState<_VolumeBar> {
                 value: value,
                 max: 100,
                 headAtRest: false,
-                // Spento a riposo, nel colore del brano solo mentre lo
-                // si tocca: a volume pieno era una seconda barra colorata
-                // lunga quanto l'avanzamento, e le due si contendevano lo
-                // sguardo. Quella che conta e' il brano.
+                // Off at rest, in the track's colour only while it
+                // is touched: at full volume it was a second coloured bar
+                // as long as the progress, and the two fought for
+                // the eye. The one that matters is the track.
                 idleColor: context.colors.accentMuted,
                 label: (v) => '${v.round()}%',
                 semanticLabel: 'Volume',
-                // Il volume cambia mentre si trascina, a differenza
-                // dell'avanzamento: si regola a orecchio.
+                // The volume changes while dragging, unlike
+                // the progress: it is adjusted by ear.
                 onChanged: (v) {
                   setState(() => _dragging = v);
                   notifier.setVolume(v);
@@ -1365,9 +1373,9 @@ Future<void> _showSleepSheet(BuildContext context, WidgetRef ref) async {
   final left = timer?.minutesLeft(DateTime.now());
   const options = [5, 15, 30, 45, 60];
 
-  // Macchia: i tempi sono parole grandi da toccare, in fila, non righe di
-  // una lista con un cronometro ripetuto davanti a ognuna. Quello scelto
-  // ha il colore del brano e la sua macchiolina.
+  // Macchia: the times are big words to tap, in a row, not rows of
+  // a list with a repeated stopwatch in front of each. The chosen one
+  // has the track's colour and its little blob.
   await showGlassSheet<void>(
     context: context,
     builder: (sheet) {
@@ -1451,7 +1459,7 @@ Future<void> _showSleepSheet(BuildContext context, WidgetRef ref) async {
   );
 }
 
-/// Una durata del timer, come parola grande.
+/// A timer duration, as a big word.
 class _SleepChoice extends StatefulWidget {
   final String label;
   final bool active;

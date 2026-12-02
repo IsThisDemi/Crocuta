@@ -16,12 +16,12 @@ import '../widgets/content_width.dart';
 import '../widgets/glass_surfaces.dart';
 import '../design/spot.dart';
 
-/// L'equalizzatore, come quello di Musica sul Mac: acceso o spento, un
-/// menu di preset, il preamplificatore e dieci bande.
+/// The equalizer, like the one in Music on the Mac: on or off, a
+/// preset menu, the preamp and ten bands.
 ///
-/// I cursori sono verticali perche' e' la forma che ha un equalizzatore:
-/// si leggono come una curva sola, e la curva e' disegnata per davvero,
-/// dagli stessi numeri che mettono i pallini dove sono.
+/// The sliders are vertical because that's the shape an equalizer has:
+/// they read as a single curve, and the curve is really drawn,
+/// from the same numbers that put the dots where they are.
 class EqScreen extends ConsumerWidget {
   const EqScreen({super.key});
 
@@ -34,8 +34,8 @@ class EqScreen extends ConsumerWidget {
     final backdrop = ref.watch(backdropColorProvider(art));
 
     return AccentScope(
-      // Come il player e i testi: la pagina prende il colore del brano che
-      // si sta ascoltando, che e' esattamente quello che si sta regolando.
+      // Like the player and the lyrics: the page takes the color of the track
+      // being played, which is exactly what is being adjusted.
       artworkUrl: art,
       child: GlassScaffold(
         background: ArtworkBackdrop(
@@ -50,11 +50,11 @@ class EqScreen extends ConsumerWidget {
         appBar: AppTopBar(
           title: 'Equalizer',
           actions: [
-            // Spegnere non cancella niente: e' il confronto al volo con e
-            // senza, che prima si poteva fare solo azzerando tutto.
-            // Verde come gli interruttori delle impostazioni: acceso deve
-            // leggersi acceso anche quando l'accento della copertina e'
-            // un grigio chiaro.
+            // Turning off erases nothing: it's the instant comparison with and
+            // without, which before could only be done by zeroing everything.
+            // Green like the settings switches: on must
+            // read as on even when the cover's accent is
+            // a light gray.
             Switch.adaptive(
               value: eq.enabled,
               activeTrackColor: context.colors.accent,
@@ -64,8 +64,8 @@ class EqScreen extends ConsumerWidget {
         ),
         body: Material(
           type: MaterialType.transparency,
-          // Colonna centrata: su una finestra larga i fader si stiravano a
-          // tutto schermo e l'equalizzatore diventava illeggibile.
+          // Centered column: on a wide window the faders stretched to
+          // full screen and the equalizer became unreadable.
           child: ContentWidth(
             child: ListView(
               padding: EdgeInsets.fromLTRB(
@@ -83,9 +83,9 @@ class EqScreen extends ConsumerWidget {
   }
 }
 
-/// Il contenuto dell'equalizzatore senza pagina attorno: preset, curva e
-/// due righe di aiuto. Lo usano la pagina e il foglio che il player apre
-/// sopra di se'.
+/// The equalizer's content without a page around it: presets, curve and
+/// two lines of help. Used by the page and by the sheet the player opens
+/// above itself.
 class EqPanel extends ConsumerWidget {
   const EqPanel({super.key});
 
@@ -101,10 +101,10 @@ class EqPanel extends ConsumerWidget {
         const SizedBox(height: AppSpacing.sm),
         AnimatedOpacity(
           duration: AppMotion.fast,
-          // Spento resta visibile, ma si vede che non agisce.
+          // Off it stays visible, but you can see it isn't acting.
           opacity: eq.enabled ? 1 : 0.4,
-          // Il grafico sta sul nero del foglio, senza cornice: era un
-          // riquadro dentro il riquadro.
+          // The chart sits on the sheet's black, without a frame: it was a
+          // box inside the box.
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
             child: EqGraph(
@@ -130,13 +130,13 @@ class EqPanel extends ConsumerWidget {
   }
 }
 
-/// L'equalizzatore come foglio di vetro sopra il player: si regola il suono
-/// guardando ancora il brano, senza cambiare pagina.
+/// The equalizer as a glass sheet over the player: you adjust the sound
+/// while still looking at the track, without changing page.
 Future<void> showEqSheet(BuildContext context) {
   return showGlassSheet<void>(
     context: context,
-    // Il foglio sta sul navigator radice, fuori dall'AccentScope del
-    // player: senza ridarglielo i controlli tornerebbero al colore di marca.
+    // The sheet sits on the root navigator, outside the player's AccentScope:
+    // without handing it back, the controls would return to the brand color.
     builder: (sheet) => Consumer(
       builder: (context, ref, _) {
         final art =
@@ -185,8 +185,8 @@ Future<void> showEqSheet(BuildContext context) {
   );
 }
 
-/// Il menu dei preset, e cosa fare con le regolazioni che non sono un
-/// preset: salvarle.
+/// The preset menu, and what to do with adjustments that aren't a
+/// preset: save them.
 class _PresetBar extends ConsumerWidget {
   final EqState eq;
 
@@ -221,7 +221,7 @@ class _PresetBar extends ConsumerWidget {
     return Row(
       children: [
         Builder(
-          // Il preset come parola nel colore del brano, non una capsula.
+          // The preset as a word in the track's color, not a capsule.
           builder: (anchor) => Material(
             type: MaterialType.transparency,
             child: InkWell(
@@ -286,13 +286,13 @@ class _PresetBar extends ConsumerWidget {
   }
 }
 
-/// Il preamplificatore e le dieci bande, in un disegno solo.
+/// The preamp and the ten bands, in a single drawing.
 ///
-/// Un componente unico e non undici Slider: con gli Slider la corsa del
-/// pallino rientrava dal bordo del raggio del suo alone (18 px) mentre la
-/// curva dietro rientrava del raggio del pallino (9): la linea passava
-/// qualche pixel sopra i pallini, e il +6 sembrava un +7. Qui pallini e
-/// curva escono dalla stessa funzione, e coincidono per costruzione.
+/// A single component and not eleven Sliders: with Sliders the dot's travel
+/// was inset from the edge by the radius of its halo (18 px) while the curve
+/// behind was inset by the dot's radius (9): the line passed a few
+/// pixels above the dots, and +6 looked like +7. Here dots and
+/// curve come out of the same function, and coincide by construction.
 class EqGraph extends StatefulWidget {
   final double preamp;
   final List<double> gains;
@@ -309,17 +309,17 @@ class EqGraph extends StatefulWidget {
     required this.onBand,
   });
 
-  /// Escursione, in dB, di bande e preamplificatore.
+  /// Range, in dB, of bands and preamp.
   static const double range = 12;
 
-  /// Altezza della corsa.
+  /// Height of the travel.
   static const double height = 220;
 
-  /// Il pallino non esce dal disegno: la corsa rientra del suo raggio.
+  /// The dot doesn't leave the drawing: the travel is inset by its radius.
   static const double knob = 8;
 
-  /// Da gain a y, e ritorno. Le usano il disegno e il tocco, cosi' non
-  /// possono divergere.
+  /// From gain to y, and back. The drawing and the touch use them, so they
+  /// can't diverge.
   static double yOf(double gain) {
     final t = (gain + range) / (range * 2);
     return height - knob - t * (height - knob * 2);
@@ -328,8 +328,8 @@ class EqGraph extends StatefulWidget {
   static double gainAt(double y) {
     final t = (height - knob - y) / (height - knob * 2);
     final g = (t * range * 2 - range).clamp(-range, range);
-    // Mezzo decibel: sotto non si sente, e agganciare aiuta a tornare
-    // esattamente a zero.
+    // Half a decibel: below that you can't hear it, and snapping helps to return
+    // exactly to zero.
     return (g * 2).roundToDouble() / 2;
   }
 
@@ -338,12 +338,12 @@ class EqGraph extends StatefulWidget {
 }
 
 class _EqGraphState extends State<EqGraph> {
-  /// La colonna presa all'inizio del gesto: trascinando si resta su quella
-  /// anche se il dito scivola di lato, come su un mixer vero.
+  /// The column grabbed at the start of the gesture: dragging stays on that one
+  /// even if the finger slips sideways, as on a real mixer.
   int? _column;
   double? _lastTapX;
 
-  /// Colonna 0 il preamplificatore, 1..10 le bande.
+  /// Column 0 the preamp, 1..10 the bands.
   int get _columns => widget.gains.length + 1;
 
   int _columnAt(double x, double width) =>
@@ -352,8 +352,8 @@ class _EqGraphState extends State<EqGraph> {
   void _set(int column, double gain) {
     final current = column == 0 ? widget.preamp : widget.gains[column - 1];
     if (current == gain) return;
-    // Uno scatto leggero a ogni mezzo decibel e piu' marcato sullo zero:
-    // si sente quando si e' tornati piatti senza guardare.
+    // A light tick at every half decibel and a stronger one at zero:
+    // you can feel when you're back to flat without looking.
     if (gain == 0) {
       HapticFeedback.mediumImpact();
     } else {
@@ -476,10 +476,10 @@ class _GraphPainter extends CustomPainter {
   final Color accent;
   final int? active;
 
-  /// L'orologio delle macchie: i cursori sono macchioline vive.
+  /// The blobs' clock: the sliders are living little blobs.
   final double? time;
 
-  /// La musica in ascolto: anche i cursori si muovono con lei.
+  /// The music playing: the sliders also move with it.
   final SpotMusic music;
 
   const _GraphPainter({
@@ -498,8 +498,8 @@ class _GraphPainter extends CustomPainter {
     double xOf(int c) => colW * c + colW / 2;
     final zeroY = EqGraph.yOf(0);
 
-    // Lo zero, da una parte all'altra delle bande: senza non si capisce
-    // cosa e' alzato e cosa abbassato.
+    // The zero, from one side of the bands to the other: without it you can't tell
+    // what is raised and what lowered.
     canvas.drawLine(
       Offset(colW, zeroY),
       Offset(size.width, zeroY),
@@ -507,8 +507,8 @@ class _GraphPainter extends CustomPainter {
         ..color = Colors.white.withValues(alpha: 0.10)
         ..strokeWidth = 1,
     );
-    // Il preamplificatore sta a parte, come sul Mac: agisce su tutto, non
-    // e' un punto della curva.
+    // The preamp sits apart, as on the Mac: it acts on everything, it
+    // isn't a point of the curve.
     canvas.drawLine(
       Offset(colW, 4),
       Offset(colW, size.height - 4),
@@ -517,7 +517,7 @@ class _GraphPainter extends CustomPainter {
         ..strokeWidth = 1,
     );
 
-    // La curva e la velatura, dagli stessi punti dei pallini.
+    // The curve and the veil, from the same points as the dots.
     final points = [
       for (var i = 0; i < gains.length; i++)
         Offset(xOf(i + 1), EqGraph.yOf(gains[i])),
@@ -554,7 +554,7 @@ class _GraphPainter extends CustomPainter {
         ..strokeWidth = 2,
     );
 
-    // Corse e pallini.
+    // Travels and dots.
     for (var c = 0; c < columns; c++) {
       final gain = c == 0 ? preamp : gains[c - 1];
       final x = xOf(c);
@@ -577,8 +577,8 @@ class _GraphPainter extends CustomPainter {
             ..strokeCap = StrokeCap.round,
         );
       }
-      // Il cursore e' una macchiolina viva del colore del brano, come
-      // ogni comando dell'app; quella che stai trascinando si gonfia.
+      // The slider is a living little blob in the track's color, like
+      // every control in the app; the one you're dragging swells.
       final r = EqGraph.knob + (c == active ? 6 : 3);
       canvas.drawPath(
         spotPath(

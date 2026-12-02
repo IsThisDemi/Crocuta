@@ -21,19 +21,19 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * Il soggetto di un'immagine staccato dallo sfondo, per le copertine in
- * rilievo (vedi lib/services/subject_lift.dart): il gemello Android di
- * SubjectLifter.swift, con ML Kit di Google invece di Vision.
+ * The subject of an image cut out from the background, for the raised
+ * covers (see lib/services/subject_lift.dart): the Android twin of
+ * SubjectLifter.swift, with Google's ML Kit instead of Vision.
  *
- * Il modello lo tiene Google Play services, non l'app: si scarica la prima
- * volta che serve. Finche' non c'e' (o su un telefono senza Play services)
- * il calcolo da' errore, e l'app riprova con la copertina successiva.
+ * The model is kept by Google Play services, not the app: it's downloaded
+ * the first time it's needed. Until it's there (or on a phone without Play
+ * services) the computation fails, and the app retries with the next cover.
  *
- * Torna un PNG grande quanto l'immagine, trasparente fuori dal soggetto, o
- * niente se il soggetto non c'e' o non serve, con la stessa misura del Mac.
+ * Returns a PNG as large as the image, transparent outside the subject, or
+ * nothing if there is no subject or it is not needed, as on the Mac.
  */
 object SubjectLifter {
-    /** Il lato piu' lungo con cui si lavora, come su Mac e iPhone. */
+    /** The longest side to work at, as on Mac and iPhone. */
     private const val MAX_SIDE = 1024
 
     private val worker = Executors.newSingleThreadExecutor()
@@ -64,14 +64,14 @@ object SubjectLifter {
                 }
             }
         }
-        // Il modello si chiede subito, non alla prima copertina: senza,
-        // le prime copertine restano piatte finche' non e' arrivato.
+        // The model is requested right away, not at the first cover: without
+        // it, the first covers stay flat until it has arrived.
         try {
             ModuleInstall.getClient(context)
                 .installModules(ModuleInstallRequest.newBuilder().addApi(segmenter).build())
-                .addOnFailureListener { Log.i("Crocuta", "rilievo: modello non installato ($it)") }
+                .addOnFailureListener { Log.i("Crocuta", "lift: model not installed ($it)") }
         } catch (e: Exception) {
-            Log.i("Crocuta", "rilievo: Play services non disponibili ($e)")
+            Log.i("Crocuta", "lift: Play services unavailable ($e)")
         }
     }
 
@@ -79,9 +79,9 @@ object SubjectLifter {
         val image = decode(bytes) ?: return null
         val result = Tasks.await(segmenter.process(InputImage.fromBitmap(image, 0)))
         val mask = result.foregroundConfidenceMask ?: return null
-        // Quanta parte dell'immagine e' soggetto, un pixel ogni quattro per
-        // lato. Meno di un ventesimo: non si vedrebbe. Piu' di quattro
-        // quinti: non e' un soggetto, e' tutta l'immagine.
+        // How much of the image is subject, one pixel in four per
+        // side. Less than a twentieth: it wouldn't be visible. More than four
+        // fifths: it's not a subject, it's the whole image.
         val w = image.width
         val h = image.height
         var sum = 0.0
@@ -101,7 +101,7 @@ object SubjectLifter {
         }
     }
 
-    /** L'immagine non piu' grande di [MAX_SIDE], senza decodificarla intera. */
+    /** The image no larger than [MAX_SIDE], without decoding it whole. */
     private fun decode(bytes: ByteArray): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)

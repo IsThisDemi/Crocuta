@@ -18,10 +18,10 @@ Track _t(String id, String title) => Track(
   thumbnailUrl: '',
 );
 
-/// Lascia finire le scritture su disco partite nel tempo finto del test.
+/// Lets the disk writes started in the test's fake time finish.
 ///
-/// Hive scrive nel tempo vero, ma il seguito delle sue attese gira in
-/// quello finto: servono tutti e due, a turno, finche' la catena si esaurisce.
+/// Hive writes in real time, but the continuation of its awaits runs in the
+/// fake one: both are needed, in turn, until the chain runs out.
 Future<void> _flush(WidgetTester t) async {
   for (var i = 0; i < 10; i++) {
     await t.runAsync(
@@ -34,7 +34,7 @@ Future<void> _flush(WidgetTester t) async {
 
 void main() {
   testWidgets(
-    'nella playlist un brano si toglie scorrendo e Annulla lo rimette al suo posto',
+    'in the playlist a song is removed by swiping and Undo puts it back in place',
     (tester) async {
       await capture(
         tester,
@@ -62,13 +62,16 @@ void main() {
           await t.tap(find.text('Notturno'));
           await t.pumpAndSettle();
 
-          // Niente pulsante "togli" su ogni riga, e il riepilogo in fondo.
-          expect(find.byIcon(Icons.remove_circle_outline_rounded), findsNothing);
+          // No "remove" button on every row, and the summary at the bottom.
+          expect(
+            find.byIcon(Icons.remove_circle_outline_rounded),
+            findsNothing,
+          );
           expect(find.text('3 songs, 9 minutes'), findsOneWidget);
 
           await t.drag(find.text('Secondo'), const Offset(-400, 0));
-          // La riga esce nel tempo finto del test, ma il disco scrive in
-          // quello vero: l'"Undo" arriva solo dopo la scrittura.
+          // The row leaves in the test's fake time, but the disk writes in
+          // real time: "Undo" shows up only after the write.
           await t.pumpAndSettle();
           await _flush(t);
           expect(find.text('Secondo'), findsNothing);

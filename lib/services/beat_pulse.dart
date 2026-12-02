@@ -3,48 +3,48 @@ import 'dart:typed_data';
 
 import 'beat_analysis.dart';
 
-/// Come si muovono le macchie in un istante del brano.
+/// How the blobs move at an instant of the track.
 ///
-/// Tutti 0-1. [pulse]: i colpi di cassa e di basso, che le fanno crescere
-/// e gonfiare. [snap]: quelli di rullante, charleston e voce, che le
-/// deformano in altri punti. [energy]: quanto e' pieno il tratto, che le
-/// fa ondeggiare piu' ampie e piu' svelte. E' lo stesso tipo di SpotMusic
-/// (design/spot.dart): i record con gli stessi campi sono lo stesso tipo.
+/// All 0-1. [pulse]: the kick and bass hits, which make them grow
+/// and swell. [snap]: those of snare, hi-hat and voice, which
+/// deform them at other points. [energy]: how full the stretch is, which
+/// makes them sway wider and faster. It is the same type as SpotMusic
+/// (design/spot.dart): records with the same fields are the same type.
 typedef SpotBeat = ({double pulse, double snap, double energy});
 
 const SpotBeat noSpotBeat = (pulse: 0, snap: 0, energy: 0);
 
-/// La musica del brano in ascolto tradotta in movimento delle macchie,
-/// come un visualizzatore.
+/// The music of the track being played translated into blob movement,
+/// like a visualizer.
 ///
-/// Con l'inviluppo dell'analisi ([BeatGrid.envelope]) le macchie seguono
-/// l'audio vero: ogni colpo di cassa o di basso le gonfia di quanto e'
-/// forte, anche fuori dalla griglia, e il tratto pieno di rullante,
-/// charleston e voce le fa ondeggiare piu' svelte. I numeri si preparano
-/// una volta per brano; [at] legge solo due valori e li interpola, perche'
-/// gira a ogni fotogramma.
+/// With the analysis envelope ([BeatGrid.envelope]) the blobs follow
+/// the real audio: each kick or bass hit swells them by how strong
+/// it is, even off the grid, and a stretch full of snare,
+/// hi-hat and voice makes them sway faster. The numbers are prepared
+/// once per track; [at] only reads two values and interpolates them, because
+/// it runs at every frame.
 ///
-/// Senza inviluppo (un brano analizzato da una versione di prima, finche'
-/// non si rifa') resta un colpo su ogni battito della griglia, piu' forte
-/// sul primo della battuta e dove i bassi sono pieni.
+/// Without an envelope (a track analyzed by an earlier version, until
+/// it is redone) there remains one hit on every beat of the grid, stronger
+/// on the first of the bar and where the bass is full.
 class BeatPulse {
   final BeatGrid grid;
 
-  /// I colpi dei bassi, gia' con la loro coda, a [BeatGrid.envelopeRate].
+  /// The bass hits, already with their tail, at [BeatGrid.envelopeRate].
   final Float32List? _hits;
 
-  /// I colpi sopra i bassi, con la loro coda, alla stessa frequenza.
+  /// The hits above the bass, with their tail, at the same rate.
   final Float32List? _snaps;
 
-  /// Quanto e' pieno il tratto, gia' lisciato, alla stessa frequenza.
+  /// How full the stretch is, already smoothed, at the same rate.
   final Float32List? _energy;
 
-  /// Il livello dei bassi del tratto piu' pieno del brano, in dB, per la
-  /// griglia senza inviluppo.
+  /// The bass level of the track's fullest stretch, in dB, for the
+  /// grid without an envelope.
   final double _lowTop;
 
-  /// La griglia del finale, fatta una volta sola: [at] gira a ogni
-  /// fotogramma.
+  /// The ending's grid, built only once: [at] runs at every
+  /// frame.
   final BeatGrid _outro;
 
   BeatPulse._(this.grid, this._hits, this._snaps, this._energy)
@@ -59,27 +59,26 @@ class BeatPulse {
     return BeatPulse._(grid, hits, snaps, energy);
   }
 
-  /// True se le macchie seguono l'audio e non solo la griglia.
+  /// True if the blobs follow the audio and not just the grid.
   bool get followsAudio => _hits != null;
 
-  /// Sotto questa fiducia la griglia non e' affidabile, e una macchia
-  /// fuori tempo sembra un difetto: senza inviluppo, meglio che respiri e
-  /// basta.
+  /// Below this confidence the grid is not reliable, and an off-beat blob
+  /// looks like a defect: without an envelope, better that it just breathes.
   static const double minConfidence = 0.3;
 
-  /// Quanto dura la coda di un colpo: dopo questo tempo e' scesa a un
-  /// terzo circa.
+  /// How long a hit's tail lasts: after this time it has dropped to about
+  /// a third.
   static const double decay = 0.12;
 
-  /// Il colpo arriva un attimo prima di quanto dice il player: la
-  /// posizione e' quella che il decoder ha gia' passato all'uscita audio,
-  /// e il suono esce dalle casse un po' dopo.
+  /// The hit arrives a moment before what the player says: the
+  /// position is the one the decoder has already passed to the audio output,
+  /// and the sound comes out of the speakers a little later.
   static const double lead = 0.04;
 
-  /// Quanto ci mette un colpo sulla griglia ad arrivare al massimo.
+  /// How long a hit on the grid takes to reach its maximum.
   static const double attack = 0.025;
 
-  /// Le macchie all'istante [t] del brano, in secondi.
+  /// The blobs at instant [t] of the track, in seconds.
   SpotBeat at(double t) {
     if (t < grid.musicStart || t > grid.musicEnd) return noSpotBeat;
     final hits = _hits;
@@ -91,8 +90,8 @@ class BeatPulse {
         energy: _lerp(_energy!, p),
       );
     }
-    // Sulla griglia sola: i colpi sui battiti, e un po' di energia dove i
-    // bassi sono pieni, perche' anche li' il ritornello si muova di piu'.
+    // On the grid alone: hits on the beats, and a little energy where the
+    // bass is full, so the chorus moves more there too.
     return (pulse: _onGrid(t), snap: 0, energy: 0.5 * _strength(t));
   }
 
@@ -104,20 +103,20 @@ class BeatPulse {
     return x[i] * (1 - k) + x[i + 1] * k;
   }
 
-  /// I colpi e l'energia dall'inviluppo.
+  /// The hits and energy from the envelope.
   ///
-  /// Un colpo e' quanto salgono i bassi rispetto al punto piu' basso
-  /// dell'ultimo quinto di secondo: una linea di basso tenuta non gonfia
-  /// la macchia e la lascia li', la gonfia ogni nota che attacca. Poi la
-  /// coda, che scende in [decay] e si riprende al colpo dopo. A questo si
-  /// somma un poco del livello, perche' un tratto coi bassi pieni stia un
-  /// filo piu' gonfio di uno vuoto. L'energia sale in fretta e scende piano,
-  /// in un secondo: la velocita' che cambia a ogni colpo sarebbe un
-  /// tremolio.
+  /// A hit is how much the bass rises relative to the lowest point
+  /// of the last fifth of a second: a sustained bass line does not swell
+  /// the blob and leaves it there, every note that attacks swells it. Then
+  /// the tail, which falls in [decay] and recovers at the next hit. To this
+  /// is added a little of the level, so that a stretch with full bass is
+  /// a hair more swollen than an empty one. The energy rises fast and falls
+  /// slowly, in a second: speed changing at every hit would be a
+  /// tremor.
   ///
-  /// I colpi sopra i bassi allo stesso modo, ma con una coda piu' corta e
-  /// una soglia piu' bassa: un charleston sale di pochi dB, e dura meno di
-  /// una cassa.
+  /// The hits above the bass the same way, but with a shorter tail and
+  /// a lower threshold: a hi-hat rises by a few dB, and lasts less than
+  /// a kick.
   static (Float32List, Float32List, Float32List) _prepare(
     List<double> env,
     BeatGrid g,
@@ -127,8 +126,8 @@ class BeatPulse {
     final n = env.length ~/ dims;
     final low = [for (var i = 0; i < n; i++) env[i * dims]];
     final air = [for (var i = 0; i < n; i++) env[i * dims + 1]];
-    // I riferimenti dal tratto con la musica: il silenzio prima e dopo
-    // abbasserebbe tutto.
+    // The references from the stretch with music: the silence before and after
+    // would lower everything.
     final a = (g.musicStart * rate).floor().clamp(0, n - 1);
     final b = (g.musicEnd * rate).ceil().clamp(a + 1, n);
     final lowTop = _percentile(low.sublist(a, b), 0.97);
@@ -142,7 +141,7 @@ class BeatPulse {
     final tail = math.exp(-1 / rate / decay);
     final snapTail = math.exp(-1 / rate / 0.08);
     final ease = math.exp(-1 / rate / 1.0);
-    const window = 6; // un quinto di secondo
+    const window = 6; // a fifth of a second
     var held = 0.0, snapHeld = 0.0, e = 0.0;
     for (var i = 0; i < n; i++) {
       var floor = low[i], airMin = air[i];
@@ -150,8 +149,8 @@ class BeatPulse {
         if (low[j] < floor) floor = low[j];
         if (air[j] < airMin) airMin = air[j];
       }
-      // Nove dB di salita sono un colpo pieno; e conta di piu' un colpo
-      // forte che uno sottovoce: per la sua altezza rispetto al massimo.
+      // Nine dB of rise is a full hit; and a loud hit counts
+      // more than a soft one: by its height relative to the maximum.
       final loud = ((low[i] - (lowTop - 30)) / 30).clamp(0.0, 1.0);
       final kick = ((low[i] - floor) / 9).clamp(0.0, 1.0) * math.sqrt(loud);
       held = math.max(kick, held * tail);
@@ -172,19 +171,19 @@ class BeatPulse {
     return s[((s.length - 1) * q).round()];
   }
 
-  /// Un colpo su ogni battito della griglia, per i brani senza inviluppo.
+  /// One hit on every beat of the grid, for tracks without an envelope.
   double _onGrid(double t) {
     if (grid.confidence < minConfidence || grid.bpm <= 0) return 0;
-    // Nella seconda meta' la griglia del finale: una sola, su tre minuti,
-    // finisce mezzo battito fuori (vedi BeatGrid.ending).
+    // In the second half the ending's grid: a single one, over three minutes,
+    // ends up half a beat off (see BeatGrid.ending).
     final g = t > (grid.musicStart + grid.musicEnd) / 2 ? _outro : grid;
     if (g.confidence < minConfidence) return 0;
     final beat = g.beatLength;
     final x = (t + lead - g.firstBeat) / beat;
     final n = x.floor();
     final since = (x - n) * beat;
-    // Sale in [attack] e poi si spegne: a gradino, da fermo al massimo in
-    // un fotogramma, sembrava uno scatto e non un colpo.
+    // It rises in [attack] and then dies out: as a step, from still to the
+    // maximum in one frame, it looked like a jerk and not a hit.
     final hit = since < attack
         ? since / attack
         : math.exp(-(since - attack) / decay);
@@ -192,12 +191,12 @@ class BeatPulse {
     return hit * accent * _strength(t);
   }
 
-  /// Quanto e' pieno di bassi il brano attorno a [t], 0-1.
+  /// How full of bass the track is around [t], 0-1.
   double _strength(double t) {
     final low = _lowAt(t);
     if (low == null) return 0.7;
-    // Venti dB sotto il tratto piu' pieno e' gia' silenzio, per i bassi;
-    // un minimo resta, perche' anche una strofa senza cassa ha un tempo.
+    // Twenty dB below the fullest stretch is already silence, for the bass;
+    // a minimum remains, because even a verse without kick has a tempo.
     return (0.2 + 0.8 * ((low - (_lowTop - 20)) / 20)).clamp(0.2, 1.0);
   }
 
@@ -206,8 +205,8 @@ class BeatPulse {
     const dims = BeatGrid.featureDims;
     final frames = f.length ~/ dims;
     if (frames > 1) {
-      // Fra due fotogrammi in linea retta: a due al secondo, a scalini la
-      // forza cambierebbe di colpo a meta' battuta.
+      // Between two frames in a straight line: at two per second, in steps the
+      // strength would change suddenly halfway through the bar.
       final p = (t * BeatGrid.featureRate).clamp(0.0, frames - 1.0);
       final i = p.floor().clamp(0, frames - 2);
       final k = p - i;
@@ -224,8 +223,8 @@ class BeatPulse {
     final lows = f.length >= dims
         ? [for (var i = 0; i + dims <= f.length; i += dims) f[i]]
         : g.energy;
-    // Il 95° percentile e non il massimo: un colpo isolato non deve far
-    // sembrare vuoto tutto il resto.
+    // The 95th percentile and not the maximum: an isolated hit must not make
+    // everything else look empty.
     return _percentile(lows, 0.95);
   }
 }

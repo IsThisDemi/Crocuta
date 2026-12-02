@@ -6,11 +6,12 @@ import 'package:crocuta/widgets/glass_surfaces.dart';
 
 import 'support/capture.dart';
 
-/// Contenuto finto dietro la superficie modale.
+/// Fake content behind the modal surface.
 ///
-/// Serve a qualcosa: una superficie traslucida su fondo nero piatto sembra
-/// corretta anche quando non lo e'. Righe di testo e blocchi colorati dietro
-/// rendono visibile se il vetro separa davvero il modale dal contenuto.
+/// It serves a purpose: a translucent surface on a flat black background
+/// looks right even when it isn't. Lines of text and colored blocks behind
+/// it make it visible whether the glass really separates the modal from
+/// the content.
 class _Host extends StatelessWidget {
   final void Function(BuildContext ctx) open;
 
@@ -72,13 +73,11 @@ Future<void> _tapOpen(WidgetTester tester) =>
     tester.tap(find.byKey(const ValueKey('open')));
 
 void main() {
-  testWidgets('cattura: alert di vetro, anche su una finestra larga', (
-    tester,
-  ) async {
+  testWidgets('capture: glass alert, also on a wide window', (tester) async {
     for (final (name, size) in [
       ('glass_dialog', const Size(430, 932)),
-      // Il caso della segnalazione: sul Mac il dialog si stirava per tutta
-      // la finestra.
+      // The reported case: on the Mac the dialog stretched across the whole
+      // window.
       ('glass_dialog_mac', const Size(1400, 900)),
     ]) {
       await capture(
@@ -98,13 +97,13 @@ void main() {
       );
       final alert = tester.getRect(find.text('New Playlist'));
       expect(alert.center.dx, closeTo(size.width / 2, 1));
-      // Largo come un alert di iOS, non come la finestra.
+      // As wide as an iOS alert, not as the window.
       final field = tester.getRect(find.byType(TextField));
       expect(field.width, lessThan(300));
     }
   });
 
-  testWidgets('il nome: Create spento finche\' e\' vuoto, poi il testo pulito', (
+  testWidgets('name: Create is disabled while empty, then the trimmed text', (
     tester,
   ) async {
     String? result = 'mai chiamato';
@@ -120,7 +119,7 @@ void main() {
       name: 'glass_dialog_vuoto',
       interact: _tapOpen,
     );
-    // Vuoto: premere Create non chiude niente.
+    // Empty: pressing Create closes nothing.
     await tester.tap(find.text('Create'));
     await tester.pumpAndSettle();
     expect(find.text('New Playlist'), findsOneWidget);
@@ -133,7 +132,7 @@ void main() {
     expect(result, 'Notturno');
   });
 
-  testWidgets('Cancel restituisce null, la conferma distruttiva true', (
+  testWidgets('Cancel returns null, the destructive confirm true', (
     tester,
   ) async {
     String? name = 'mai chiamato';
@@ -168,7 +167,7 @@ void main() {
     expect(deleted, isTrue);
   });
 
-  testWidgets('cattura: sheet di vetro', (tester) async {
+  testWidgets('capture: glass sheet', (tester) async {
     await capture(
       tester,
       _Host(
@@ -202,7 +201,7 @@ void main() {
     );
   });
 
-  testWidgets('cattura: menu di vetro al puntatore', (tester) async {
+  testWidgets('capture: glass menu at the pointer', (tester) async {
     await capture(
       tester,
       _Host(
@@ -240,12 +239,12 @@ void main() {
     );
   });
 
-  testWidgets('cattura: menu ancorato al bordo destro', (tester) async {
+  testWidgets('capture: menu anchored to the right edge', (tester) async {
     await capture(
       tester,
       _Host(
-        // Volutamente fuori schermo a destra: il delegate deve riportarlo
-        // dentro invece di tagliarlo.
+        // Deliberately off-screen on the right: the delegate must bring it
+        // back in instead of clipping it.
         open: (ctx) => showGlassMenu<int>(
           context: ctx,
           globalPosition: const Offset(410, 880),

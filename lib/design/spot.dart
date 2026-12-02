@@ -6,19 +6,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 
-/// La musica in ascolto in un istante, per le macchie che si muovono con
-/// lei (vedi services/beat_pulse.dart, che la calcola). Tutti e tre 0-1:
-/// [pulse] i colpi di cassa e di basso, [snap] quelli di rullante e
-/// charleston, [energy] quanto e' pieno il tratto.
+/// The music being played at an instant, for the blobs that move with
+/// it (see services/beat_pulse.dart, which computes it). All three 0-1:
+/// [pulse] the kick and bass hits, [snap] those of snare and
+/// hi-hat, [energy] how full the stretch is.
 typedef SpotMusic = ({double pulse, double snap, double energy});
 
 const SpotMusic silentMusic = (pulse: 0, snap: 0, energy: 0);
 
-/// Di quanto cresce una macchia su un colpo di basso [pulse]: fino a un
-/// tredicesimo, come una cassa che spinge il cono dell'altoparlante.
+/// By how much a blob grows on a bass hit [pulse]: up to a
+/// thirteenth, like a kick pushing the speaker cone.
 double spotSwell(double pulse) => 1 + 0.075 * pulse.clamp(0.0, 2.0);
 
-/// [rect] cresciuto attorno al suo centro per il colpo [pulse].
+/// [rect] grown around its centre for the hit [pulse].
 Rect swollenRect(Rect rect, double pulse) {
   final k = spotSwell(pulse);
   if (k == 1) return rect;
@@ -29,37 +29,37 @@ Rect swollenRect(Rect rect, double pulse) {
   );
 }
 
-/// La macchia: la forma di Macchia, ritagliata dal manto della iena.
+/// The blob: Macchia's shape, cut out of the hyena's coat.
 ///
-/// Ogni copertina e' una macchia irregolare invece di un quadrato
-/// arrotondato, e la forma dipende dal [seed] — l'indirizzo della copertina,
-/// l'id del brano — quindi lo stesso brano ha la stessa macchia dovunque
-/// compaia: nella lista, nel player, nella barra. Diventa un'impronta.
+/// Each cover is an irregular blob instead of a rounded
+/// square, and the shape depends on the [seed] — the cover's address,
+/// the track id — so the same track has the same blob wherever it
+/// appears: in the list, in the player, in the bar. It becomes a fingerprint.
 ///
-/// E' un [OutlinedBorder] e non solo un clipper perche' serve anche come
-/// forma di superfici piene — il tasto play e' una macchia del colore del
-/// brano — e un bordo si mette in una [ShapeDecoration], in un [Material],
-/// in un [ShapeBorderClipper] allo stesso modo.
+/// It is an [OutlinedBorder] and not just a clipper because it is also
+/// needed as the shape of solid surfaces — the play button is a blob in the
+/// track's colour — and a border can be put in a [ShapeDecoration], in a
+/// [Material], in a [ShapeBorderClipper] alike.
 class SpotBorder extends OutlinedBorder {
-  /// Da dove nasce la forma. Due macchie con lo stesso seme sono uguali.
+  /// Where the shape comes from. Two blobs with the same seed are equal.
   final String seed;
 
-  /// Quanto si allontana dal cerchio: 0 e' un cerchio, 1 una macchia
-  /// decisa. Le macchie piccole (le righe delle liste) stanno piu' tonde:
-  /// a 40px una forma molto irregolare si legge come un errore di disegno.
+  /// How far it departs from the circle: 0 is a circle, 1 a bold
+  /// blob. Small blobs (list rows) sit rounder:
+  /// at 40px a very irregular shape reads as a drawing mistake.
   final double wobble;
 
-  /// L'istante, in secondi, per una macchia viva (vedi [spotPath]). Senza,
-  /// la forma e' ferma.
+  /// The instant, in seconds, for a living blob (see [spotPath]). Without it,
+  /// the shape is still.
   final double? time;
 
-  /// La musica in ascolto (vedi [SpotMotion.musicOf]): conta solo per una
-  /// macchia viva.
+  /// The music being played (see [SpotMotion.musicOf]): it only counts for a
+  /// living blob.
   final SpotMusic music;
 
-  /// Se cresce sui colpi di basso. Una superficie piena si', oltre i lati
-  /// del suo riquadro; il filo attorno a una copertina no, perche' la
-  /// copertina cresce gia' tutta insieme (vedi [Spot]).
+  /// Whether it grows on bass hits. A solid surface does, past the sides
+  /// of its box; the outline around a cover does not, because the
+  /// cover already grows all together (see [Spot]).
   final bool swell;
 
   const SpotBorder({
@@ -138,8 +138,8 @@ class SpotBorder extends OutlinedBorder {
   int get hashCode => Object.hash(seed, wobble, time, music, swell, side);
 }
 
-/// FNV-1a a 32 bit: lo stesso numero per la stessa stringa su ogni
-/// piattaforma e a ogni avvio, cosa che [String.hashCode] non promette.
+/// 32-bit FNV-1a: the same number for the same string on every
+/// platform and at every launch, which [String.hashCode] does not promise.
 int spotSeed(String s) {
   var h = 0x811c9dc5;
   for (final c in s.codeUnits) {
@@ -149,11 +149,11 @@ int spotSeed(String s) {
   return h;
 }
 
-/// Un generatore pseudo-casuale piccolo (mulberry32), scritto a mano
-/// invece di [math.Random]: lo stesso algoritmo e' in Swift nel mini player
-/// del Mac (MiniPlayerView.swift, `SpotShape`), e solo cosi' la copertina
-/// ha la stessa macchia dentro e fuori dall'app. Il generatore di Dart non
-/// e' documentato e non si potrebbe rifare uguale.
+/// A small pseudo-random generator (mulberry32), written by hand
+/// instead of [math.Random]: the same algorithm is in Swift in the Mac's
+/// mini player (MiniPlayerView.swift, `SpotShape`), and only this way does
+/// the cover have the same blob inside and outside the app. Dart's
+/// generator is not documented and could not be reproduced identically.
 class SpotRandom {
   int _a;
 
@@ -161,7 +161,7 @@ class SpotRandom {
 
   static int _imul(int a, int b) => (a * b) & 0xffffffff;
 
-  /// Un numero in [0, 1).
+  /// A number in [0, 1).
   double nextDouble() {
     _a = (_a + 0x6D2B79F5) & 0xffffffff;
     var t = _a;
@@ -171,30 +171,31 @@ class SpotRandom {
     return ((t ^ (t >> 14)) & 0xffffffff) / 4294967296.0;
   }
 
-  /// Un intero in [0, max).
+  /// An integer in [0, max).
   int nextInt(int max) => (nextDouble() * max).floor();
 }
 
-/// Il contorno di una macchia dentro [rect].
+/// The outline of a blob inside [rect].
 ///
-/// Sei-otto punti attorno al centro, a distanze e angoli un po' sfasati,
-/// uniti da una curva chiusa (Catmull-Rom tradotta in Bezier). Poi la forma
-/// si stira fino a toccare i quattro lati di [rect]: una macchia che lascia
-/// vuoti gli angoli a caso farebbe sembrare le copertine di misure diverse
-/// anche quando non lo sono.
+/// Six to eight points around the centre, at slightly offset distances and
+/// angles, joined by a closed curve (Catmull-Rom converted to Bezier). Then
+/// the shape is stretched until it touches the four sides of [rect]: a blob
+/// that randomly leaves the corners empty would make covers look
+/// different sizes even when they are not.
 ///
-/// Con [time] la macchia e' viva: ogni punto ondeggia attorno al suo posto,
-/// con un ritmo e una fase suoi (presi dallo stesso seme), come un liquido
-/// che respira. A [time] zero la forma e' esattamente quella ferma: le
-/// oscillazioni partono da zero, quindi una copertina che comincia a
-/// muoversi non salta. Lo stesso conto e' in Swift (MiniPlayerView.swift).
+/// With [time] the blob is alive: each point sways around its place,
+/// with its own rhythm and phase (taken from the same seed), like a liquid
+/// breathing. At [time] zero the shape is exactly the still one: the
+/// oscillations start from zero, so a cover that starts
+/// moving does not jump. The same computation is in Swift
+/// (MiniPlayerView.swift).
 ///
-/// Con [music] si muove con la musica in ascolto, come un visualizzatore:
-/// a ogni colpo di basso alcuni lobi si gonfiano e altri cedono, a ogni
-/// colpo di rullante altri ancora, ognuno quanto dice il seme; e piu' il
-/// tratto e' pieno, piu' ampio e' il respiro. La forma si stira comunque
-/// fino ai lati di [rect]: crescere sui colpi e' di chi la disegna
-/// ([spotSwell]). In silenzio la forma e' quella senza musica.
+/// With [music] it moves with the music being played, like a visualizer:
+/// at every bass hit some lobes swell and others give way, at every
+/// snare hit still others, each as much as the seed says; and the fuller
+/// the stretch, the wider the breathing. The shape is still stretched
+/// to the sides of [rect]: growing on hits is up to whoever draws it
+/// ([spotSwell]). In silence the shape is the one without music.
 Path spotPath(
   Rect rect,
   String seed, {
@@ -215,10 +216,10 @@ Path spotPath(
     radii.add(1 - rnd.nextDouble() * 0.24 * w);
   }
   if (time != null) {
-    // Le fasi e i ritmi si tirano dopo la forma, cosi' la forma ferma resta
-    // quella di sempre. Ampiezze piccole: deve respirare, non deformarsi.
+    // Phases and rhythms are drawn after the shape, so the still shape stays
+    // what it always was. Small amplitudes: it must breathe, not deform.
     final amp = math.max(w, 0.5);
-    // Un tratto pieno respira fino a due volte e mezzo piu' ampio.
+    // A full stretch breathes up to two and a half times wider.
     final breath = amp * (1 + 1.5 * music.energy.clamp(0.0, 2.0));
     for (var i = 0; i < n; i++) {
       final phase = rnd.nextDouble() * 2 * math.pi;
@@ -228,10 +229,10 @@ Path spotPath(
       radii[i] *= 1 + 0.065 * breath * wave(freq, phase);
       angles[i] += 0.09 * breath * wave(freq * 0.73, phase * 1.7);
     }
-    // Anche i colpi dopo, per lo stesso motivo. Si tirano sempre, musica
-    // o no, cosi' ogni macchia sobbalza sempre allo stesso modo: i bassi
-    // spingono certi lobi, il rullante altri.
-    // Fino a 2: lo slider delle Impostazioni raddoppia l'effetto.
+    // The hits too come after, for the same reason. They are always drawn,
+    // music or not, so every blob always bounces the same way: the bass
+    // pushes certain lobes, the snare others.
+    // Up to 2: the Settings slider doubles the effect.
     final bass = music.pulse.clamp(0.0, 2.0);
     final snap = music.snap.clamp(0.0, 2.0);
     for (var i = 0; i < n; i++) {
@@ -247,8 +248,9 @@ Path spotPath(
       Offset(math.cos(angles[i]) * radii[i], math.sin(angles[i]) * radii[i]),
   ];
 
-  // Catmull-Rom chiusa: ogni tratto da p1 a p2 usa i vicini p0 e p3 per le
-  // tangenti, quindi la curva passa per tutti i punti senza spigoli.
+  // Closed Catmull-Rom: each stretch from p1 to p2 uses the neighbours p0 and
+  // p3 for the tangents, so the curve passes through all the points without
+  // corners.
   final path = Path()..moveTo(pts[0].dx, pts[0].dy);
   for (var i = 0; i < n; i++) {
     final p0 = pts[(i - 1 + n) % n];
@@ -270,27 +272,27 @@ Path spotPath(
   return path.transform(m.storage);
 }
 
-/// Ritaglia [child] a macchia.
+/// Clips [child] to a blob.
 class Spot extends StatelessWidget {
   final String seed;
   final double wobble;
   final Widget child;
 
-  /// Un filo attorno alla macchia, per le copertine scure: sul nero il
-  /// loro contorno sparisce e la forma — che e' tutto il punto — non si
-  /// legge piu'.
+  /// An outline around the blob, for dark covers: on black their
+  /// edge disappears and the shape — which is the whole point — can no
+  /// longer be read.
   final Color? rim;
 
-  /// Lo spessore del filo, di norma sottile.
+  /// The outline's thickness, normally thin.
   final double rimWidth;
 
-  /// L'orologio della macchia. Di norma quello dell'app ([SpotMotion]):
-  /// tutte le macchie respirano insieme. Il ritaglio si rifa' a ogni passo
-  /// senza ricostruire [child].
+  /// The blob's clock. Normally the app's ([SpotMotion]):
+  /// all the blobs breathe together. The clip is redone at every step
+  /// without rebuilding [child].
   final ValueListenable<double>? time;
 
-  /// Ferma anche se l'orologio dell'app gira: per il volo della copertina
-  /// fra mini player e player, che dura un attimo.
+  /// Still even if the app's clock runs: for the cover's flight
+  /// between mini player and player, which lasts a moment.
   final bool still;
 
   const Spot({
@@ -307,8 +309,8 @@ class Spot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final time = still ? null : (this.time ?? SpotMotion.of(context));
-    // Il battito solo con l'orologio dell'app: una macchia col suo
-    // orologio (il volo, i fogli) non sa a che punto e' la musica.
+    // The beat only with the app's clock: a blob with its own
+    // clock (the flight, the sheets) does not know where the music is.
     final music = still || this.time != null
         ? null
         : SpotMotion.musicListenableOf(context);
@@ -332,14 +334,14 @@ class Spot extends StatelessWidget {
       );
     }
     if (music == null) return spot;
-    // Sui colpi di basso la copertina cresce tutta, immagine compresa: il
-    // ritaglio da solo non puo' uscire dalla sua immagine.
+    // On bass hits the whole cover grows, image included: the
+    // clip alone cannot go outside its image.
     return _Swell(music: music, child: spot);
   }
 }
 
-/// Fa crescere [child] attorno al suo centro sui colpi di basso, senza
-/// ricostruirlo: cambia solo la trasformazione con cui si dipinge.
+/// Makes [child] grow around its centre on bass hits, without
+/// rebuilding it: only the transform it is painted with changes.
 class _Swell extends SingleChildRenderObjectWidget {
   final ValueListenable<SpotMusic> music;
 
@@ -426,7 +428,7 @@ class _SpotClipper extends CustomClipper<Path> {
   final ValueListenable<double>? time;
   final ValueListenable<SpotMusic>? music;
 
-  // Basta l'orologio: la musica cambia nello stesso passo.
+  // The clock is enough: the music changes in the same step.
   _SpotClipper(this.seed, this.wobble, this.time, this.music)
     : super(reclip: time);
 
@@ -447,31 +449,31 @@ class _SpotClipper extends CustomClipper<Path> {
       old.music != music;
 }
 
-/// L'orologio di tutte le macchie dell'app: uno solo, in cima all'albero.
+/// The clock of all the app's blobs: only one, at the top of the tree.
 ///
-/// Ogni macchia lo legge da se' ([SpotMotion.of]) e si ridisegna quando
-/// avanza, senza ricostruire cio' che contiene. Un orologio solo e non uno
-/// per macchia: una Home ne mostra decine, e decine di ticker sarebbero
-/// decine di callback a ogni fotogramma. Avanza a trenta fotogrammi al
-/// secondo — il movimento e' lento, di piu' non si vede — e si ferma con
-/// l'app nascosta o col movimento ridotto attivo nel sistema.
+/// Each blob reads it by itself ([SpotMotion.of]) and redraws when it
+/// advances, without rebuilding what it contains. One clock and not one
+/// per blob: a Home shows dozens, and dozens of tickers would be
+/// dozens of callbacks at every frame. It advances at thirty frames per
+/// second — the movement is slow, more is not visible — and stops with
+/// the app hidden or with reduced motion on in the system.
 ///
-/// Con [beat] le macchie si muovono con la musica, come un visualizzatore:
-/// a ogni passo l'orologio chiede al brano in ascolto quanto gonfiarle
-/// (il colpo di cassa o di basso di quell'istante) e quanto e' pieno il
-/// tratto, che fa correre l'orologio fino a tre volte piu' svelto: un
-/// ritornello fitto le fa ondeggiare di piu' di una strofa. Mentre c'e'
-/// musica va a sessanta fotogrammi: un colpo dura un decimo di secondo, e
-/// a trenta sarebbero tre scatti.
+/// With [beat] the blobs move with the music, like a visualizer:
+/// at every step the clock asks the track being played how much to swell them
+/// (the kick or bass hit of that instant) and how full the
+/// stretch is, which makes the clock run up to three times faster: a
+/// dense chorus makes them sway more than a verse. While there is
+/// music it runs at sixty frames: a hit lasts a tenth of a second, and
+/// at thirty it would be three jerks.
 class SpotMotionHost extends StatefulWidget {
   final Widget child;
 
-  /// La musica in questo istante: quanto si gonfiano le macchie e quanto
-  /// e' pieno il tratto, entrambi 0-1.
+  /// The music at this instant: how much the blobs swell and how
+  /// full the stretch is, both 0-1.
   final SpotMusic Function()? beat;
 
-  /// Quanto contano i colpi e l'energia: 0 le macchie respirano soltanto,
-  /// 1 l'effetto di serie, 2 il doppio. Lo slider delle Impostazioni.
+  /// How much the hits and energy count: 0 the blobs only breathe,
+  /// 1 the default effect, 2 double. The Settings slider.
   final double intensity;
 
   const SpotMotionHost({
@@ -492,12 +494,12 @@ class _SpotMotionHostState extends State<SpotMotionHost>
   late final Ticker _ticker = createTicker(_onTick);
   bool _visible = true;
 
-  /// L'orologio vero, che corre piu' svelto quando la musica e' piena: si
-  /// somma passo per passo, e [_time] lo pubblica solo ogni tanto.
+  /// The real clock, which runs faster when the music is full: it
+  /// is summed step by step, and [_time] publishes it only now and then.
   double _clock = 0;
   Duration _last = Duration.zero;
 
-  /// L'ultimo istante dell'orologio in cui la musica batteva.
+  /// The last instant of the clock at which the music was beating.
   double _beatSeenAt = -1e9;
 
   void _onTick(Duration elapsed) {
@@ -508,19 +510,19 @@ class _SpotMotionHostState extends State<SpotMotionHost>
     final m = k == 1
         ? raw
         : (pulse: raw.pulse * k, snap: raw.snap * k, energy: raw.energy * k);
-    // Un tratto pieno fa correre l'orologio fino a quattro volte: il
-    // respiro lento di sempre diventa un ondeggiare.
+    // A full stretch makes the clock run up to four times: the usual
+    // slow breathing becomes a swaying.
     _clock += dt * (1 + 3 * m.energy);
     final t = _clock;
     final playing = m.pulse > 0.002 || m.snap > 0.002 || m.energy > 0.002;
     if (playing) _beatSeenAt = t;
-    // Sessanta fotogrammi finche' la musica batte, anche fra un colpo e
-    // l'altro di un brano lento: tornando a trenta nel silenzio fra due
-    // battiti, l'attacco del successivo cadrebbe fra due fotogrammi.
+    // Sixty frames while the music beats, even between one hit and the
+    // next of a slow track: going back to thirty in the silence between two
+    // beats, the attack of the next would fall between two frames.
     final beating = t - _beatSeenAt < 1.5;
     if (t - _time.value < (beating ? 1 / 60 : 1 / 30) - 1e-4) return;
-    // Il battito prima dell'orologio: chi ascolta l'orologio ridisegna
-    // leggendo il battito, e deve trovarlo gia' nuovo.
+    // The beat before the clock: whoever listens to the clock redraws
+    // reading the beat, and must find it already new.
     _music.value = playing ? m : silentMusic;
     _time.value = t;
   }
@@ -569,11 +571,11 @@ class _SpotMotionHostState extends State<SpotMotionHost>
       SpotMotion(time: _time, music: _music, child: widget.child);
 }
 
-/// Porta l'orologio delle macchie giu' per l'albero.
+/// Carries the blobs' clock down the tree.
 class SpotMotion extends InheritedWidget {
   final ValueListenable<double> time;
 
-  /// La musica in ascolto, aggiornata nello stesso passo di [time].
+  /// The music being played, updated in the same step as [time].
   final ValueListenable<SpotMusic> music;
 
   const SpotMotion({
@@ -583,17 +585,17 @@ class SpotMotion extends InheritedWidget {
     required super.child,
   });
 
-  /// L'orologio, o null fuori da un [SpotMotionHost] (nei test, per
-  /// esempio): allora le macchie stanno ferme.
+  /// The clock, or null outside a [SpotMotionHost] (in tests, for
+  /// example): then the blobs stand still.
   static ValueListenable<double>? of(BuildContext context) =>
       context.getInheritedWidgetOfExactType<SpotMotion>()?.time;
 
-  /// La musica come valore che cambia, per chi ridisegna da se'.
+  /// The music as a changing value, for whoever redraws by itself.
   static ValueListenable<SpotMusic>? musicListenableOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<SpotMotion>()?.music;
 
-  /// La musica adesso: per le macchie costruite in un [SpotMotionBuilder],
-  /// che si ricostruisce a ogni passo e la rilegge.
+  /// The music now: for blobs built in a [SpotMotionBuilder],
+  /// which rebuilds at every step and rereads it.
   static SpotMusic musicOf(BuildContext context) =>
       musicListenableOf(context)?.value ?? silentMusic;
 
@@ -602,9 +604,9 @@ class SpotMotion extends InheritedWidget {
       old.time != time || old.music != music;
 }
 
-/// Ricostruisce [builder] a ogni passo dell'orologio delle macchie, per le
-/// macchie disegnate come superfici piene (un [SpotBorder] in una
-/// decorazione). [time] e' null fuori da un [SpotMotionHost].
+/// Rebuilds [builder] at every step of the blobs' clock, for
+/// blobs drawn as solid surfaces (a [SpotBorder] in a
+/// decoration). [time] is null outside a [SpotMotionHost].
 class SpotMotionBuilder extends StatelessWidget {
   final Widget Function(BuildContext context, double? time) builder;
 

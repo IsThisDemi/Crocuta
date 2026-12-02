@@ -15,18 +15,18 @@ class AlbumCard {
   });
 }
 
-/// Il "mostra tutto" di una sezione della pagina artista.
+/// The "show all" of a section of the artist page.
 ///
-/// La pagina artista e' un'anteprima: cinque brani su ottantuno, dieci
-/// singoli su ventotto. Il resto sta dietro una seconda richiesta, e questo
-/// e' il biglietto per farla — YouTube Music non la serve col solo browseId,
-/// vuole anche i suoi `params`.
+/// The artist page is a preview: five tracks out of eighty-one, ten
+/// singles out of twenty-eight. The rest sits behind a second request, and
+/// this is the ticket to make it — YouTube Music does not serve it with
+/// the browseId alone, it also wants its `params`.
 class SectionLink {
   final String title;
   final String browseId;
   final String? params;
 
-  /// Se dietro c'e' un elenco di brani invece di una griglia di copertine.
+  /// Whether behind it there is a list of tracks instead of a grid of covers.
   final bool songs;
 
   const SectionLink({
@@ -36,9 +36,9 @@ class SectionLink {
     this.songs = false,
   });
 
-  /// Uguaglianza per valore: questo e' la chiave di un provider family, e
-  /// con la sola identita' una pagina artista ricaricata ne fabbricherebbe
-  /// uno nuovo, rifacendo una richiesta che avevamo gia' fatto.
+  /// Equality by value: this is the key of a provider family, and
+  /// with identity alone a reloaded artist page would build a new one,
+  /// repeating a request we had already made.
   @override
   bool operator ==(Object other) =>
       other is SectionLink &&
@@ -60,14 +60,14 @@ class ArtistPage {
   final List<AlbumCard> singles;
   final List<AlbumCard> playlists;
 
-  /// Gli artisti che YouTube Music suggerisce a chi ascolta questo.
+  /// The artists YouTube Music suggests to whoever listens to this one.
   final List<AlbumCard> similar;
 
-  /// "49,7 Mln ascoltatori mensili", come lo scrive YouTube Music.
+  /// "49,7 Mln ascoltatori mensili", as YouTube Music writes it.
   final String? monthlyListeners;
 
-  /// Dove porta la freccia accanto al titolo di una sezione, quando c'e'.
-  /// Nulla quando quella sezione e' gia' completa: album a volte lo e'.
+  /// Where the arrow next to a section title leads, when there is one.
+  /// Nothing when that section is already complete: albums sometimes are.
   final SectionLink? topSongsMore;
   final SectionLink? albumsMore;
   final SectionLink? singlesMore;

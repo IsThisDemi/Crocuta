@@ -26,7 +26,7 @@ final playing = [
 ];
 
 void main() {
-  testWidgets('la coda aperta dal player non raddoppia il margine', (
+  testWidgets('the queue opened from the player does not double the margin', (
     tester,
   ) async {
     await capture(
@@ -49,15 +49,15 @@ void main() {
     );
     final root = tester.getRect(find.text('Queue')).top;
 
-    // Aperta dal brano in riproduzione la coda sta dentro una SubPage, che
-    // ha gia' la sua barra di vetro: il titolo scende di quella, non del
-    // doppio. Prima sommava anche una SafeArea sua, e si apriva con circa
-    // duecento pixel di vuoto sopra il titolo.
+    // Opened from the playing track, the queue sits inside a SubPage, which
+    // already has its own glass bar: the title moves down by that, not by
+    // double. It used to add its own SafeArea too, and opened with about
+    // two hundred pixels of empty space above the title.
     expect(pushed, greaterThan(root));
     expect(
       pushed - root,
       lessThan(80),
-      reason: 'la differenza deve essere la barra, non barra + area sicura',
+      reason: 'the difference must be the bar, not bar + safe area',
     );
   });
 }

@@ -8,13 +8,13 @@ import 'spotify_import.dart';
 
 export 'library_import_controller.dart';
 
-/// L'import da Apple Music: lo stesso di Spotify (vedi
-/// [LibraryImportController]), cambia solo da dove si legge.
+/// The Apple Music import: the same as Spotify's (see
+/// [LibraryImportController]), only where it reads from changes.
 ///
-/// Sul Mac e sull'iPhone dalla libreria dell'app Musica, col permesso del
-/// sistema; ovunque da un file esportato da Musica o da iTunes ("Esporta
-/// libreria…"). Niente accesso e niente server: la libreria letta resta in
-/// memoria finche' serve.
+/// On the Mac and the iPhone from the Music app's library, with the
+/// system's permission; everywhere from a file exported by Music or iTunes
+/// ("Export Library…"). No access and no server: the library read stays
+/// in memory as long as it is needed.
 final appleMusicImportProvider =
     NotifierProvider<AppleMusicImportController, SpotifyImportView>(
       AppleMusicImportController.new,
@@ -33,7 +33,7 @@ class AppleMusicImportController extends LibraryImportController {
   @override
   Future<void> saveJob(String? json) => storage.setAppleMusicImport(json);
 
-  /// Legge la libreria dell'app Musica di questo dispositivo.
+  /// Reads the Music app's library on this device.
   @override
   Future<void> loadLibrary() async {
     if (!AppleMusicReader.isSupported) return;
@@ -45,14 +45,13 @@ class AppleMusicImportController extends LibraryImportController {
     }
   }
 
-  /// Legge un file esportato. [read] lo legge dal disco: qui solo il
-  /// testo, cosi' i test passano una stringa.
+  /// Reads an exported file. [read] reads it from disk: here only the text,
+  /// so the tests pass a string.
   Future<void> loadFile(String name, Future<String> Function() read) async {
     state = state.copyWith(loadingLibrary: true, error: null);
     try {
       final text = await read();
-      // Una libreria di anni sono decine di MB di XML: fuori dal thread
-      // dell'interfaccia.
+      // A library of years is tens of MB of XML: off the UI thread.
       final library = await compute(
         (String t) => parseAppleMusicFile(t, name: name),
         text,
@@ -84,7 +83,7 @@ class AppleMusicImportController extends LibraryImportController {
     );
   }
 
-  /// Si torna alla scelta di cosa leggere.
+  /// Goes back to the choice of what to read.
   Future<void> disconnect() async {
     stopSoon();
     _library = null;
@@ -94,10 +93,10 @@ class AppleMusicImportController extends LibraryImportController {
   @override
   Future<List<SpotifyTrack>> readTracks(SpotifySource source) async {
     var library = _library;
-    // Un import ripreso dopo aver chiuso Crocuta: la libreria non c'e'
-    // piu' in memoria. Sul Mac e sull'iPhone si rilegge dall'app Musica —
-    // anche se era venuta da un file: gli id dei brani sono gli stessi
-    // dell'XML di Musica. Altrove il file va riaperto.
+    // An import resumed after closing Crocuta: the library is no longer in
+    // memory. On the Mac and the iPhone it is reread from the Music app,
+    // even if it had come from a file: the tracks' ids are the same as in
+    // Music's XML. Elsewhere the file must be reopened.
     if (library == null && AppleMusicReader.isSupported) {
       library = _library = await AppleMusicReader.read();
     }
@@ -110,13 +109,13 @@ class AppleMusicImportController extends LibraryImportController {
     for (final p in library.playlists) {
       if (p.id == source.id) return p.tracks;
     }
-    // Una playlist che non c'e' piu': vuota, e l'import va avanti.
+    // A playlist that is no longer there: empty, and the import goes on.
     return const [];
   }
 }
 
-/// La libreria da scegliere: i brani (che diventano i preferiti, come i
-/// piaciuti di Spotify) e le playlist.
+/// The library to choose from: the tracks (which become the favorites, like
+/// Spotify's liked) and the playlists.
 SpotifyLibrary libraryViewOf(AppleMusicLibrary library) => SpotifyLibrary(
   note: 'Read from ${library.origin}.',
   liked: SpotifySource(

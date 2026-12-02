@@ -23,40 +23,40 @@ BeatMixPlan _plan({
 );
 
 void main() {
-  group('lo scarto di fase', () {
-    test('a tempo e zero; il segno dice chi e indietro', () {
+  group('the phase offset', () {
+    test('in time is zero; the sign says who is behind', () {
       final p = _plan();
       expect(mixPhaseOffset(p, outAt: 105, inAt: 7), closeTo(0, 1e-9));
-      // L'entrante e' 40 ms indietro: positivo.
+      // The incoming one is 40 ms behind: positive.
       expect(mixPhaseOffset(p, outAt: 105, inAt: 6.96), closeTo(0.04, 1e-9));
-      // Avanti di 30 ms: negativo.
+      // 30 ms ahead: negative.
       expect(mixPhaseOffset(p, outAt: 105, inAt: 7.03), closeTo(-0.03, 1e-9));
     });
 
-    test('su un battito intero di distanza la fase e la stessa', () {
-      // L'uscente che riparte dal loop di una battuta, o mezzo battito di
-      // misura in piu': conta solo dove cade dentro il battito.
+    test('one whole beat apart the phase is the same', () {
+      // The outgoing one restarting from a one-bar loop, or half a beat of
+      // extra measure: only where it falls inside the beat counts.
       final p = _plan();
       expect(mixPhaseOffset(p, outAt: 103, inAt: 6.96), closeTo(0.04, 1e-9));
-      // Uno scarto di 480 ms su 500 e' 20 ms avanti, non indietro.
+      // An offset of 480 ms over 500 is 20 ms ahead, not behind.
       expect(mixPhaseOffset(p, outAt: 105, inAt: 6.52), closeTo(-0.02, 1e-9));
     });
 
-    test('con velocita e doppio tempo, in secondi veri', () {
-      // L'entrante a 0,96x: 40 ms del suo brano sono 41,7 ms veri.
+    test('with speed and double tempo, in real seconds', () {
+      // The incoming one at 0.96x: 40 ms of its track are 41.7 real ms.
       final p = _plan(speed: 0.96, inBeat: 0.48);
       expect(
         mixPhaseOffset(p, outAt: 105, inAt: 2 + 5 * 0.96 - 0.04),
         closeTo(0.04 / 0.96, 1e-9),
       );
-      // Entrante a doppio tempo: il suo battito e' mezzo di quello
-      // dell'uscente, e la fase si conta sul piu' corto.
+      // Incoming at double tempo: its beat is half of the
+      // outgoing one's, and the phase is counted on the shorter one.
       final d = _plan(outBeat: 0.5, inBeat: 0.25);
       expect(mixPhaseOffset(d, outAt: 105, inAt: 6.98), closeTo(0.02, 1e-9));
       expect(mixPhaseOffset(d, outAt: 105, inAt: 6.75), closeTo(0, 1e-9));
     });
 
-    test('senza battiti in comune non c e fase', () {
+    test('without shared beats there is no phase', () {
       expect(
         mixPhaseOffset(_plan(matched: false), outAt: 105, inAt: 7),
         isNull,
@@ -64,22 +64,22 @@ void main() {
     });
   });
 
-  group('la correzione', () {
-    test('sotto la soglia nessuna, sopra col segno dello scarto', () {
+  group('the correction', () {
+    test('none below the threshold, above it with the sign of the offset', () {
       expect(syncNudge(0), 0);
       expect(syncNudge(0.02), 0);
       expect(syncNudge(-0.025), 0);
-      expect(syncNudge(0.04), closeTo(0.024, 1e-9)); // indietro: piu' svelto
-      expect(syncNudge(-0.04), closeTo(-0.024, 1e-9)); // avanti: piu' piano
+      expect(syncNudge(0.04), closeTo(0.024, 1e-9)); // behind: faster
+      expect(syncNudge(-0.04), closeTo(-0.024, 1e-9)); // ahead: slower
     });
 
-    test('mai oltre il limite', () {
+    test('never beyond the limit', () {
       expect(syncNudge(0.2), syncMaxNudge);
       expect(syncNudge(-0.2), -syncMaxNudge);
       expect(syncMaxNudge, lessThanOrEqualTo(0.03));
     });
 
-    test('la mediana toglie gli scatti delle posizioni', () {
+    test('the median removes the position jumps', () {
       expect(medianOf([0.01, 0.2, 0.012, -0.15, 0.011]), 0.011);
       expect(medianOf([1, 3]), 2);
       expect(medianOf(const []), 0);

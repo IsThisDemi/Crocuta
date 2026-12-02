@@ -3,7 +3,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Il Liquid Glass di Apple, dentro una platform view.
+/// Apple's Liquid Glass, inside a platform view.
 ///
 /// `NSGlassEffectView` su macOS 26, `UIGlassEffect` su iOS 26.
 ///
@@ -18,15 +18,15 @@ class NativeGlass extends StatelessWidget {
   final double radius;
   final Color? tint;
 
-  /// Quanto materiale si vede. Piu' basso = piu' trasparente.
+  /// How much material shows. Lower = more transparent.
   final double opacity;
 
-  /// Vetro "clear" di sistema: quasi senza materiale, per la lente che
-  /// scorre sotto il dito.
+  /// The system "clear" glass: almost no material, for the lens that
+  /// slides under the finger.
   final bool clear;
 
-  /// Angoli a capsula che seguono l'altezza, per una vista che cambia
-  /// misura mentre si anima. Con questo [radius] non conta.
+  /// Capsule corners that follow the height, for a view that changes
+  /// size while animating. With this, [radius] doesn't matter.
   final bool capsule;
 
   /// Drawn instead of the platform view off macOS.
@@ -42,18 +42,18 @@ class NativeGlass extends StatelessWidget {
     this.capsule = false,
   });
 
-  /// Macchia non usa il vetro: la chrome e' nero pieno e il colore lo porta
-  /// il brano. Il vetro di sistema resta qui dietro questo interruttore, per
-  /// poterlo riaccendere senza riscrivere chi lo usa; spento, ogni chiamante
-  /// disegna il suo [fallback], che e' gia' una superficie scura piena.
+  /// Macchia doesn't use glass: the chrome is solid black and the color comes
+  /// from the song. The system glass stays here behind this switch, so it
+  /// can be turned back on without rewriting its users; when off, every caller
+  /// draws its own [fallback], which is already a solid dark surface.
   static const bool enabled = false;
 
   static bool get isAvailable {
     if (!enabled) return false;
     if (!Platform.isMacOS && !Platform.isIOS) return false;
-    // Nei widget test non esiste un host per le platform view: AppKitView
-    // fallisce con MissingPluginException e porta giu' la schermata. Flutter
-    // imposta questa variabile quando gira `flutter test`.
+    // In widget tests there is no host for platform views: AppKitView
+    // fails with MissingPluginException and takes the screen down. Flutter
+    // sets this variable when `flutter test` runs.
     if (Platform.environment.containsKey('FLUTTER_TEST')) return false;
     return true;
   }
@@ -70,12 +70,12 @@ class NativeGlass extends StatelessWidget {
       if (tint != null) 'tintArgb': tint!.toARGB32(),
     };
 
-    // IgnorePointer perche' una platform view partecipa all'arena dei
-    // gesti e, essendo disegnata a tutta superficie sotto il contenuto, si
-    // prendeva il tocco: su iPhone premere la barra del brano non apriva
-    // piu' il player. Il vetro e' uno sfondo, non un comando, quindi va
-    // tolto del tutto dal hit testing — qui e, dal lato nativo, con
-    // `isUserInteractionEnabled = false`.
+    // IgnorePointer because a platform view takes part in the gesture
+    // arena and, being drawn full-surface under the content, it
+    // swallowed the tap: on iPhone pressing the now-playing bar no longer
+    // opened the player. The glass is a background, not a control, so it
+    // must be removed from hit testing entirely: here and, on the native
+    // side, with `isUserInteractionEnabled = false`.
     return IgnorePointer(
       child: Platform.isIOS
           ? UiKitView(

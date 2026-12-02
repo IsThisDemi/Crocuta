@@ -6,35 +6,34 @@ import '../models/track.dart';
 import 'spotify_api.dart';
 import 'youtube_service.dart';
 
-/// L'import di una libreria Spotify: cosa si e' scelto, cosa si e' gia'
-/// trovato su YouTube Music, cosa e' gia' entrato in Crocuta.
+/// A Spotify library import: what was chosen, what has already been
+/// found on YouTube Music, what has already entered Crocuta.
 ///
-/// Tutto lo stato sta in [SpotifyImportState], che si salva mentre si
-/// procede: centinaia di ricerche su YouTube Music richiedono minuti, e
-/// YouTube rallenta chi chiede troppo (429). Chiudendo l'app o fermandosi
-/// per un errore, si riparte da dove si era arrivati — le ricerche fatte
-/// restano fatte.
+/// All the state lives in [SpotifyImportState], which is saved as it goes:
+/// hundreds of YouTube Music searches take minutes, and YouTube slows down
+/// anyone who asks too much (429). When the app is closed or stops on an
+/// error, it resumes from where it got to: the searches done stay done.
 
 enum SpotifySourceKind { liked, playlist, album, artist }
 
-/// Una cosa da importare: i piaciuti, una playlist, un disco, un artista.
+/// Something to import: the liked songs, a playlist, a record, an artist.
 class SpotifySource {
   final SpotifySourceKind kind;
 
-  /// L'id Spotify; 'liked' per i piaciuti.
+  /// The Spotify id; 'liked' for the liked songs.
   final String id;
   final String name;
 
-  /// Per i dischi gli interpreti, per le playlist il proprietario.
+  /// For records the performers, for playlists the owner.
   final String subtitle;
   final String? imageUrl;
   final int count;
 
-  /// Spotify non ne dara' i brani (playlist di altri).
+  /// Spotify won't give its tracks (other people's playlists).
   final bool restricted;
 
-  /// Quando e' stato salvato, per i dischi: i loro brani vanno fra i
-  /// piaciuti di quel giorno.
+  /// When it was saved, for records: their tracks go among the liked
+  /// songs of that day.
   final DateTime? addedAt;
 
   const SpotifySource({
@@ -113,11 +112,12 @@ class SpotifySource {
   );
 }
 
-/// Il disco trovato su YouTube Music, con i suoi brani.
+/// The record found on YouTube Music, with its tracks.
 typedef AlbumMatch = ({String browseId, String title, List<Track> tracks});
 
-/// L'artista trovato, con le uscite che ha gia': seguendolo si segnano
-/// come viste, come fa il tasto "Segui" (vedi FollowsController.follow).
+/// The artist found, with the releases they already have: following them
+/// marks those as seen, as the "Follow" button does (see
+/// FollowsController.follow).
 typedef ArtistMatch = ({
   String browseId,
   String name,
@@ -125,35 +125,35 @@ typedef ArtistMatch = ({
   List<String> releases,
 });
 
-/// Lo stato di un import, quello che si salva.
+/// The state of an import, what gets saved.
 class SpotifyImportState {
   final List<SpotifySource> sources;
 
-  /// I brani di Spotify, per raccolta (piaciuti e playlist), nel loro
-  /// ordine. Una raccolta e' qui quando e' stata letta tutta.
+  /// Spotify's tracks, per collection (liked songs and playlists), in their
+  /// order. A collection is here once it has been read completely.
   final Map<String, List<SpotifyTrack>> tracks;
 
-  /// Le raccolte che Spotify non ha voluto dare, col motivo.
+  /// The collections Spotify refused to give, with the reason.
   final Map<String, String> unreadable;
 
-  /// Per ogni brano di Spotify ([SpotifyTrack.key]) il brano di YouTube
-  /// Music, o null se si e' cercato e non c'e'. Chi manca e' da cercare.
+  /// For each Spotify track ([SpotifyTrack.key]) the YouTube Music track,
+  /// or null if it was searched and isn't there. Missing ones are to be searched.
   final Map<String, Track?> songs;
 
-  /// I brani scelti a mano dopo che la ricerca automatica non li aveva
-  /// trovati: un nuovo "riprova" non li deve rimettere in discussione.
+  /// The tracks picked by hand after the automatic search hadn't found
+  /// them: a new "retry" must not put them back in question.
   final Set<String> manual;
 
-  /// Dischi e artisti trovati (null: non trovati), per [SpotifySource.key].
+  /// Records and artists found (null: not found), by [SpotifySource.key].
   final Map<String, AlbumMatch?> albums;
   final Map<String, ArtistMatch?> artists;
 
-  /// Cosa e' gia' entrato in Crocuta, per raccolta: le chiavi dei brani
-  /// (o 'all' per dischi e artisti). Applicare due volte non deve
-  /// raddoppiare niente, ne' rimettere un piaciuto tolto nel frattempo.
+  /// What has already entered Crocuta, per collection: the track keys (or
+  /// 'all' for records and artists). Applying twice must not double anything,
+  /// nor put back a liked song removed in the meantime.
   final Map<String, Set<String>> applied;
 
-  /// La playlist di Crocuta creata per ogni playlist di Spotify.
+  /// The Crocuta playlist created for each Spotify playlist.
   final Map<String, String> playlistIds;
 
   final int startedAt;
@@ -178,8 +178,8 @@ class SpotifyImportState {
        applied = applied ?? {},
        playlistIds = playlistIds ?? {};
 
-  /// I brani da cercare, una volta sola anche se stanno in piu' raccolte,
-  /// nell'ordine in cui compaiono.
+  /// The tracks to search, only once even if they are in several
+  /// collections, in the order they appear.
   List<SpotifyTrack> get pendingSongs {
     final seen = <String>{};
     return [
@@ -189,7 +189,7 @@ class SpotifyImportState {
     ];
   }
 
-  /// Tutti i brani distinti delle raccolte lette.
+  /// All the distinct tracks of the collections read.
   int get totalSongs => {
     for (final s in sources)
       for (final t in tracks[s.key] ?? const <SpotifyTrack>[]) t.key,
@@ -197,7 +197,7 @@ class SpotifyImportState {
 
   int get foundSongs => songs.values.where((t) => t != null).length;
 
-  /// I brani cercati e non trovati, ognuno con le raccolte in cui sta.
+  /// The tracks searched and not found, each with the collections it is in.
   List<({SpotifyTrack track, List<String> sources})> get missing {
     final where = <String, List<String>>{};
     final byKey = <String, SpotifyTrack>{};
@@ -230,7 +230,7 @@ class SpotifyImportState {
         s,
   ];
 
-  /// Ogni raccolta letta, ogni brano cercato, ogni cosa applicata.
+  /// Every collection read, every track searched, everything applied.
   bool get finished {
     for (final s in sources) {
       switch (s.kind) {
@@ -243,8 +243,8 @@ class SpotifyImportState {
             if (!songs.containsKey(t.key)) return false;
             if (songs[t.key] != null && !done.contains(t.key)) return false;
           }
-          // Una playlist vuota (o tutta non trovata) conta come fatta solo
-          // dopo essere stata creata.
+          // A playlist that is empty (or entirely not found) counts as done only
+          // after it has been created.
           if (s.kind == SpotifySourceKind.playlist &&
               !playlistIds.containsKey(s.key) &&
               list.any((t) => songs[t.key] != null)) {
@@ -266,9 +266,9 @@ class SpotifyImportState {
     return true;
   }
 
-  /// Rimette in coda cio' che non si era trovato, per riprovare: i brani
-  /// (tranne quelli scelti a mano), i dischi, gli artisti, le raccolte
-  /// che Spotify aveva rifiutato.
+  /// Puts back in the queue what had not been found, to retry: the tracks
+  /// (except those picked by hand), the records, the artists, the collections
+  /// that Spotify had refused.
   void forgetMissing() {
     songs.removeWhere((k, v) => v == null && !manual.contains(k));
     albums.removeWhere((_, v) => v == null);
@@ -324,8 +324,8 @@ class SpotifyImportState {
         jsonDecode(raw) as Map<String, dynamic>,
       );
     } catch (_) {
-      // Uno stato illeggibile (una versione futura, un file troncato) non
-      // deve bloccare la pagina: si ricomincia.
+      // An unreadable state (a future version, a truncated file) must not
+      // block the page: start over.
       return null;
     }
   }
@@ -385,13 +385,13 @@ class SpotifyImportState {
 }
 
 // ---------------------------------------------------------------------------
-// Da Spotify a YouTube Music
+// From Spotify to YouTube Music
 // ---------------------------------------------------------------------------
 
-/// Il titolo di Spotify senza le aggiunte da catalogo che YouTube Music
-/// di solito non ha: "Song - Remastered 2011", "Song - 2015 Remaster",
-/// "Song - Radio Edit", "Song - Mono". Restano "- Live", "- Remix",
-/// "- Acoustic": quelle sono un'altra cosa da sentire.
+/// The Spotify title without the catalogue additions that YouTube Music
+/// usually doesn't have: "Song - Remastered 2011", "Song - 2015 Remaster",
+/// "Song - Radio Edit", "Song - Mono". "- Live", "- Remix", "- Acoustic"
+/// stay: those are a different thing to listen to.
 String spotifyPlainTitle(String title) => title
     .replaceAll(
       RegExp(
@@ -411,9 +411,9 @@ String spotifyPlainTitle(String title) => title
     )
     .trim();
 
-/// Le ricerche da fare per un brano, in ordine: col primo interprete,
-/// poi con tutti (su YouTube Music un brano a due nomi a volte e'
-/// schedato sotto il secondo). Le stesse per l'import da Apple Music.
+/// The searches to run for a track, in order: with the first performer,
+/// then with all of them (on YouTube Music a two-name track is sometimes
+/// filed under the second). The same ones for the Apple Music import.
 List<String> spotifySongQueries(SpotifyTrack t) {
   final title = YouTubeService.stripFeaturing(spotifyPlainTitle(t.name));
   final first = t.artists.isEmpty ? '' : t.artists.first;
@@ -423,11 +423,11 @@ List<String> spotifySongQueries(SpotifyTrack t) {
   ];
 }
 
-/// Quale dei risultati di una ricerca "Songs" e' il brano di Spotify.
+/// Which of the results of a "Songs" search is the Spotify track.
 ///
-/// Il confronto e' [YouTubeService.pickCatalogSong] (titolo senza ospiti
-/// ne' edizioni, primo interprete, durata entro dieci secondi), provato
-/// col titolo com'e' e poi senza "Remastered" e simili.
+/// The comparison is [YouTubeService.pickCatalogSong] (title without guests
+/// or editions, first performer, duration within ten seconds), tried with
+/// the title as is and then without "Remastered" and similar.
 String? pickSpotifyMatch(SpotifyTrack t, List<Track> results) {
   final candidates = [
     for (final r in results)
@@ -452,9 +452,9 @@ String? pickSpotifyMatch(SpotifyTrack t, List<Track> results) {
 String _plain(String s) =>
     s.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), '');
 
-/// Il titolo di un disco senza l'edizione: "(Deluxe Edition)",
-/// "[Remastered 2009]", "- Expanded Edition". Lo stesso disco su YouTube
-/// Music ha spesso un'edizione diversa da quella salvata su Spotify.
+/// The title of a record without the edition: "(Deluxe Edition)",
+/// "[Remastered 2009]", "- Expanded Edition". The same record on YouTube
+/// Music often has a different edition from the one saved on Spotify.
 String albumTitleKey(String title) => _plain(
   title
       .replaceAll(
@@ -473,9 +473,9 @@ String albumTitleKey(String title) => _plain(
       ),
 );
 
-/// Quale scheda di una ricerca e' il disco di Spotify: stesso titolo
-/// (prima esatto, poi senza edizione) e il primo interprete nel
-/// sottotitolo ("Album • Tame Impala • 2015").
+/// Which card of a search is the Spotify record: same title (first exact,
+/// then without edition) and the first performer in the subtitle
+/// ("Album • Tame Impala • 2015").
 String? pickAlbumMatch(SpotifySource album, List<AlbumCard> cards) {
   final who = _plain(
     YouTubeService.primaryArtist(album.subtitle.split(',').first),
@@ -493,9 +493,9 @@ String? pickAlbumMatch(SpotifySource album, List<AlbumCard> cards) {
   return null;
 }
 
-/// Quale scheda e' l'artista: lo stesso nome, a meno di maiuscole e
-/// segni. "MARINA" e "Marina" si', "Marina and the Diamonds" no: per un
-/// artista sbagliato seguito per sempre, meglio dirlo non trovato.
+/// Which card is the artist: the same name, up to case and marks.
+/// "MARINA" and "Marina" yes, "Marina and the Diamonds" no: for a wrong
+/// artist followed forever, better to say not found.
 String? pickArtistMatch(String name, List<AlbumCard> cards) {
   final key = _plain(name);
   if (key.isEmpty) return null;
@@ -505,14 +505,14 @@ String? pickArtistMatch(String name, List<AlbumCard> cards) {
   return null;
 }
 
-/// Dove cercare. Un'interfaccia per poter provare l'import senza rete.
+/// Where to search. An interface so the import can be tested offline.
 abstract class SpotifyCatalog {
   Future<Track?> findSong(SpotifyTrack track);
   Future<AlbumMatch?> findAlbum(SpotifySource album);
   Future<ArtistMatch?> findArtist(SpotifySource artist);
 }
 
-/// Il catalogo vero: YouTube Music.
+/// The real catalogue: YouTube Music.
 class YouTubeSpotifyCatalog implements SpotifyCatalog {
   final YouTubeService yt;
 
@@ -536,8 +536,8 @@ class YouTubeSpotifyCatalog implements SpotifyCatalog {
     final found = await yt.search('$artist ${album.name}'.trim());
     final id = pickAlbumMatch(album, [
       ...found.albums,
-      // Il primo risultato, quando e' un disco, YouTube Music lo mette in
-      // una scheda a parte, che la ricerca conta fra gli artisti.
+      // The first result, when it is a record, YouTube Music puts in a
+      // separate card, which the search counts among the artists.
       for (final a in found.artists)
         if (a.browseId.startsWith('MPRE'))
           AlbumCard(
@@ -553,8 +553,8 @@ class YouTubeSpotifyCatalog implements SpotifyCatalog {
     return (
       browseId: id,
       title: page.title,
-      // I brani della pagina di un disco non sanno di che disco sono: senza
-      // l'id il disco non comparirebbe fra gli album della libreria.
+      // The tracks of a record's page don't know which record they belong to:
+      // without the id the record wouldn't appear among the library's albums.
       tracks: [
         for (final t in page.tracks)
           t.albumId == null
@@ -581,25 +581,25 @@ class YouTubeSpotifyCatalog implements SpotifyCatalog {
   }
 }
 
-/// Dove finiscono le cose trovate: la libreria di Crocuta.
+/// Where the things found end up: the Crocuta library.
 abstract class SpotifyLibrarySink {
-  /// Aggiunge ai piaciuti, dal piu' recente.
+  /// Adds to the liked songs, from the most recent.
   Future<void> addLiked(List<Track> newestFirst);
 
-  /// Crea una playlist e ne restituisce l'id.
+  /// Creates a playlist and returns its id.
   Future<String> createPlaylist(String name, List<Track> tracks);
 
-  /// Mette nella playlist [id] i brani [fresh] di [ordered], ognuno dopo
-  /// quello che lo precede su Spotify. False se la playlist non c'e' piu'.
+  /// Puts into playlist [id] the [fresh] tracks of [ordered], each after
+  /// the one that precedes it on Spotify. False if the playlist is gone.
   Future<bool> addToPlaylist(String id, List<Track> ordered, Set<String> fresh);
 
   Future<void> follow(ArtistMatch artist);
 }
 
-/// I brani [fresh] di [ordered] inseriti in [current], ognuno subito dopo
-/// il brano che lo precede in [ordered] e che c'e' in [current] — cosi'
-/// un brano trovato al secondo tentativo torna al suo posto, e quelli
-/// aggiunti, tolti o spostati a mano nel frattempo restano come sono.
+/// The [fresh] tracks of [ordered] inserted into [current], each right
+/// after the track that precedes it in [ordered] and that is in [current],
+/// so a track found on the second attempt goes back to its place, and those
+/// added, removed or moved by hand in the meantime stay as they are.
 List<Track> mergeIntoPlaylist(
   List<Track> current,
   List<Track> ordered,
@@ -623,7 +623,7 @@ List<Track> mergeIntoPlaylist(
 }
 
 // ---------------------------------------------------------------------------
-// Il lavoro
+// The work
 // ---------------------------------------------------------------------------
 
 enum SpotifyImportPhase { reading, matching, albums, artists, saving, done }
@@ -633,10 +633,10 @@ class SpotifyImportProgress {
   final int done;
   final int total;
 
-  /// Cosa si sta facendo: "Hope — XXXTENTACION", "Reading Liked Songs".
+  /// What is being done: "Hope — XXXTENTACION", "Reading Liked Songs".
   final String current;
 
-  /// Quando YouTube ha chiesto di rallentare: fino a quando si aspetta.
+  /// When YouTube asked to slow down: until when to wait.
   final DateTime? waitingUntil;
 
   const SpotifyImportProgress({
@@ -648,8 +648,8 @@ class SpotifyImportProgress {
   });
 }
 
-/// YouTube Music ha detto basta (429) troppe volte di fila: si smette e si
-/// riprende piu' tardi, con lo stato salvato.
+/// YouTube Music said enough (429) too many times in a row: stop and
+/// resume later, with the state saved.
 class SpotifyRateLimited implements Exception {
   const SpotifyRateLimited();
 
@@ -663,26 +663,26 @@ bool _isRateLimit(Object e) =>
     e.toString().contains('429') ||
     e.toString().toLowerCase().contains('too many requests');
 
-/// Fa l'import, a passi che si possono interrompere e riprendere.
+/// Does the import, in steps that can be interrupted and resumed.
 class SpotifyImporter {
   final SpotifyCatalog catalog;
   final SpotifyLibrarySink sink;
 
-  /// Legge i brani di una raccolta da Spotify.
+  /// Reads the tracks of a collection from Spotify.
   final Future<List<SpotifyTrack>> Function(SpotifySource source) readTracks;
 
-  /// Salva lo stato. Chiamato spesso: dopo ogni raccolta letta, ogni
-  /// pochi brani cercati, ogni cosa applicata.
+  /// Saves the state. Called often: after every collection read, every few
+  /// tracks searched, everything applied.
   final Future<void> Function(SpotifyImportState state) save;
   final Future<void> Function(Duration) sleep;
 
-  /// Ricerche in parallelo: poche, per non farsi rallentare da YouTube.
+  /// Parallel searches: few, to avoid being slowed down by YouTube.
   final int concurrency;
 
-  /// La pausa fra una ricerca e la successiva di ogni lavoratore.
+  /// The pause between one search and the next of each worker.
   final Duration pause;
 
-  /// Le attese dopo un 429, una per tentativo: finite queste, ci si ferma.
+  /// The waits after a 429, one per attempt: when they run out, stop.
   final List<Duration> backoff;
 
   final DateTime Function() now;
@@ -705,10 +705,10 @@ class SpotifyImporter {
   }) : sleep = sleep ?? Future<void>.delayed,
        now = now ?? DateTime.now;
 
-  /// Porta avanti [state] fin dove si puo'. Ritorna quando e' finito o
-  /// quando [cancelled] dice di fermarsi; lancia [SpotifyRateLimited] se
-  /// YouTube non smette di rifiutare, altri errori se Spotify non risponde.
-  /// In ogni caso lo stato e' salvato.
+  /// Carries [state] forward as far as possible. Returns when it is done or
+  /// when [cancelled] says to stop; throws [SpotifyRateLimited] if YouTube
+  /// keeps refusing, other errors if Spotify doesn't answer. In every case
+  /// the state is saved.
   Future<void> run(
     SpotifyImportState state, {
     required void Function(SpotifyImportProgress) onProgress,
@@ -759,7 +759,7 @@ class SpotifyImporter {
         state.tracks[s.key] = await readTracks(s);
       } on SpotifyApiException catch (e) {
         if (!e.forbidden) rethrow;
-        // Una playlist di altri: Spotify non la da', ma il resto si fa.
+        // Someone else's playlist: Spotify won't give it, the rest goes on.
         state.unreadable[s.key] =
             'Spotify only shares the songs of playlists you own or '
             'collaborate on.';
@@ -768,8 +768,8 @@ class SpotifyImporter {
     }
   }
 
-  /// Una ricerca, con le attese dopo un 429. Gli altri errori (rete) si
-  /// riprovano due volte; poi il brano resta da cercare, al prossimo giro.
+  /// One search, with the waits after a 429. Other errors (network) are
+  /// retried twice; then the track stays to be searched, on the next round.
   Future<T?> _patiently<T>(
     Future<T> Function() call,
     void Function(DateTime until) onWait,
@@ -816,8 +816,8 @@ class SpotifyImporter {
       ),
     );
 
-    // Il primo errore che deve fermare tutti: un lavoratore che lo vede lo
-    // registra e gli altri smettono di prendere brani.
+    // The first error that must stop everyone: a worker that sees it
+    // records it and the others stop taking tracks.
     Object? fatal;
 
     Future<void> worker() async {
@@ -844,7 +844,7 @@ class SpotifyImporter {
           return;
         }
         waiting = null;
-        // Errore di rete ripetuto: non si registra, si riprovera'.
+        // Repeated network error: not recorded, it will be retried.
         if (searched) {
           state.songs[t.key] = found;
           if (++unsaved >= 10) {
@@ -930,11 +930,11 @@ class SpotifyImporter {
     }
   }
 
-  /// Mette in Crocuta cio' che e' stato trovato e non c'e' ancora entrato.
+  /// Puts into Crocuta what has been found and hasn't entered yet.
   ///
-  /// I piaciuti e i brani dei dischi in un colpo solo, ordinati per data
-  /// di Spotify: un disco salvato a marzo sta fra i piaciuti di marzo,
-  /// non in fondo a tutti. Poi le playlist, poi gli artisti.
+  /// The liked songs and the tracks of records in one go, ordered by Spotify
+  /// date: a record saved in March sits among the March liked songs, not at
+  /// the bottom of all of them. Then the playlists, then the artists.
   Future<void> apply(SpotifyImportState state) async {
     final liked = <({DateTime at, int order, Track track})>[];
     final likedKeys = <String, Set<String>>{};
@@ -979,8 +979,8 @@ class SpotifyImporter {
       final list = state.tracks[s.key];
       if (list == null) continue;
       final done = state.applied.putIfAbsent(s.key, () => {});
-      // Nell'ordine di Spotify, una volta sola: una playlist puo' avere
-      // lo stesso brano due volte, quelle di Crocuta no.
+      // In Spotify's order, once only: a playlist can have the same track
+      // twice, Crocuta's can't.
       final ordered = <Track>[];
       final keysOf = <String, String>{};
       for (final t in list) {
@@ -999,7 +999,7 @@ class SpotifyImporter {
       if (id == null) {
         state.playlistIds[s.key] = await sink.createPlaylist(s.name, ordered);
       } else {
-        // Tolta a mano dopo l'import: non la si ricrea.
+        // Removed by hand after the import: don't recreate it.
         await sink.addToPlaylist(id, ordered, fresh);
       }
       done.addAll([

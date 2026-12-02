@@ -16,15 +16,15 @@ import 'package:crocuta/widgets/spot_controls.dart';
 import 'support/capture.dart';
 import 'support/fake_player.dart';
 
-/// Mette una vera immagine nella cache, sotto la chiave che usera'
-/// `Image.network`.
+/// Puts a real image in the cache, under the key `Image.network`
+/// will use.
 ///
-/// Non si passa da un HttpClient finto: `Image.network` completa con
-/// dell'I/O vero, e `capture` avanza a tempo finto, quindi la richiesta
-/// resta appesa e sullo schermo finisce il segnaposto grigio. La
-/// decodifica invece si puo' fare prima, in tempo vero, e infilare gia'
-/// pronta — a quel punto il widget la trova senza chiedere niente a
-/// nessuno.
+/// We don't go through a fake HttpClient: `Image.network` completes with
+/// real I/O, and `capture` advances in fake time, so the request
+/// stays hanging and the gray placeholder ends up on screen. The
+/// decoding instead can be done beforehand, in real time, and slipped in already
+/// ready — at which point the widget finds it without asking anyone
+/// for anything.
 Future<void> seedImage(WidgetTester tester, String url, File file) async {
   await tester.runAsync(() async {
     final codec = await instantiateImageCodec(file.readAsBytesSync());
@@ -68,20 +68,20 @@ final page = ArtistPage(
   ],
 );
 
-/// Il nome grande in cima, non le quattro righe di brani che portano lo
-/// stesso nome come autore: e' l'unico scritto in corpo da titolo.
+/// The big name at the top, not the four rows of tracks that carry the
+/// same name as author: it's the only one written at title size.
 final heading = find.byWidgetPredicate(
   (w) =>
       w is Text && w.data == 'PinkPantheress' && (w.style?.fontSize ?? 0) >= 40,
 );
 
-/// La foto dell'artista: una macchia, come le copertine.
+/// The artist's photo: a blob, like the covers.
 final photoSpot = find.byType(SpotCover);
 
-/// Legge il canale rosso di una cattura, in coordinate logiche.
+/// Reads the red channel of a capture, in logical coordinates.
 ///
-/// Decodificare e' I/O vero e il test avanza a tempo finto: fuori da
-/// runAsync l'attesa non finisce mai.
+/// Decoding is real I/O and the test advances in fake time: outside
+/// runAsync the wait never ends.
 Future<int Function(int x, int y)> pixelsOf(
   WidgetTester tester,
   String name,
@@ -96,23 +96,23 @@ Future<int Function(int x, int y)> pixelsOf(
     data = (await decoded.toByteData())!;
     decoded.dispose();
   });
-  // La cattura e' a pixelRatio 2: si ragiona in coordinate logiche.
+  // The capture is at pixelRatio 2: we reason in logical coordinates.
   return (x, y) => data.getUint8((((y * 2) * width) + (x * 2)) * 4);
 }
 
 void main() {
   final photo = File('test/fixtures/photo.png');
 
-  // Il binding non esiste finche' non parte il primo testWidgets, quindi
-  // la cache si svuota dentro il tearDown, non nominandola qui fuori.
+  // The binding doesn't exist until the first testWidgets starts, so
+  // the cache is cleared inside the tearDown, not by naming it out here.
   tearDown(() => PaintingBinding.instance.imageCache.clear());
 
-  testWidgets("l'intestazione artista e' senza barra, con foto e nome", (
+  testWidgets('the artist header has no bar, with photo and name', (
     tester,
   ) async {
-    // L'aggancio documentato di Flutter per le immagini di rete nei test:
-    // HttpOverrides.global da solo non basta, il binding di test ne mette
-    // uno suo che risponde 400 a tutto.
+    // Flutter's documented hook for network images in tests:
+    // HttpOverrides.global alone isn't enough, the test binding installs
+    // its own that answers 400 to everything.
     await seedImage(tester, 'https://example.invalid/artist.png', photo);
 
     await capture(
@@ -126,12 +126,12 @@ void main() {
       ],
     );
 
-    // Il titolo della barra non c'e' piu': la barra non c'e' piu'.
+    // The bar's title is gone: the bar is gone.
     expect(find.text('Artista'), findsNothing);
     expect(heading, findsOneWidget);
     expect(photoSpot, findsOneWidget);
 
-    // Il play e' la macchia senza testo; casuale e segui sono parole.
+    // Play is the blob without text; shuffle and follow are words.
     expect(find.text('Play'), findsNothing);
     expect(find.byType(SpotPlayButton), findsOneWidget);
     expect(find.text('Shuffle'), findsOneWidget);
@@ -139,13 +139,15 @@ void main() {
     expect(find.byIcon(Icons.shuffle_rounded), findsOneWidget);
     expect(find.byIcon(Icons.star_border_rounded), findsOneWidget);
 
-    // Il tasto indietro resta raggiungibile, e non copre il nome.
+    // The back button stays reachable, and doesn't cover the name.
     final back = find.byIcon(Icons.arrow_back_ios_new_rounded);
     expect(back, findsOneWidget);
     expect(tester.getRect(back).overlaps(tester.getRect(heading)), isFalse);
   });
 
-  testWidgets('sul telefono la foto sta sopra e il nome sotto', (tester) async {
+  testWidgets('on the phone the photo sits above and the name below', (
+    tester,
+  ) async {
     await seedImage(tester, 'https://example.invalid/artist.png', photo);
 
     await capture(
@@ -162,18 +164,18 @@ void main() {
     final spot = tester.getRect(photoSpot);
     final name = tester.getRect(heading);
 
-    // La macchia sotto l'area sicura, non dietro il notch.
+    // The blob below the safe area, not behind the notch.
     expect(spot.top, greaterThanOrEqualTo(59));
-    // Il nome sotto la foto, non sovrapposto come una didascalia.
+    // The name below the photo, not overlaid like a caption.
     expect(name.top, greaterThanOrEqualTo(spot.bottom));
-    // Tutti e due allineati al margine della pagina, non centrati.
+    // Both aligned to the page margin, not centered.
     expect(spot.left, closeTo(20, 1));
     expect(name.left, closeTo(20, 1));
-    // E il nome sta nello schermo.
+    // And the name is on screen.
     expect(name.right, lessThanOrEqualTo(430 - 20 + 1));
   });
 
-  testWidgets('la foto si dipinge davvero dentro la macchia', (tester) async {
+  testWidgets('the photo is really painted inside the blob', (tester) async {
     await seedImage(tester, 'https://example.invalid/artist.png', photo);
 
     await capture(
@@ -187,31 +189,31 @@ void main() {
       ],
     );
 
-    // Sui pixel e non sull'albero: un ritaglio che non dipinge, o il
-    // segnaposto grigio al posto della foto, nell'albero non si vedono.
+    // On the pixels and not on the tree: a clip that doesn't paint, or the
+    // gray placeholder in place of the photo, aren't visible in the tree.
     final read = await pixelsOf(tester, 'artista_macchia');
     final spot = tester.getRect(photoSpot);
 
-    // La fixture e' chiara (rosso sopra 200): al centro della macchia c'e'.
+    // The fixture is light (red above 200): at the center of the blob it's there.
     expect(
       read(spot.center.dx.round(), spot.center.dy.round()),
       greaterThan(150),
-      reason: 'al centro della macchia la foto c\'e\'',
+      reason: 'at the center of the blob the photo is there',
     );
-    // A sinistra della macchia, nel margine, il fondo resta scuro.
+    // To the left of the blob, in the margin, the background stays dark.
     expect(
       read(6, spot.center.dy.round()),
       lessThan(80),
-      reason: 'fuori dalla macchia la foto non esce',
+      reason: 'outside the blob the photo does not spill out',
     );
   });
 
-  testWidgets('su finestra larga il nome sta accanto alla foto', (
+  testWidgets('on a wide window the name sits beside the photo', (
     tester,
   ) async {
     await seedImage(tester, 'https://example.invalid/artist.png', photo);
 
-    // Piu' larga della colonna (1100): l'intestazione resta nella colonna.
+    // Wider than the column (1100): the header stays in the column.
     await capture(
       tester,
       const ArtistScreen(browseId: 'UC1', name: 'PinkPantheress'),
@@ -226,17 +228,17 @@ void main() {
     final spot = tester.getRect(photoSpot);
     final name = tester.getRect(heading);
 
-    // Il nome a sinistra, la foto alla sua destra, sulla stessa fascia.
+    // The name on the left, the photo to its right, on the same band.
     expect(name.right, lessThanOrEqualTo(spot.left));
     expect(name.top, lessThan(spot.bottom));
     expect(name.bottom, greaterThan(spot.top));
 
-    // Il nome allineato al bordo sinistro della colonna (170 + 20), e la
-    // foto (satelliti compresi) dentro il bordo destro (1440 - 170 - 20).
+    // The name aligned to the column's left edge (170 + 20), and the
+    // photo (satellites included) inside the right edge (1440 - 170 - 20).
     expect(name.left, closeTo(190, 1));
     expect(spot.right, lessThanOrEqualTo(1250 + 1));
 
-    // Il nome in grande davvero: e' il titolo della pagina.
+    // The name really large: it's the page title.
     final text = tester.widget<Text>(heading);
     expect(text.style!.fontSize, greaterThanOrEqualTo(56));
   });

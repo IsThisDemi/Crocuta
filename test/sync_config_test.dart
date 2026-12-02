@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:crocuta/services/sync_service.dart';
 
 void main() {
-  test('il codice di configurazione riporta indirizzo e segreto', () {
+  test('the setup code carries address and secret', () {
     final c = SyncConfig(
       'https://script.google.com/macros/s/abc/exec',
       'f00d' * 12,
@@ -12,7 +12,7 @@ void main() {
     expect(back?.secret, c.secret);
   });
 
-  test('la maiuscola che la tastiera mette all\'inizio non conta', () {
+  test('the capital the keyboard adds at the start does not matter', () {
     final c = SyncConfig(
       'https://script.google.com/macros/s/abc/exec',
       'ab' * 24,
@@ -21,7 +21,7 @@ void main() {
     expect(SyncConfig.fromSetupCode(typed)?.secret, c.secret);
   });
 
-  test('un URL o testo qualunque non e\' un codice', () {
+  test('any URL or text is not a code', () {
     expect(
       SyncConfig.fromSetupCode('https://script.google.com/x/exec'),
       isNull,

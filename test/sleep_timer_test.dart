@@ -19,18 +19,18 @@ class RecordingPlayer extends PlayerController {
 }
 
 void main() {
-  test('i minuti rimasti si arrotondano per eccesso', () {
+  test('remaining minutes round up', () {
     final now = DateTime(2026, 9, 23, 22);
     int? left(Duration d) => SleepTimer.at(now.add(d)).minutesLeft(now);
 
     expect(left(const Duration(minutes: 15)), 15);
-    // "1 min" fino all'ultimo secondo, mai "0 min" a musica accesa.
+    // "1 min" until the last second, never "0 min" with music playing.
     expect(left(const Duration(seconds: 59)), 1);
     expect(left(const Duration(seconds: 1)), 1);
     expect(left(Duration.zero), 0);
   });
 
-  testWidgets('scaduti i minuti, sfuma e mette in pausa', (tester) async {
+  testWidgets('when the minutes run out, it fades and pauses', (tester) async {
     final player = RecordingPlayer();
     final c = ProviderContainer(
       overrides: [playerProvider.overrideWith(() => player)],
@@ -45,11 +45,11 @@ void main() {
 
     await tester.pump(const Duration(seconds: 2));
     expect(player.fades, 1);
-    // Scattato, il timer non c'e' piu'.
+    // Once fired, the timer is gone.
     expect(c.read(sleepTimerProvider), isNull);
   });
 
-  testWidgets('fine brano: lo chiede al player, che sa quando finisce', (
+  testWidgets('end of song: asks the player, which knows when it ends', (
     tester,
   ) async {
     final player = RecordingPlayer();
@@ -63,12 +63,14 @@ void main() {
     expect(player.pauseAtEndOfTrack, isTrue);
     expect(c.read(sleepTimerProvider)?.endOfTrack, isTrue);
 
-    // Quando il player si ferma, il timer si spegne da se'.
+    // When the player stops, the timer turns itself off.
     player.onPausedAtEndOfTrack?.call();
     expect(c.read(sleepTimerProvider), isNull);
   });
 
-  testWidgets('annullare spegne tutto, anche la fine brano', (tester) async {
+  testWidgets('cancelling turns everything off, even end of song', (
+    tester,
+  ) async {
     final player = RecordingPlayer();
     final c = ProviderContainer(
       overrides: [playerProvider.overrideWith(() => player)],
@@ -84,10 +86,10 @@ void main() {
     timer.setMinutes(1);
     timer.cancel();
     await tester.pump(const Duration(minutes: 2));
-    expect(player.fades, 0, reason: 'un timer annullato non deve scattare');
+    expect(player.fades, 0, reason: 'a cancelled timer must not fire');
   });
 
-  testWidgets('cambiare modo sostituisce il precedente', (tester) async {
+  testWidgets('changing mode replaces the previous one', (tester) async {
     final player = RecordingPlayer();
     final c = ProviderContainer(
       overrides: [playerProvider.overrideWith(() => player)],
@@ -100,7 +102,7 @@ void main() {
     timer.setEndOfTrack();
     await tester.pump(const Duration(minutes: 2));
 
-    // Il timer a minuti non scatta piu': ora vale la fine del brano.
+    // The minutes timer no longer fires: now the end of the song counts.
     expect(player.fades, 0);
     expect(player.pauseAtEndOfTrack, isTrue);
   });

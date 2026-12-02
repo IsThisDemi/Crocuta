@@ -5,15 +5,15 @@ import 'package:flutter/material.dart';
 import '../design/app_theme.dart';
 import 'glass_surfaces.dart';
 
-/// Dove stanno la riga sollevata e il menu.
+/// Where the lifted row and the menu sit.
 typedef LiftedMenuLayout = ({Rect preview, Offset menu, bool below});
 
-/// Calcola la posizione di riga e menu, come fa iOS.
+/// Computes the position of row and menu, as iOS does.
 ///
-/// Il menu va sotto la riga se ci sta, sopra se ci sta li'. Se non ci sta
-/// da nessuna parte — una riga a meta' schermo su un telefono basso — e'
-/// la riga a salire, quanto basta perche' il menu entri sotto di lei: e'
-/// quello che fa iOS, invece di coprire la riga col menu.
+/// The menu goes below the row if it fits, above if it fits there. If it
+/// fits nowhere — a row mid-screen on a short phone — the row moves up,
+/// just enough for the menu to fit below it: it's what iOS does, instead
+/// of covering the row with the menu.
 LiftedMenuLayout liftedMenuLayout({
   required Size screen,
   required EdgeInsets safe,
@@ -25,7 +25,7 @@ LiftedMenuLayout liftedMenuLayout({
   final minTop = safe.top + margin;
   final maxBottom = screen.height - safe.bottom - margin;
 
-  // Allineato al bordo sinistro della riga, ma dentro lo schermo.
+  // Aligned to the row's left edge, but inside the screen.
   final left = (anchor.left + AppSpacing.md).clamp(
     AppSpacing.xs,
     screen.width - menu.width - AppSpacing.xs,
@@ -55,15 +55,15 @@ LiftedMenuLayout liftedMenuLayout({
   );
 }
 
-/// Il menu della pressione lunga, come in iOS.
+/// The long-press menu, as in iOS.
 ///
-/// La riga si solleva al suo posto, tutto il resto si sfoca, e il menu
-/// compare attaccato a lei. Prima si apriva un foglio dal basso: le azioni
-/// c'erano, ma lontane dal dito e senza dire a quale riga si riferivano se
-/// non ripetendone titolo e copertina.
+/// The row lifts in place, everything else blurs, and the menu appears
+/// attached to it. Before, a sheet opened from the bottom: the actions
+/// were there, but far from the finger and without saying which row they
+/// referred to except by repeating its title and cover.
 ///
-/// [anchor] e' il rettangolo della riga sullo schermo; [preview] e' cio' che
-/// si disegna li' sopra, di solito la riga stessa.
+/// [anchor] is the row's rectangle on screen; [preview] is what is drawn
+/// there, usually the row itself.
 Future<T?> showLiftedMenu<T>({
   required BuildContext context,
   required Rect anchor,
@@ -72,8 +72,8 @@ Future<T?> showLiftedMenu<T>({
 }) {
   return showGeneralDialog<T>(
     context: context,
-    // Sopra la chrome della shell: tab bar e mini player vanno sfocati
-    // come il resto.
+    // Above the shell's chrome: the tab bar and mini player get blurred
+    // like the rest.
     useRootNavigator: true,
     barrierColor: Colors.transparent,
     barrierDismissible: false,
@@ -130,7 +130,7 @@ class _LiftedMenu<T> extends StatelessWidget {
         final rect = Rect.lerp(anchor, layout.preview, v)!;
         return Stack(
           children: [
-            // Lo sfondo sfocato e un filo piu' scuro; toccarlo chiude.
+            // The blurred background is a touch darker; tapping it closes.
             Positioned.fill(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -143,8 +143,8 @@ class _LiftedMenu<T> extends StatelessWidget {
                 ),
               ),
             ),
-            // La riga sollevata: leggermente piu' grande, su un fondo suo
-            // e con l'ombra, perche' si stacchi dallo sfocato.
+            // The lifted row: slightly larger, on a background of its own and
+            // with a shadow, so it stands out from the blur.
             Positioned.fromRect(
               rect: rect,
               child: GestureDetector(
@@ -181,7 +181,7 @@ class _LiftedMenu<T> extends StatelessWidget {
               child: FadeTransition(
                 opacity: t,
                 child: ScaleTransition(
-                  // Cresce dal lato della riga, come se ne uscisse.
+                  // Grows from the row's side, as if coming out of it.
                   alignment: layout.below
                       ? Alignment.topLeft
                       : Alignment.bottomLeft,
@@ -222,7 +222,7 @@ class _LiftedMenu<T> extends StatelessWidget {
   }
 }
 
-/// Una voce: testo a sinistra, icona a destra, come nei menu di iOS.
+/// An entry: text on the left, icon on the right, as in iOS menus.
 class _Row<T> extends StatelessWidget {
   final GlassMenuItem<T> item;
   final double height;

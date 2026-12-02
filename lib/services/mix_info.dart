@@ -5,16 +5,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/track.dart';
 import 'automix.dart' show MixStage, highpassOff, lowpassOpen;
 
-/// Il mix AutoMix in corso: chi esce, chi entra e a che punto e'.
+/// The AutoMix mix in progress: who is going out, who is coming in and how
+/// far along it is.
 ///
-/// Sta fuori da PlayerState di proposito: l'avanzamento cambia decine di
-/// volte al secondo, e dentro lo stato del player farebbe ricostruire
-/// chiunque lo osservi. Qui lo guarda solo chi disegna il mix.
+/// It lives outside PlayerState on purpose: the progress changes dozens of
+/// times a second, and inside the player state it would rebuild everyone
+/// watching it. Here only whoever draws the mix watches it.
 class MixInfo {
   final Track from;
   final Track to;
 
-  /// Da 0 (tutto l'uscente) a 1 (tutto l'entrante).
+  /// From 0 (all outgoing) to 1 (all incoming).
   final double progress;
 
   const MixInfo({required this.from, required this.to, required this.progress});
@@ -22,46 +23,48 @@ class MixInfo {
 
 final mixInfoProvider = StateProvider<MixInfo?>((ref) => null);
 
-/// Bassi, medi e acuti di un brano nel tempo, 0-1, a [rate] valori al
-/// secondo (vedi services/waveform.dart, bandsOf).
+/// Bass, mids and highs of a track over time, 0-1, at [rate] values per
+/// second (see services/waveform.dart, bandsOf).
 typedef MixBands = ({List<double> low, List<double> mid, List<double> high});
 
-/// Il mix AutoMix che verra': dove parte nel brano in ascolto, quanto
-/// dura, le onde e le bande dei due brani, e cosa fa AutoMix istante per
-/// istante. La barra di avanzamento lo mostra prima che arrivi (le due onde
-/// come si intrecceranno), e durante il mix ci disegna i due brani con
-/// bassi, medi e acuti come li lascia passare.
+/// The upcoming AutoMix mix: where it starts in the track being heard, how
+/// long it lasts, the waves and bands of the two tracks, and what AutoMix
+/// does instant by instant. The progress bar shows it before it arrives (how
+/// the two waves will intertwine), and during the mix it draws the two
+/// tracks on it with bass, mids and highs as the mix lets them through.
 class MixPlanInfo {
-  /// Il brano uscente a cui vale: finito il mix, il piano e' vecchio.
+  /// The outgoing track it applies to: once the mix is over, the plan is
+  /// stale.
   final String fromId;
   final Track to;
 
-  /// Da dove parte nell'uscente e quanto dura, in secondi dell'uscente.
+  /// Where it starts in the outgoing track and how long it lasts, in
+  /// seconds of the outgoing one.
   final double outStart;
   final double length;
 
-  /// Da dove parte l'entrante, e quanti suoi secondi passano per ogni
-  /// secondo dell'uscente (i due possono suonare a velocita' diverse).
+  /// Where the incoming one starts, and how many of its seconds pass for each
+  /// second of the outgoing one (the two can play at different speeds).
   final double inStart;
   final double inPerOut;
 
-  /// L'onda dell'entrante (vedi waveformOf), a [waveRate] valori al
-  /// secondo: per l'anteprima del mix sulla barra.
+  /// The incoming track's wave (see waveformOf), at [waveRate] values per
+  /// second: for the mix preview on the bar.
   final List<double> toWave;
   final double waveRate;
 
-  /// Le bande dei due brani, a [bandRate] valori al secondo.
+  /// The bands of the two tracks, at [bandRate] values per second.
   final MixBands? fromBands;
   final MixBands? toBands;
   final double bandRate;
 
-  /// Cosa fa AutoMix ai due brani lungo il mix — volume, bassi, medi,
-  /// acuti, filtri, eco —, campionato a passi uguali dall'inizio alla fine.
+  /// What AutoMix does to the two tracks along the mix — volume, bass, mids,
+  /// highs, filters, echo —, sampled at equal steps from start to end.
   final List<MixStage> outStages;
   final List<MixStage> inStages;
 
-  /// Dove la voce dell'uscente e' spenta, e dove passa all'entrante, in
-  /// frazioni del mix: nulli se le voci non si incontrano.
+  /// Where the outgoing voice is off, and where it passes to the incoming
+  /// one, in fractions of the mix: null if the voices do not meet.
   final double? voiceOff;
   final double? voiceSwap;
 
@@ -83,8 +86,8 @@ class MixPlanInfo {
     this.voiceSwap,
   });
 
-  /// Lo stadio a [u] (0-1) del mix, fra un campione e l'altro il piu'
-  /// vicino.
+  /// The stage at [u] (0-1) of the mix, between one sample and the next the
+  /// nearest.
   static MixStage stageAt(List<MixStage> stages, double u) {
     if (stages.isEmpty) return MixStage.flat;
     final i = (u * (stages.length - 1)).round().clamp(0, stages.length - 1);
@@ -94,16 +97,16 @@ class MixPlanInfo {
 
 final mixPlanProvider = StateProvider<MixPlanInfo?>((ref) => null);
 
-/// Quanto si sentono bassi, medi e acuti di un brano in uno stadio del mix,
-/// 0-1: il volume, l'equalizzatore e i filtri insieme. Per la barra, che li
-/// disegna; il suono vero lo fanno i filtri di mpv.
+/// How audible the bass, mids and highs of a track are at a stage of the mix,
+/// 0-1: volume, equalizer and filters together. For the bar, which draws
+/// them; the real sound is made by mpv's filters.
 extension MixStageAudible on MixStage {
   ({double low, double mid, double high}) get audible {
     double lin(double db) => math.pow(10, db / 20).toDouble();
     double cut(double from, double to, double at) =>
         (math.log(at / from) / math.log(to / from)).clamp(0.0, 1.0);
-    // Il passa-alto si mangia i bassi fino a 300 Hz; il passa-basso gli
-    // acuti da 16 kHz in giu', e sotto i 2,5 kHz anche i medi.
+    // The high-pass eats the bass up to 300 Hz; the low-pass the
+    // highs from 16 kHz down, and below 2.5 kHz the mids too.
     final hp = highpass <= highpassOff ? 0.0 : cut(highpassOff, 300, highpass);
     final lpHigh = lowpass >= lowpassOpen
         ? 0.0

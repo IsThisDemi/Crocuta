@@ -5,25 +5,25 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
-/// L'accesso alla libreria Spotify di chi usa Crocuta.
+/// Access to the library of whoever uses Crocuta on Spotify.
 ///
-/// Authorization Code con PKCE, senza segreto: Crocuta non ha un server e
-/// non ha credenziali sue da distribuire (come la sincronizzazione, che
-/// passa dal Drive di ciascuno). Chi importa si crea un'app gratuita su
-/// developer.spotify.com e incolla qui il suo Client ID; il segreto di
-/// quell'app non serve e non va mai chiesto.
+/// Authorization Code with PKCE, no secret: Crocuta has no server and no
+/// credentials of its own to distribute (like sync, which goes through
+/// each person's own Drive). Whoever imports creates a free app on
+/// developer.spotify.com and pastes its Client ID here; that app's secret
+/// isn't needed and must never be asked for.
 
-/// Dove Spotify rimanda dopo il consenso.
+/// Where Spotify redirects after consent.
 ///
-/// Un IP di loopback esplicito: dal 2025 Spotify non accetta piu'
-/// `localhost`, e vuole `http` solo per il loopback. Su quella porta non
-/// ascolta niente: la pagina di accesso gira in una web view, che vede
-/// l'indirizzo prima di caricarlo e prende il codice da li'. Niente server
-/// locale, quindi niente permessi di rete in entrata da chiedere al sistema.
+/// An explicit loopback IP: since 2025 Spotify no longer accepts
+/// `localhost`, and wants `http` only for loopback. Nothing listens on that
+/// port: the sign-in page runs in a web view, which sees the address before
+/// loading it and takes the code from there. No local server, so no
+/// incoming network permissions to ask the system for.
 const spotifyRedirectUri = 'http://127.0.0.1:8888/callback';
 
-/// Cosa si chiede: i brani piaciuti e i dischi salvati, le playlist
-/// (anche private e collaborative), gli artisti seguiti. Solo lettura.
+/// What is requested: liked songs and saved albums, playlists (including
+/// private and collaborative ones), followed artists. Read-only.
 const spotifyScopes = [
   'user-library-read',
   'playlist-read-private',
@@ -34,8 +34,8 @@ const spotifyScopes = [
 const _unreserved =
     'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
 
-/// Il code_verifier di PKCE (RFC 7636 §4.1): 64 caratteri non riservati,
-/// da un generatore crittografico.
+/// The PKCE code_verifier (RFC 7636 §4.1): 64 unreserved characters, from
+/// a cryptographic generator.
 String pkceVerifier([Random? random]) {
   final r = random ?? Random.secure();
   return String.fromCharCodes([
@@ -43,15 +43,15 @@ String pkceVerifier([Random? random]) {
   ]);
 }
 
-/// Il code_challenge S256: SHA-256 del verifier in base64url senza `=`.
+/// The S256 code_challenge: SHA-256 of the verifier in base64url without `=`.
 String pkceChallenge(String verifier) => base64Url
     .encode(sha256.convert(ascii.encode(verifier)).bytes)
     .replaceAll('=', '');
 
-/// Un valore casuale per `state`, contro le risposte che non abbiamo chiesto.
+/// A random value for `state`, against responses we didn't ask for.
 String randomState([Random? random]) => pkceVerifier(random).substring(0, 24);
 
-/// L'indirizzo della pagina di consenso di Spotify.
+/// The address of Spotify's consent page.
 Uri spotifyAuthorizeUrl({
   required String clientId,
   required String challenge,
@@ -68,7 +68,7 @@ Uri spotifyAuthorizeUrl({
   'scope': scopes.join(' '),
 });
 
-/// Com'e' andato il ritorno da Spotify: un codice, o un errore da dire.
+/// How the return from Spotify went: a code, or an error to report.
 class SpotifyRedirect {
   final String? code;
   final String? error;
@@ -76,11 +76,11 @@ class SpotifyRedirect {
   const SpotifyRedirect._({this.code, this.error});
 }
 
-/// Legge l'indirizzo su cui Spotify ha rimandato.
+/// Reads the address Spotify redirected to.
 ///
-/// Null se non e' il ritorno (la web view passa anche dalle pagine di
-/// accesso, di Google, di Apple). Un `state` diverso da quello mandato e'
-/// un errore: non e' la risposta alla nostra richiesta.
+/// Null if it isn't the return (the web view also goes through sign-in
+/// pages, from Google, Apple). A `state` different from the one sent is an
+/// error: it isn't the response to our request.
 SpotifyRedirect? parseSpotifyRedirect(
   String url, {
   required String expectedState,
@@ -115,8 +115,8 @@ SpotifyRedirect? parseSpotifyRedirect(
   return SpotifyRedirect._(code: code);
 }
 
-/// I token di accesso. Durano un'ora; il refresh token li rinnova senza
-/// ripassare dalla pagina di consenso.
+/// The access tokens. They last an hour; the refresh token renews them
+/// without going through the consent page again.
 class SpotifyTokens {
   final String accessToken;
   final String refreshToken;
@@ -130,13 +130,13 @@ class SpotifyTokens {
     this.scope = '',
   });
 
-  /// Scaduto, o sul punto di esserlo: un minuto di margine, perche' una
-  /// pagina di una playlist lunga puo' partire valida e arrivare scaduta.
+  /// Expired, or about to be: one minute of margin, because a page of a long
+  /// playlist can start valid and arrive expired.
   bool isExpired(DateTime now) =>
       !now.isBefore(expiresAt.subtract(const Duration(minutes: 1)));
 
-  /// Dalla risposta dell'endpoint dei token. Rinnovando, Spotify puo' non
-  /// mandare un refresh token nuovo: allora resta quello di prima.
+  /// From the token endpoint's response. When refreshing, Spotify may not
+  /// send a new refresh token: then the previous one stays.
   factory SpotifyTokens.fromResponse(
     Map<String, dynamic> j, {
     required DateTime now,
@@ -175,8 +175,8 @@ class SpotifyTokens {
 class SpotifyAuthException implements Exception {
   final String message;
 
-  /// Il refresh token non vale piu' (revocato, app cancellata): serve
-  /// ricollegarsi, riprovare non basta.
+  /// The refresh token is no longer valid (revoked, app deleted): the user
+  /// must reconnect, retrying isn't enough.
   final bool needsLogin;
 
   const SpotifyAuthException(this.message, {this.needsLogin = false});
@@ -185,7 +185,7 @@ class SpotifyAuthException implements Exception {
   String toString() => message;
 }
 
-/// Le due chiamate all'endpoint dei token, senza segreto.
+/// The two calls to the token endpoint, without a secret.
 class SpotifyAuth {
   final http.Client client;
   final String clientId;
@@ -235,8 +235,8 @@ class SpotifyAuth {
     if (resp.statusCode != 200) {
       final err = json['error'] as String?;
       final desc = json['error_description'] as String?;
-      // invalid_grant: codice o refresh token non piu' validi.
-      // invalid_client: Client ID sbagliato o app cancellata.
+      // invalid_grant: code or refresh token no longer valid.
+      // invalid_client: wrong Client ID or app deleted.
       throw SpotifyAuthException(switch (err) {
         'invalid_client' =>
           'Spotify does not know this Client ID. Check it on '
@@ -253,11 +253,11 @@ class SpotifyAuth {
   }
 }
 
-/// I token di una sessione, rinnovati quando scadono.
+/// The tokens of a session, renewed when they expire.
 ///
-/// Un rinnovo alla volta: due richieste parallele che trovano il token
-/// scaduto devono aspettare lo stesso rinnovo, non farne due — il secondo
-/// potrebbe usare un refresh token che il primo ha appena sostituito.
+/// One renewal at a time: two parallel requests that find the token
+/// expired must wait for the same renewal, not make two — the second
+/// might use a refresh token the first has just replaced.
 class SpotifySession {
   final SpotifyAuth auth;
   final Future<void> Function(SpotifyTokens tokens) onTokens;
@@ -272,8 +272,8 @@ class SpotifySession {
 
   SpotifyTokens get tokens => _tokens;
 
-  /// Un token valido. Con [force] si rinnova comunque: per un 401 arrivato
-  /// con un token che per l'orologio era ancora buono.
+  /// A valid token. With [force] it is renewed anyway: for a 401 that
+  /// arrived with a token that by the clock was still good.
   Future<String> accessToken({bool force = false}) async {
     if (!force && !_tokens.isExpired(auth.now())) return _tokens.accessToken;
     final pending = _refreshing ??= _refresh();

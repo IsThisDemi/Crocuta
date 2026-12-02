@@ -21,16 +21,16 @@ class MediaCard extends StatelessWidget {
 
   final double width;
 
-  /// Gli artisti si centrano sotto la loro macchia, come le foto tonde di
-  /// prima; la forma e' una macchia per tutti.
+  /// Artists are centred under their blob, like the round photos of
+  /// before; the shape is a blob for everyone.
   final bool circle;
 
-  /// Una copertina disegnata al posto dell'immagine: quella delle playlist
-  /// intelligenti, che un'immagine sola non ce l'hanno.
+  /// A drawn cover in place of the image: that of the smart playlists,
+  /// which do not have a single image.
   final Widget? cover;
 
-  /// Il seme della macchia, quando non basta [imageUrl]: una copertina
-  /// disegnata deve avere la stessa macchia che ha nella sua pagina.
+  /// The blob's seed, when [imageUrl] is not enough: a drawn cover must
+  /// have the same blob it has on its own page.
   final String? seed;
 
   const MediaCard({
@@ -48,20 +48,20 @@ class MediaCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Copertine e artisti sono tutti macchie: niente piu' cerchi e
-    // quadrati arrotondati. Il seme e' l'indirizzo dell'immagine, come in
-    // [SpotThumbnail], quindi la scheda ha la stessa macchia della riga e
-    // del dettaglio; la stessa forma va al velo del mouse.
-    // Le copertine disegnate ([cover]) spesso non hanno indirizzo: senza
-    // un [seed] prendono il titolo, se no tutte avrebbero la stessa macchia.
+    // Covers and artists are all blobs: no more circles and rounded
+    // squares. The seed is the image's address, as in [SpotThumbnail], so
+    // the card has the same blob as the row and the detail; the same shape
+    // goes to the mouse veil.
+    // Drawn covers ([cover]) often have no address: without a [seed] they
+    // take the title, otherwise they would all have the same blob.
     final seed = this.seed ?? (imageUrl.isEmpty ? title : imageUrl);
     final shape = SpotBorder(seed: seed);
 
     return SizedBox(
       width: width,
-      // La reazione la fa la sola copertina, sulla sua forma: un InkWell
-      // accendeva un riquadro attorno a copertina e titolo, quadrato anche
-      // sotto la foto tonda di un artista.
+      // The reaction is done by the cover alone, on its shape: an InkWell
+      // lit a box around cover and title, square even under an artist's
+      // round photo.
       child: ArtworkPressable(
         onTap: onTap,
         onLongPress: onLongPress,
@@ -73,8 +73,8 @@ class MediaCard extends StatelessWidget {
                 : CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Niente ombra: un'ombra rettangolare dietro una macchia si
-              // vede come un riquadro che con la forma non c'entra.
+              // No shadow: a rectangular shadow behind a blob shows as a
+              // box that has nothing to do with the shape.
               SpotMotionBuilder(
                 builder: (context, t) => PressableArtwork(
                   state: state,
@@ -128,12 +128,12 @@ class MediaCardRail extends StatelessWidget {
     super.key,
     required this.itemCount,
     required this.itemBuilder,
-    // Alta abbastanza per un titolo su DUE righe piu' il sottotitolo.
+    // Tall enough for a title on TWO lines plus the subtitle.
     //
-    // Con 196 ci stava solo un titolo di una riga: bastava una classifica
-    // che si chiama "Daily Top Music Videos - Italy" per sfondare di sei
-    // pixel. Il conto e': 4 di margine + 134 di copertina + 8 + due righe
-    // di titolo + una di sottotitolo + 4.
+    // With 196 only a one-line title fit: a chart called "Daily Top Music
+    // Videos - Italy" was enough to overflow by six pixels. The sum is: 4
+    // of margin + 134 of cover + 8 + two lines of title + one of subtitle
+    // + 4.
     this.height = 212,
   });
 
@@ -143,8 +143,8 @@ class MediaCardRail extends StatelessWidget {
       height: height,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        // Comincia allineato al testo della colonna, ma scorre fino al
-        // bordo della finestra quando la pagina lo permette (RailBleed).
+        // It starts aligned with the column's text, but scrolls to the
+        // window's edge when the page allows it (RailBleed).
         padding: EdgeInsets.symmetric(
           horizontal: AppSpacing.gutter + RailBleed.of(context),
         ),

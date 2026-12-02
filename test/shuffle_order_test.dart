@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:crocuta/services/shuffle_order.dart';
 
 void main() {
-  test('rimescolati, tutti e una volta sola', () {
+  test('shuffled, all of them and only once', () {
     final ids = [for (var i = 0; i < 30; i++) 'b$i'];
     for (var seed = 0; seed < 20; seed++) {
       final out = shuffleUpcoming(
@@ -16,15 +16,15 @@ void main() {
       expect(out.toSet(), ids.toSet());
       expect(out.length, ids.length);
     }
-    // E davvero rimescolati: con trenta brani l'ordine uguale e' un caso
-    // che non capita.
+    // And really shuffled: with thirty tracks, the same order is a case
+    // that does not happen.
     expect(
       shuffleUpcoming(ids, isRadio: (_) => false, random: Random(1)),
       isNot(ids),
     );
   });
 
-  test('i brani della radio restano in fondo, nel loro ordine', () {
+  test('radio tracks stay at the end, in their order', () {
     final own = [for (var i = 0; i < 10; i++) 'b$i'];
     const radio = ['r0', 'r1', 'r2'];
     final out = shuffleUpcoming(
@@ -36,7 +36,7 @@ void main() {
     expect(out.sublist(10), radio);
   });
 
-  test('spento lo shuffle torna l\'ordine della raccolta', () {
+  test('with shuffle off the collection order comes back', () {
     const original = {'a': 0, 'b': 1, 'c': 2, 'd': 3};
     final out = unshuffleUpcoming([
       'd',
@@ -45,8 +45,8 @@ void main() {
       'c',
       'y',
     ], originalIndex: (t) => original[t]);
-    // Quelli della raccolta al loro posto; gli aggiunti dopo in fondo, come
-    // erano.
+    // Those of the collection in their place; the ones added later at the
+    // end, as they were.
     expect(out, ['b', 'c', 'd', 'x', 'y']);
   });
 }

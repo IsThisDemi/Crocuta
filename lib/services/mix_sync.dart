@@ -1,62 +1,62 @@
 import 'automix.dart';
 
-// --- Il controllo del tempo durante il mix ---
+// --- Timing control during the mix ---
 //
-// Il mix a tempo regge se i battiti dei due brani cadono insieme per tutta
-// la transizione. All'inizio cadono insieme per costruzione: l'entrante
-// parte sul suo battere quando l'uscente e' sul suo. Poi ognuno va per
-// conto suo, e prima lo si teneva legato all'orologio: l'entrante doveva
-// essere a inStart + secondi passati per la velocita'. Ma quello che si
-// sente non e' l'orologio, sono i due brani: se l'uscente scivola (la
-// latenza d'uscita che cambia, una rampa di velocita' che arriva un filo
-// prima o dopo, un player che riparte dal loop), l'entrante perfettamente
-// sull'orologio e' comunque fuori tempo rispetto a lui.
+// A beat-matched mix holds if the beats of the two tracks fall together for
+// the whole transition. At the start they fall together by construction:
+// the incoming one starts on its downbeat when the outgoing one is on its
+// own. Then each goes its own way, and before this it was kept tied to the
+// clock: the incoming one had to be at inStart + elapsed seconds times the
+// speed. But what you hear is not the clock, it is the two tracks: if the
+// outgoing one slides (the output latency changing, a speed ramp that
+// arrives a hair early or late, a player restarting from the loop), the
+// incoming one perfectly on the clock is still out of time relative to it.
 //
-// Qui si confrontano i due player fra loro, sulle loro griglie: dov'e'
-// ognuno rispetto al suo ultimo battito, in secondi veri. Le due griglie
-// battono insieme (stesso battito, o doppio e meta' tempo), quindi lo
-// scarto fra le due fasi e' lo scarto che si sente fra le due casse. Sopra
-// [syncTolerance] l'entrante va un filo piu' svelto o piu' piano — mai un
-// salto, che si sentirebbe — e torna alla velocita' del mix quando lo
-// scarto rientra.
+// Here the two players are compared with each other, on their grids: where
+// each one is relative to its last beat, in real seconds. The two grids
+// beat together (same beat, or double and half tempo), so the offset
+// between the two phases is the offset you hear between the two kicks.
+// Above [syncTolerance] the incoming one goes a hair faster or slower —
+// never a jump, which would be audible — and returns to the mix speed when
+// the offset comes back within range.
 
-/// Lo scarto oltre il quale si corregge, in secondi: 25 ms, la soglia sotto
-/// cui due colpi di cassa si sentono ancora come uno solo.
+/// The offset beyond which it is corrected, in seconds: 25 ms, the threshold
+/// below which two kick hits are still heard as one.
 const double syncTolerance = 0.025;
 
-/// Quanto della velocita' si sposta per secondo di scarto: 40 ms in ritardo
-/// sono il 2,4% in piu', e in mezzo secondo recuperano 12 ms. Un terzo
-/// dello scarto a ogni controllo: rientra in qualche secondo senza
-/// oscillare.
+/// How much of the speed shifts per second of offset: 40 ms late
+/// is 2.4% more, and in half a second they recover 12 ms. A third
+/// of the offset at each check: it comes back within range in a few seconds
+/// without oscillating.
 const double syncGain = 0.6;
 
-/// Lo spostamento massimo di velocita', in frazione: il 3%. Con scaletempo2
-/// l'intonazione non cambia, e per qualche secondo il 3% di tempo non lo
-/// sente nessuno.
+/// The maximum speed shift, as a fraction: 3%. With scaletempo2
+/// the pitch does not change, and for a few seconds nobody hears 3% of
+/// tempo.
 const double syncMaxNudge = 0.03;
 
-/// Quante misure servono per un controllo: una ogni fotogramma del mix
-/// (16 ms), e le posizioni di mpv arrivano a scatti. Con meno di otto la
-/// mediana non toglie gli scatti, e quel controllo salta.
+/// How many measurements a check needs: one per mix frame
+/// (16 ms), and mpv's positions arrive in jumps. With fewer than eight the
+/// median does not remove the jumps, and that check is skipped.
 const int syncMinSamples = 8;
 
-/// Lo scarto di fase fra uscente ed entrante, in secondi veri: positivo se
-/// l'entrante e' indietro — la sua cassa arriva dopo quella dell'uscente —
-/// e negativo se e' avanti. Nullo nei mix senza battiti in comune.
+/// The phase offset between outgoing and incoming, in real seconds: positive
+/// if the incoming one is behind — its kick arrives after the outgoing
+/// one's — and negative if it is ahead. Null in mixes without shared beats.
 ///
-/// [outAt] e [inAt] sono le posizioni nei due brani, in secondi di
-/// ciascuno. Il mix comincia su un battere di entrambi (outStart e
-/// inStart), quindi la fase di ognuno si conta da li': quanto e' passato
-/// dall'ultimo battito, in secondi veri, cioe' diviso per la velocita' a
-/// cui suona. Il periodo comune e' il battito piu' corto dei due: col
-/// doppio tempo ogni battito dell'uno e' un battito su due dell'altro, e
-/// la fase del piu' corto basta. Lo scarto si porta fra meno e piu' mezzo
-/// periodo: una cassa 10 ms prima della successiva e' avanti di 10 ms, non
-/// indietro di un battito meno 10.
+/// [outAt] and [inAt] are the positions in the two tracks, in seconds of
+/// each. The mix starts on a downbeat of both (outStart and inStart), so
+/// each one's phase is counted from there: how much has passed since the
+/// last beat, in real seconds, that is divided by the speed it plays at.
+/// The common period is the shorter beat of the two: with double tempo
+/// each beat of one is one beat in two of the other, and the shorter
+/// one's phase is enough. The offset is brought between minus and plus
+/// half a period: a kick 10 ms before the next is 10 ms ahead, not a beat
+/// behind minus 10.
 ///
-/// Contare sulla griglia e non sulla posizione esatta rende la misura
-/// indifferente al loop: l'uscente che torna indietro di una battuta (o di
-/// un battito, nell'eco) resta nella stessa fase.
+/// Counting on the grid and not on the exact position makes the measure
+/// indifferent to the loop: the outgoing one going back by a bar (or by
+/// a beat, in the echo) stays in the same phase.
 double? mixPhaseOffset(
   BeatMixPlan plan, {
   required double outAt,
@@ -76,16 +76,16 @@ double? mixPhaseOffset(
   return d;
 }
 
-/// Lo spostamento di velocita' per uno scarto di [offset] secondi (vedi
-/// [mixPhaseOffset]), in frazione: zero fino a [syncTolerance] compreso,
-/// poi [syncGain] per lo scarto, fino a [syncMaxNudge]. Positivo, piu'
-/// svelto: l'entrante in ritardo recupera.
+/// The speed shift for an offset of [offset] seconds (see [mixPhaseOffset]),
+/// as a fraction: zero up to and including [syncTolerance], then
+/// [syncGain] times the offset, up to [syncMaxNudge]. Positive, faster: the
+/// late incoming one catches up.
 double syncNudge(double offset) {
   if (offset.abs() <= syncTolerance) return 0;
   return (offset * syncGain).clamp(-syncMaxNudge, syncMaxNudge).toDouble();
 }
 
-/// La mediana di [values], senza toccarli. Zero se vuota.
+/// The median of [values], without touching them. Zero if empty.
 double medianOf(List<double> values) {
   if (values.isEmpty) return 0;
   final v = [...values]..sort();

@@ -54,8 +54,8 @@ List<TrackMenuAction> buildTrackMenuActions(
   final nav = Navigator.of(context, rootNavigator: false);
 
   return [
-    // Un video della ricerca si ascolta come una canzone; guardarlo e' la
-    // prima cosa che ci si aspetta di trovare qui.
+    // A search video is played like a song; watching it is the
+    // first thing one expects to find here.
     if (track.isVideo)
       TrackMenuAction(
         icon: Icons.smart_display_rounded,
@@ -105,8 +105,8 @@ List<TrackMenuAction> buildTrackMenuActions(
           await notifier.remove(track.id);
           return;
         }
-        // Il riscontro serve: scaricare puo' durare, e senza un messaggio
-        // sembra che il comando non abbia fatto niente.
+        // The feedback is needed: downloading can take a while, and without
+        // a message it looks like the command did nothing.
         showToast('Downloading…', icon: Icons.downloading_rounded);
         final ok = await notifier.download(track);
         if (ok) {
@@ -168,8 +168,8 @@ Future<void> showTrackMenu(
       ),
   ];
 
-  // Pressione lunga su una riga: la riga si solleva e il menu le sta
-  // attaccato, come in iOS.
+  // Long press on a row: the row lifts and the menu sits attached
+  // to it, as in iOS.
   if (anchor != null && preview != null) {
     final selected = await showLiftedMenu<TrackMenuAction>(
       context: context,
@@ -236,7 +236,7 @@ class _SheetHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // Piccola, quindi poco storta: la stessa macchia della riga.
+          // Small, so only slightly crooked: the same blob as the row.
           SizedBox.square(
             dimension: 44,
             child: SpotThumbnail(url: track.thumbnailUrl, wobble: 0.6),
@@ -268,7 +268,7 @@ class _SheetHeader extends StatelessWidget {
   }
 }
 
-/// Second step of "Aggiungi a playlist…".
+/// Second step of "Add to playlist…".
 Future<void> _pickPlaylist(
   BuildContext context,
   WidgetRef ref,

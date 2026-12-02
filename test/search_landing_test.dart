@@ -38,8 +38,8 @@ final page = ExplorePage(
   newReleases: [card('Nuovo album')],
 );
 
-// Quante categorie da' davvero YouTube Music: molte piu' di quelle che
-// entrano in due righe, e coi colori veri — gialli compresi.
+// How many categories YouTube Music really gives: many more than fit in
+// two rows, and with the real colours, yellows included.
 const groups = [
   CategoryGroup(
     title: 'Moods & moments',
@@ -78,8 +78,8 @@ List<Override> landingOverrides(List<String> history) => [
   searchHistoryProvider.overrideWith(() => _History(history)),
 ];
 
-/// Il titolo piccolo in cima: lo stesso testo del grande, dentro la
-/// dissolvenza della cornice.
+/// The small title at the top: the same text as the big one, inside the
+/// frame's fade.
 double smallTitleOpacity(WidgetTester tester) => tester
     .widget<Opacity>(
       find
@@ -89,7 +89,7 @@ double smallTitleOpacity(WidgetTester tester) => tester
     .opacity;
 
 void main() {
-  testWidgets('la ricerca vuota mostra recenti, tendenze e classifiche', (
+  testWidgets('the empty search shows recents, trends and charts', (
     tester,
   ) async {
     await capture(
@@ -101,14 +101,14 @@ void main() {
       overrides: landingOverrides(['yeat', 'shiva']),
     );
 
-    // Il titolo grande, come le altre schede, e il campo che dice cosa si
-    // cerca e non dove.
+    // The big title, like the other tabs, and the field that says what is
+    // searched and not where.
     expect(find.byType(LargeTitle), findsOneWidget);
     expect(find.text('Artists, songs, lyrics…'), findsOneWidget);
     expect(find.textContaining('YouTube'), findsNothing);
 
-    // Le ricerche di prima, che stavano in Home: parole sparse in fila,
-    // non un elenco, e la piu' recente e' la piu' grande.
+    // The previous searches, which used to be on Home: scattered words in a
+    // row, not a list, and the most recent is the largest.
     expect(find.text('Recently searched'), findsOneWidget);
     expect(find.text('Clear'), findsOneWidget);
     expect(find.text('yeat'), findsOneWidget);
@@ -122,29 +122,29 @@ void main() {
       findsNothing,
     );
 
-    // Le categorie, umori e generi alternati: sul telefono due colonne per
-    // due righe piene.
+    // The categories, moods and genres alternating: on the phone two
+    // columns for two full rows.
     expect(find.text('Browse'), findsOneWidget);
     expect(find.byType(CategoryTile), findsNWidgets(4));
     for (final c in ['Chill', 'Hip-Hop', 'Workout', 'Pop']) {
       expect(find.text(c), findsOneWidget);
     }
 
-    // Il generico utile al posto della pagina vuota.
+    // The useful generic in place of the empty page.
     expect(find.text('Trending now'), findsOneWidget);
     expect(find.text('Charts'), findsOneWidget);
     expect(find.text('Global charts'), findsOneWidget);
     expect(find.text('New releases'), findsOneWidget);
 
-    // I brani del momento sono righe vere, riproducibili.
+    // The tracks of the moment are real rows, playable.
     expect(find.byType(TrackTile), findsWidgets);
     expect(find.text('Hit 0'), findsOneWidget);
 
-    // E il vecchio vuoto non c'e' piu'.
+    // And the old empty state is gone.
     expect(find.text('Listen to your music'), findsNothing);
   });
 
-  testWidgets('appena si scrive, sparisce tutto', (tester) async {
+  testWidgets('as soon as you type, everything disappears', (tester) async {
     await capture(
       tester,
       const SearchScreen(),
@@ -164,7 +164,7 @@ void main() {
     expect(find.text('Browse'), findsNothing);
   });
 
-  testWidgets('sulla finestra larga: righe piene e bordi allineati', (
+  testWidgets('on the wide window: full rows and aligned edges', (
     tester,
   ) async {
     await capture(
@@ -175,11 +175,11 @@ void main() {
       overrides: landingOverrides(['yeat', 'shiva']),
     );
 
-    // Colonna da 1100: cinque colonne, due righe, nessun buco.
+    // A 1100 column: five columns, two rows, no gap.
     expect(find.byType(CategoryTile), findsNWidgets(10));
 
-    // Il campo (la sua linea sotto, lente compresa) comincia dove
-    // cominciano titolo, intestazioni e tessere.
+    // The field (its line below, magnifier included) starts where the
+    // title, headings and tiles start.
     final left = tester.getTopLeft(find.byType(LargeTitle)).dx;
     expect(tester.getTopLeft(find.byType(TextField)).dx, left);
     expect(tester.getTopLeft(find.byType(CategoryTile).first).dx, left);
@@ -190,7 +190,7 @@ void main() {
     );
   });
 
-  testWidgets('scorrendo, il titolo grande si stringe in quello piccolo', (
+  testWidgets('scrolling, the big title shrinks into the small one', (
     tester,
   ) async {
     await capture(
@@ -210,8 +210,8 @@ void main() {
     );
     expect(smallTitleOpacity(tester), 1);
 
-    // Il campo e' scorso via ma esiste ancora: ⌘F lo ritrova e lo riporta
-    // in vista.
+    // The field has scrolled away but still exists: ⌘F finds it again and
+    // brings it back into view.
     final offstage = find.byType(TextField, skipOffstage: false);
     expect(offstage, findsOneWidget);
     final field = tester.widget<TextField>(offstage);

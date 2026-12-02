@@ -11,8 +11,8 @@ import 'package:crocuta/services/storage_service.dart';
 import 'support/capture.dart';
 import 'support/fake_player.dart';
 
-/// Nove brani: abbastanza perche' compaia "Find in Liked Songs", che con
-/// ordinamento e filtri deve convivere.
+/// Nine songs: enough for "Find in Liked Songs" to appear, which has to
+/// coexist with sorting and filters.
 const _favs = [
   Track(id: 'a', title: 'Corrente', author: 'Marea Bassa', thumbnailUrl: ''),
   Track(
@@ -47,16 +47,16 @@ final _overrides = [
   favoritesProvider.overrideWith(_FakeFavorites.new),
 ];
 
-/// Alta abbastanza da avere tutti i brani a schermo, sotto la copertina.
+/// Tall enough to have all the songs on screen, below the cover.
 const _tall = Size(900, 2200);
 
 StorageService _storage(WidgetTester t) => ProviderScope.containerOf(
   t.element(find.byType(FavoritesScreen)),
 ).read(storageServiceProvider);
 
-/// Hive tiene le scatole aperte fra un test e l'altro dello stesso file:
-/// senza rimettere la pagina com'era, il filtro acceso da un test si
-/// ritrova acceso nel successivo.
+/// Hive keeps its boxes open between tests of the same file: without
+/// putting the page back as it was, a filter turned on by one test is
+/// found still on in the next.
 void _resetAfter(WidgetTester t) {
   final storage = _storage(t);
   addTearDown(() {
@@ -78,9 +78,7 @@ Future<void> _pick(WidgetTester t, String label) async {
 }
 
 void main() {
-  testWidgets('cattura: piaciuti col menu di ordinamento aperto', (
-    tester,
-  ) async {
+  testWidgets('capture: liked songs with the sort menu open', (tester) async {
     await capture(
       tester,
       const FavoritesScreen(),
@@ -89,7 +87,8 @@ void main() {
       interact: _openMenu,
     );
 
-    // La voce attiva col verso scritto accanto, poi le altre e i filtri.
+    // The active entry with the direction written next to it, then the others
+    // and the filters.
     expect(find.text('Recently Added · Newest First'), findsOneWidget);
     for (final label in [
       'Title',
@@ -102,11 +101,11 @@ void main() {
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
-    // Nessun filtro acceso: niente "Clear Filters".
+    // No filter on: no "Clear Filters".
     expect(find.text('Clear Filters'), findsNothing);
   });
 
-  testWidgets('cattura: il menu su una finestra da Mac', (tester) async {
+  testWidgets('capture: the menu on a Mac-sized window', (tester) async {
     await capture(
       tester,
       const FavoritesScreen(),
@@ -114,7 +113,7 @@ void main() {
       size: const Size(1280, 860),
       overrides: _overrides,
       interact: (t) async {
-        // Con un filtro acceso: il pulsante prende l'accento.
+        // With a filter on: the button takes the accent.
         await _pick(t, 'Hide Explicit');
         await _openMenu(t);
       },
@@ -122,31 +121,32 @@ void main() {
     expect(find.text('Clear Filters'), findsOneWidget);
   });
 
-  testWidgets('scegliere una voce la salva, ritoccarla gira il verso', (
-    tester,
-  ) async {
-    await capture(
-      tester,
-      const FavoritesScreen(),
-      name: 'preferiti_per_titolo',
-      size: _tall,
-      overrides: _overrides,
-      interact: (t) async {
-        await _pick(t, 'Title');
-        expect(_storage(t).songSort('liked'), 'title');
-        await _pick(t, 'Title · A to Z');
-        expect(_storage(t).songSort('liked'), 'title:rev');
-      },
-    );
+  testWidgets(
+    'picking an entry saves it, tapping it again flips the direction',
+    (tester) async {
+      await capture(
+        tester,
+        const FavoritesScreen(),
+        name: 'preferiti_per_titolo',
+        size: _tall,
+        overrides: _overrides,
+        interact: (t) async {
+          await _pick(t, 'Title');
+          expect(_storage(t).songSort('liked'), 'title');
+          await _pick(t, 'Title · A to Z');
+          expect(_storage(t).songSort('liked'), 'title:rev');
+        },
+      );
 
-    // Dalla Z alla A: Nebbia prima di Argine.
-    final nebbia = tester.getTopLeft(find.text('Nebbia'));
-    final argine = tester.getTopLeft(find.text('Argine'));
-    expect(nebbia.dy, lessThan(argine.dy));
-  });
+      // From Z to A: Nebbia before Argine.
+      final nebbia = tester.getTopLeft(find.text('Nebbia'));
+      final argine = tester.getTopLeft(find.text('Argine'));
+      expect(nebbia.dy, lessThan(argine.dy));
+    },
+  );
 
   testWidgets(
-    'un filtro che svuota la lista lo dice e si spegne con un tocco',
+    'a filter that empties the list says so and turns off with a tap',
     (tester) async {
       await capture(
         tester,
@@ -154,14 +154,14 @@ void main() {
         name: 'preferiti_filtro_vuoto',
         size: _tall,
         overrides: _overrides,
-        // Nessun brano scaricato: "Downloaded Only" svuota la lista.
+        // No downloaded songs: "Downloaded Only" empties the list.
         interact: (t) => _pick(t, 'Downloaded Only'),
       );
 
       expect(find.text('No matching songs'), findsOneWidget);
       expect(_storage(tester).libraryFilters('liked'), {'downloaded'});
-      // Il filtro resta nel menu, spuntato, con "Clear Filters" in fondo:
-      // due, con il pulsante dello stato vuoto.
+      // The filter stays in the menu, checked, with "Clear Filters" at the
+      // bottom: two, counting the empty state's button.
       await _openMenu(tester);
       expect(find.text('Clear Filters'), findsNWidgets(2));
       await tester.tapAt(const Offset(5, 2100));
@@ -175,7 +175,7 @@ void main() {
     },
   );
 
-  testWidgets('Hide Explicit si somma alla ricerca', (tester) async {
+  testWidgets('Hide Explicit adds to the search', (tester) async {
     await capture(
       tester,
       const FavoritesScreen(),
@@ -189,7 +189,7 @@ void main() {
       },
     );
 
-    // Di Marea Bassa restano i due non espliciti.
+    // Of Marea Bassa, the two non-explicit ones remain.
     expect(find.text('Corrente'), findsOneWidget);
     expect(find.text('Faro'), findsOneWidget);
     expect(find.text('Luce Radente'), findsNothing);

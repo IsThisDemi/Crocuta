@@ -4,10 +4,11 @@ import '../design/app_theme.dart';
 import '../design/spot.dart';
 import 'airplay_button.dart';
 
-// I comandi del player, condivisi col videoclip (screens/video_screen.dart):
-// le macchioline della fila in fondo e i glifi grandi accanto al play.
+// The player's controls, shared with the music video
+// (screens/video_screen.dart): the little blobs of the bottom row and the
+// big glyphs next to play.
 
-/// Un comando della fila in fondo al player: una macchiolina viva.
+/// A control of the bottom row of the player: a little living blob.
 class PlayerKey extends StatefulWidget {
   final IconData? icon;
   final String label;
@@ -25,8 +26,8 @@ class PlayerKey extends StatefulWidget {
     this.tooltip,
   }) : airplay = false;
 
-  /// L'uscita audio: il pulsante e' quello di sistema, che apre il suo
-  /// selettore; qui gli si da' la stessa macchia e lo stesso nome.
+  /// The audio output: the button is the system one, which opens its
+  /// own picker; here it is given the same blob and the same name.
   const PlayerKey.airplay({super.key})
     : icon = null,
       label = 'AirPlay',
@@ -76,7 +77,7 @@ class _PlayerKeyState extends State<PlayerKey> {
       ),
     );
 
-    // Solo la macchia: il nome sta nel suggerimento col mouse sopra.
+    // Only the blob: the name is in the tooltip on mouse hover.
     final body = AnimatedScale(
       scale: _down ? 0.9 : (_hover ? 1.06 : 1),
       duration: AppMotion.fast,
@@ -95,8 +96,8 @@ class _PlayerKeyState extends State<PlayerKey> {
           onExit: (_) => setState(() => _hover = false),
           child: SizedBox(
             width: 52,
-            // AirPlay: il tocco lo prende la vista di sistema dentro la
-            // macchia, non un GestureDetector sopra.
+            // AirPlay: the tap is taken by the system view inside the
+            // blob, not a GestureDetector above it.
             child: w.airplay
                 ? body
                 : GestureDetector(
@@ -114,9 +115,9 @@ class _PlayerKeyState extends State<PlayerKey> {
   }
 }
 
-/// Precedente e successivo: un glifo grande e nudo, come in Apple Music.
-/// Premuto si stringe un poco; col mouse sopra gli compare dietro lo stesso
-/// alone degli interruttori.
+/// Previous and next: a big, bare glyph, as in Apple Music.
+/// When pressed it shrinks a little; with the mouse over it, the same
+/// halo as the toggles appears behind it.
 class PlayerGlyph extends StatefulWidget {
   final IconData icon;
   final String tooltip;

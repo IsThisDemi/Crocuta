@@ -29,12 +29,13 @@ class NowPlayingController: NSObject {
   private var pendingArtworkURL: String?
   private var lastNowPlayingInfo: [String: Any]?
 
-  /// L'ultimo stato passato al widget: si riscrive solo quando cambia,
-  /// non a ogni secondo di posizione.
+  /// The last state passed to the widget: it is rewritten only when it
+  /// changes, not on every second of position.
   private var lastWidgetInfo: CrocutaShared.NowPlaying?
 
-  /// L'istanza registrata: il mini player e le scorciatoie globali mandano
-  /// i loro comandi a Dart da qui, per la stessa strada dei tasti F7–F9.
+  /// The registered instance: the mini player and the global shortcuts
+  /// send their commands to Dart from here, by the same route as the
+  /// F7–F9 keys.
   private(set) static var shared: NowPlayingController?
 
   static func register(messenger: FlutterBinaryMessenger) {
@@ -56,8 +57,8 @@ class NowPlayingController: NSObject {
     instance.listenToWidget()
   }
 
-  /// I pulsanti del widget arrivano come notifiche di sistema: sul Mac il
-  /// comando gira nel widget, che all'app puo' solo mandare un segnale.
+  /// The widget's buttons arrive as system notifications: on the Mac the
+  /// command runs in the widget, which can only send the app a signal.
   private func listenToWidget() {
     let center = CFNotificationCenterGetDarwinNotifyCenter()
     let observer = Unmanaged.passUnretained(self).toOpaque()
@@ -85,7 +86,7 @@ class NowPlayingController: NSObject {
   // MARK: - Method channel
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-    // Le prove nascoste non toccano "In riproduzione" della Crocuta vera.
+    // Hidden tests do not touch the real Crocuta's "Now Playing".
     if CrocutaDebug.hiddenWindow {
       result(nil)
       return
@@ -97,7 +98,7 @@ class NowPlayingController: NSObject {
         return
       }
       updateNowPlaying(args)
-      // Gli stessi dati vanno al mini player: niente canale in piu' da Dart.
+      // The same data goes to the mini player: no extra channel from Dart.
       MiniPlayerController.shared.nowPlayingDidUpdate(args)
       result(nil)
     case "clear":

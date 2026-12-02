@@ -1,13 +1,13 @@
 import 'package:crocuta/services/beat_analysis.dart';
 import 'package:crocuta/services/key_analysis.dart';
 
-/// Una sezione di un brano finto: quante battute, il volume e i bassi.
+/// A section of a fake track: how many bars, the volume and the bass.
 typedef FakeSection = ({int bars, double level, double low});
 
-/// Un brano finto fatto di sezioni, con le feature e il volume che
-/// l'analisi vera gli darebbe: a ogni sezione bassi, medi e acuti fissi, e
-/// in mezzo nient'altro. Il primo battere cade a [firstBeat], la musica
-/// comincia un decimo prima e finisce con l'ultima battuta.
+/// A fake track made of sections, with the features and volume that the
+/// real analysis would give it: fixed bass, mids and highs for each section,
+/// and nothing else in between. The first downbeat falls at [firstBeat], the
+/// music starts a tenth earlier and ends with the last bar.
 BeatGrid sectionedGrid({
   required List<FakeSection> sections,
   double bpm = 120,
@@ -49,8 +49,8 @@ BeatGrid sectionedGrid({
   );
 }
 
-/// Le sezioni di un brano da club: intro senza cassa, corpo, break, corpo,
-/// outro senza cassa.
+/// The sections of a club track: intro without kick, body, break, body,
+/// outro without kick.
 const List<FakeSection> clubSong = [
   (bars: 16, level: -20, low: -30),
   (bars: 32, level: -10, low: -12),

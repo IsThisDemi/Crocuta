@@ -25,13 +25,11 @@ const _track = Track(
 );
 
 void main() {
-  // Gli interruttori accesi (radio, shuffle, ripeti) prendono il colore
-  // del brano, come la barra di avanzamento e AutoMix. Leggevano il colore
-  // dal contesto della schermata, sopra l'AccentScope, e restavano sul
-  // viola di marca a ogni brano.
-  testWidgets('gli interruttori accesi prendono il colore del brano', (
-    tester,
-  ) async {
+  // Toggles that are on (radio, shuffle, repeat) take the song's color,
+  // like the progress bar and AutoMix. They used to read the color from the
+  // screen's context, above the AccentScope, and stayed on the brand purple
+  // for every song.
+  testWidgets('toggles that are on take the song color', (tester) async {
     late final StorageService storage;
     await tester.runAsync(() async {
       final d = await Directory.systemTemp.createTemp('accent');

@@ -1,27 +1,27 @@
 #!/bin/bash
-# Ricompila libmpv per macOS e iOS con i filtri audio di ffmpeg.
+# Rebuilds libmpv for macOS and iOS with ffmpeg's audio filters.
 #
-# Il libmpv che media_kit scarica ha di ffmpeg il solo filtro `equalizer`:
-# volume, highpass, ebur128, alimiter, atempo... mancano, e con uno di loro
-# nella catena il brano non suona ("Audio filter initialized failed").
-# AutoMix li usa tutti, quindi le librerie si ricompilano da
-# media-kit/libmpv-darwin-build alla stessa versione che usa media_kit
-# (v0.6.0), aggiungendo solo i filtri — e le correzioni per compilare con
-# Xcode 26, cmake 4 e meson 1.12, strumenti che nel 2023 non esistevano.
-# Tutto sta in tool/libmpv/crocuta-filters.patch.
+# The libmpv that media_kit downloads has only the `equalizer` filter from
+# ffmpeg: volume, highpass, ebur128, alimiter, atempo... are missing, and
+# with any of them in the chain the track does not play ("Audio filter
+# initialized failed"). AutoMix uses them all, so the libraries are rebuilt
+# from media-kit/libmpv-darwin-build at the same version media_kit uses
+# (v0.6.0), adding only the filters, and the fixes to build with
+# Xcode 26, cmake 4 and meson 1.12, tools that did not exist in 2023.
+# All of it lives in tool/libmpv/crocuta-filters.patch.
 #
-# Uso: ./tool/build_libmpv.sh [macos|ios|all]   (default: all)
-# Serve: brew install cmake go meson ninja
+# Usage: ./tool/build_libmpv.sh [macos|ios|all]   (default: all)
+# Needs: brew install cmake go meson ninja
 #
-# Ci vuole una ventina di minuti per piattaforma. Alla fine i framework
-# finiscono in third_party/media_kit_libs_{macos,ios}_video, che il
-# pubspec usa al posto dei pacchetti pubblicati.
+# It takes about twenty minutes per platform. At the end the frameworks
+# end up in third_party/media_kit_libs_{macos,ios}_video, which the
+# pubspec uses in place of the published packages.
 set -euo pipefail
 
 TARGET="${1:-all}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-# La cartella di lavoro: i cross-file della patch ricevono il suo percorso
-# assoluto subito dopo il git apply.
+# The working folder: the patch's cross-files get its absolute path right
+# after the git apply.
 WORK="${LIBMPV_WORK:-$HOME/Docs/libmpv-build/libmpv-darwin-build}"
 VERSION=v0.6.0-crocuta
 
@@ -34,12 +34,12 @@ if [ -z "$(git status --porcelain)" ]; then
   git fetch --depth 1 origin tag v0.6.0
   git checkout -q v0.6.0
   git apply "$ROOT/tool/libmpv/crocuta-filters.patch"
-  # La patch lascia @WORK@ dove i cross-file vogliono il percorso assoluto
-  # di compat/sincosf.h: lo si mette qui, per la macchina che compila.
+  # The patch leaves @WORK@ where the cross-files want the absolute path
+  # of compat/sincosf.h: it is filled in here, for the machine that builds.
   sed -i '' "s|@WORK@|$WORK|g" cross-files/*.ini
 fi
 
-install_frameworks() { # <os> <pacchetto>
+install_frameworks() { # <os> <package>
   local archive="build/output/libmpv-xcframeworks_${VERSION}_$1-universal-video-default.tar.gz"
   make VERSION="$VERSION" "$archive"
   local dest="$ROOT/third_party/$2/$1/Frameworks"
@@ -60,5 +60,5 @@ case "$TARGET" in
     install_frameworks macos media_kit_libs_macos_video
     install_frameworks ios media_kit_libs_ios_video
     ;;
-  *) echo "uso: $0 [macos|ios|all]" >&2; exit 1 ;;
+  *) echo "usage: $0 [macos|ios|all]" >&2; exit 1 ;;
 esac

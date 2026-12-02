@@ -16,7 +16,7 @@
 
 namespace speech_to_text_windows {
 
-// Crocuta: da UTF-16 a UTF-8 e ritorno, per i nomi e gli id dei microfoni.
+// Crocuta: from UTF-16 to UTF-8 and back, for the names and ids of the microphones.
 static std::string ToUtf8(const wchar_t* text) {
   if (!text) return std::string();
   int size = WideCharToMultiByte(CP_UTF8, 0, text, -1, nullptr, 0, nullptr, nullptr);
@@ -204,7 +204,7 @@ void SpeechToTextWindowsPlugin::Initialize(
       return;
     }
 
-    // Crocuta: il microfono scelto nelle Impostazioni, o quello di sistema.
+    // Crocuta: the microphone chosen in Settings, or the system one.
     hr = CreateAudioInput(&m_cpAudio);
     if (FAILED(hr)) {
       std::cout << "Failed to create audio input. HRESULT: " << std::hex << hr << std::endl;
@@ -228,9 +228,9 @@ void SpeechToTextWindowsPlugin::Initialize(
       return;
     }
 
-    // Crocuta: senza dirlo, SAPI manda solo il risultato finale. Servono
-    // anche le ipotesi (il testo mentre si parla) e l'inizio e la fine del
-    // suono.
+    // Crocuta: without asking, SAPI only sends the final result. We also
+    // need the hypotheses (the text while speaking) and the start and end of
+    // the sound.
     {
       const ULONGLONG interest = SPFEI(SPEI_RECOGNITION) |
                                  SPFEI(SPEI_HYPOTHESIS) |
@@ -304,7 +304,7 @@ void SpeechToTextWindowsPlugin::Listen(
 
     // Start recognition thread
     std::thread([this]() {
-      // Crocuta: COM va inizializzato in ogni thread che lo usa.
+      // Crocuta: COM must be initialized in every thread that uses it.
       CoInitializeEx(NULL, COINIT_MULTITHREADED);
       std::cout << "Recognition thread started" << std::endl;
       
@@ -426,7 +426,7 @@ void SpeechToTextWindowsPlugin::GetLocales(
   result->Success(flutter::EncodableValue(locales));
 }
 
-// Crocuta: il microfono scelto, se c'e' ancora; se no quello di sistema.
+// Crocuta: the chosen microphone, if still there; otherwise the system one.
 HRESULT SpeechToTextWindowsPlugin::CreateAudioInput(ISpAudio** audio) {
   *audio = nullptr;
   if (!m_audioInputId.empty()) {
@@ -451,7 +451,7 @@ HRESULT SpeechToTextWindowsPlugin::CreateAudioInput(ISpAudio** audio) {
                           IID_ISpAudio, (void**)audio);
 }
 
-// Crocuta: i microfoni che SAPI vede, col nome e se e' quello di sistema.
+// Crocuta: the microphones SAPI sees, with name and whether it's the system one.
 void SpeechToTextWindowsPlugin::GetAudioInputs(
     std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
   flutter::EncodableList list;
@@ -491,8 +491,8 @@ void SpeechToTextWindowsPlugin::GetAudioInputs(
   result->Success(flutter::EncodableValue(list));
 }
 
-// Crocuta: sceglie il microfono. Vale subito se il riconoscimento e' gia'
-// pronto e non sta ascoltando; se no al prossimo initialize.
+// Crocuta: chooses the microphone. Takes effect right away if recognition is
+// already ready and not listening; otherwise at the next initialize.
 void SpeechToTextWindowsPlugin::SetAudioInput(
     const flutter::MethodCall<flutter::EncodableValue> &method_call,
     std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
@@ -527,9 +527,9 @@ void SpeechToTextWindowsPlugin::SetAudioInput(
   result->Success(flutter::EncodableValue(applied || !m_initialized));
 }
 
-// Crocuta: comincia a registrare dal microfono scelto (o da quello di
-// sistema), mono a 16 kHz e 16 bit, il formato di Whisper: SAPI converte da
-// se'. Risponde quando il microfono e' aperto, o con l'errore.
+// Crocuta: starts recording from the chosen microphone (or the system
+// one), mono at 16 kHz and 16 bit, Whisper's format: SAPI converts by
+// itself. Replies when the microphone is open, or with the error.
 void SpeechToTextWindowsPlugin::CaptureStart(
     std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
   EndCapture();
@@ -551,7 +551,7 @@ void SpeechToTextWindowsPlugin::CaptureStart(
     ISpAudio* audio = nullptr;
     HRESULT hr = S_OK;
     {
-      // CreateAudioInput legge il microfono scelto: lo stesso di adesso.
+      // CreateAudioInput reads the chosen microphone: the same as now.
       std::lock_guard<std::mutex> lock(m_mutex);
       std::wstring saved = m_audioInputId;
       m_audioInputId = inputId;
@@ -568,7 +568,7 @@ void SpeechToTextWindowsPlugin::CaptureStart(
     if (SUCCEEDED(hr)) hr = audio->SetFormat(SPDFID_WaveFormatEx, &format);
     if (SUCCEEDED(hr)) hr = audio->SetState(SPAS_RUN, 0);
     opened->set_value(hr);
-    // Un decimo di secondo alla volta: tanto aspetta EndCapture, al massimo.
+    // A tenth of a second at a time: it waits for EndCapture anyway, at most.
     BYTE buffer[3200];
     while (SUCCEEDED(hr) && m_capturing) {
       ULONG got = 0;
@@ -595,13 +595,13 @@ void SpeechToTextWindowsPlugin::CaptureStart(
     EndCapture();
     char code[16];
     snprintf(code, sizeof(code), "%08lx", static_cast<unsigned long>(hr));
-    result->Error("CAPTURE", std::string("Microfono non aperto: ") + code);
+    result->Error("CAPTURE", std::string("Microphone not opened: ") + code);
     return;
   }
   result->Success(flutter::EncodableValue(true));
 }
 
-// Crocuta: l'audio arrivato dall'ultima lettura (byte PCM 16 bit).
+// Crocuta: the audio that arrived since the last read (16-bit PCM bytes).
 void SpeechToTextWindowsPlugin::CaptureRead(
     std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
   std::vector<uint8_t> out;
@@ -614,13 +614,13 @@ void SpeechToTextWindowsPlugin::CaptureRead(
   if (FAILED(error) && out.empty()) {
     char code[16];
     snprintf(code, sizeof(code), "%08lx", static_cast<unsigned long>(error));
-    result->Error("CAPTURE", std::string("Microfono interrotto: ") + code);
+    result->Error("CAPTURE", std::string("Microphone interrupted: ") + code);
     return;
   }
   result->Success(flutter::EncodableValue(out));
 }
 
-// Crocuta: smette di registrare e da' l'ultimo pezzo.
+// Crocuta: stops recording and gives the last chunk.
 void SpeechToTextWindowsPlugin::CaptureStop(
     std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
   EndCapture();

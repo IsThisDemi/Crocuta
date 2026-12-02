@@ -6,16 +6,16 @@ import '../design/app_theme.dart';
 import '../design/chrome.dart';
 import 'glass_surfaces.dart';
 
-/// Un avviso breve, come quelli di iOS: una capsula di vetro che scende
-/// dall'alto, dice una cosa e se ne va.
+/// A short notice, like the iOS ones: a glass capsule that drops
+/// from the top, says one thing and leaves.
 ///
-/// Prima erano SnackBar di Material, rettangoli scuri che comparivano in
-/// basso sopra il mini player — dove l'occhio non li aspetta e dove
-/// coprivano i controlli. In alto, al centro, piccola: e' dove iOS e macOS
-/// mettono "Copiato", "Sincronizzato", AirPods collegati.
+/// They used to be Material SnackBars, dark rectangles that appeared at
+/// the bottom above the mini player, where the eye doesn't expect them and
+/// where they covered the controls. At the top, centered, small: it's where
+/// iOS and macOS put "Copied", "Synced", AirPods connected.
 ///
-/// Senza context: la si chiama anche dopo un'attesa, quando la pagina che
-/// l'ha chiesta potrebbe non esserci piu'. La disegna [ToastHost].
+/// No context: it's also called after a wait, when the page that
+/// asked for it might be gone. [ToastHost] draws it.
 void showToast(
   String message, {
   IconData? icon,
@@ -41,8 +41,8 @@ class _Toast {
 
 final _toast = ValueNotifier<_Toast?>(null);
 
-/// Dove si disegnano gli avvisi: sopra tutta l'app, sotto nessun'altra
-/// cosa.
+/// Where the notices are drawn: above the whole app, below nothing
+/// else.
 class ToastHost extends StatefulWidget {
   final Widget child;
 
@@ -80,13 +80,13 @@ class _ToastHostState extends State<ToastHost>
     final next = _toast.value;
     if (next == null) return;
     _hide?.cancel();
-    // Uno nuovo mentre c'e' gia' l'altro: il vecchio sale via, il nuovo
-    // scende. Due capsule impilate non le fa nessuno.
+    // A new one while another is showing: the old one slides away, the new
+    // one drops in. Nobody stacks two capsules.
     if (_shown != null && _anim.value > 0) await _anim.reverse();
     if (!mounted) return;
     setState(() => _shown = next);
     unawaited(_anim.forward(from: 0));
-    // Con un pulsante resta di piu': bisogna leggere e decidere.
+    // With a button it stays longer: you have to read and decide.
     _hide = Timer(
       Duration(milliseconds: next.actionLabel == null ? 2200 : 4500),
       _dismiss,
@@ -118,7 +118,7 @@ class _ToastHostState extends State<ToastHost>
               child: AnimatedBuilder(
                 animation: _anim,
                 builder: (context, child) {
-                  // Scende con una molla leggera, sale via dritta.
+                  // Drops with a light spring, leaves straight.
                   final v = _anim.status == AnimationStatus.reverse
                       ? Curves.easeIn.transform(_anim.value)
                       : Curves.easeOutBack.transform(_anim.value);
@@ -134,7 +134,7 @@ class _ToastHostState extends State<ToastHost>
                   );
                 },
                 child: GestureDetector(
-                  // Spinta in su, come le notifiche di iOS.
+                  // Pushed up, like iOS notifications.
                   onVerticalDragUpdate: (d) {
                     if (d.delta.dy < -4) _dismiss();
                   },

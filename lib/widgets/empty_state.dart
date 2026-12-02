@@ -31,8 +31,8 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Una macchia spenta del colore del brano con l'icona dentro,
-            // e una piccola accanto: lo stesso segno delle copertine, vuoto.
+            // A muted blob in the track's color with the icon inside,
+            // and a small one beside it: the same mark as the covers, empty.
             SizedBox(
               width: 118,
               height: 100,

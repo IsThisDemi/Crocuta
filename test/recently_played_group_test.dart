@@ -12,7 +12,7 @@ Track _t(String id, {String? album}) => Track(
 );
 
 void main() {
-  test('piu\' brani dello stesso album diventano una voce sola', () {
+  test('several tracks from the same album become a single entry', () {
     final items = groupRecentlyPlayed([
       _t('1', album: 'A'),
       _t('2', album: 'A'),
@@ -23,13 +23,13 @@ void main() {
     expect(items, hasLength(3));
     expect(items[0].isAlbum, isTrue);
     expect(items[0].track.id, '1');
-    // Un brano solo del suo album resta un brano.
+    // A single track from its album stays a track.
     expect(items[1].isAlbum, isFalse);
     expect(items[1].track.id, '4');
     expect(items[2].track.id, '5');
   });
 
-  test('lo stesso brano ascoltato due volte conta una', () {
+  test('the same track played twice counts once', () {
     final items = groupRecentlyPlayed([
       _t('1', album: 'A'),
       _t('9'),
@@ -39,7 +39,7 @@ void main() {
     expect(items.first.isAlbum, isFalse);
   });
 
-  test('l\'album prende il posto del suo ascolto piu\' recente', () {
+  test('the album takes the place of its most recent play', () {
     final items = groupRecentlyPlayed([
       _t('x'),
       _t('1', album: 'A'),

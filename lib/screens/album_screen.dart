@@ -35,8 +35,8 @@ class AlbumScreen extends ConsumerWidget {
             artist: a.artist,
             artistId: a.artistId,
             meta: [a.kind, a.year],
-            // La riga di YouTube quando c'e' — porta anche la durata
-            // totale — altrimenti il solo conteggio.
+            // YouTube's line when there is one (it also carries the total
+            // duration), otherwise just the count.
             footnote: [
               a.summary?.replaceAll(' • ', ', ') ??
                   '${a.tracks.length} song${a.tracks.length == 1 ? '' : 's'}',
@@ -49,7 +49,7 @@ class AlbumScreen extends ConsumerWidget {
   }
 }
 
-/// Cosa c'e' dopo i brani: altro di questo artista, poi i consigli.
+/// What comes after the tracks: more by this artist, then the suggestions.
 class _AlbumFooter extends ConsumerWidget {
   final Album album;
 
@@ -69,13 +69,13 @@ class _AlbumFooter extends ConsumerWidget {
   }
 }
 
-/// "More by", quello vero: dalla pagina dell'artista.
+/// "More by", the real one: from the artist's page.
 ///
-/// YouTube in fondo all'album mette "Releases for you", che sono quasi solo
-/// altri artisti — sotto The Wall: Jethro Tull, Dire Straits, i Beatles.
-/// Quello che Apple mette li' e' invece altro dello stesso artista, e lo
-/// sappiamo gia' leggere dalla sua pagina. Costa una richiesta, e mentre
-/// arriva lo scaffale semplicemente non c'e'.
+/// At the bottom of the album YouTube puts "Releases for you", which are
+/// almost only other artists (under The Wall: Jethro Tull, Dire Straits,
+/// the Beatles). What Apple puts there is instead more by the same artist,
+/// and we already know how to read it from their page. It costs one
+/// request, and while it arrives the shelf simply is not there.
 class _MoreBy extends ConsumerWidget {
   final String artistId;
   final String artist;

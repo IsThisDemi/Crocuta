@@ -11,7 +11,7 @@ const _old = Track(
 );
 
 void main() {
-  test('prende il nuovo dove c\'e\'', () {
+  test('takes the new one where there is one', () {
     const fresh = Track(
       id: 'x',
       title: 'CLUB TEST (con IvanBi, Diss Gacha)',
@@ -26,9 +26,9 @@ void main() {
     expect(out.plays, '3,8 Mln riproduzioni');
   });
 
-  test('tiene il vecchio dove il nuovo non ha niente', () {
-    // Un risultato di ricerca non porta l'id dell'album ne' la durata:
-    // sostituire cancellerebbe dati che avevamo gia'.
+  test('keeps the old one where the new one has nothing', () {
+    // A search result carries neither the album id nor the duration:
+    // replacing would erase data we already had.
     const fresh = Track(
       id: 'x',
       title: 'CLUB TEST',
@@ -40,7 +40,7 @@ void main() {
     expect(out.duration, const Duration(minutes: 2, seconds: 14));
   });
 
-  test('una copertina di ripiego non scalza quella vera', () {
+  test('a fallback cover does not dislodge the real one', () {
     const good = Track(
       id: 'x',
       title: 't',
@@ -57,14 +57,14 @@ void main() {
       good.refreshedFrom(withFallback).thumbnailUrl,
       contains('yt3.googleusercontent'),
     );
-    // Al contrario invece si aggiorna: meglio una copertina vera.
+    // The other way round it does update: better a real cover.
     expect(
       withFallback.refreshedFrom(good).thumbnailUrl,
       contains('yt3.googleusercontent'),
     );
   });
 
-  test('un brano diverso non viene toccato', () {
+  test('a different track is not touched', () {
     const other = Track(id: 'y', title: 'altro', author: 'b', thumbnailUrl: '');
     expect(_old.refreshedFrom(other).title, _old.title);
   });

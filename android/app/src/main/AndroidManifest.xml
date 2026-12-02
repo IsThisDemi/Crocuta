@@ -1,21 +1,21 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Il catalogo e i brani arrivano dalla rete; in release senza questo
-         l'app non vede niente (in debug lo aggiunge Flutter da solo). -->
+    <!-- The catalog and songs come from the network; in release without this
+         the app sees nothing (in debug Flutter adds it by itself). -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <!-- "Ask for a song": il riconoscimento vocale. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
-    <!-- Crocuta Connect: i dispositivi si trovano sulla Wi-Fi con mDNS. -->
+    <!-- Crocuta Connect: devices find each other on the Wi-Fi with mDNS. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
-    <!-- Lo schermo resta acceso col karaoke e i testi a tutto schermo. -->
+    <!-- The screen stays on with karaoke and full-screen lyrics. -->
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
-    <!-- La musica a schermo spento: il servizio in primo piano di
-         PlaybackService.kt, con la sua notifica. -->
+    <!-- Music with the screen off: PlaybackService.kt's foreground service,
+         with its notification. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
-    <!-- Gli aggiornamenti dall'app (AppUpdater.kt): Android chiede comunque
-         conferma prima di installare. -->
+    <!-- Updates from the app (AppUpdater.kt): Android still asks for
+         confirmation before installing. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <application
         android:label="Crocuta"
@@ -43,7 +43,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <!-- Notifica, schermata di blocco e cuffie (NowPlaying.kt). -->
+        <!-- Notification, lock screen and headphones (NowPlaying.kt). -->
         <service
             android:name=".PlaybackService"
             android:exported="true"
@@ -52,7 +52,7 @@
                 <action android:name="androidx.media3.session.MediaSessionService"/>
             </intent-filter>
         </service>
-        <!-- L'APK scaricato, passato all'installatore (AppUpdater.kt). -->
+        <!-- The downloaded APK, handed to the installer (AppUpdater.kt). -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.updates"
@@ -62,8 +62,8 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/update_paths" />
         </provider>
-        <!-- Il modello di ML Kit per le copertine in rilievo
-             (SubjectLifter.kt), da Google Play services. -->
+        <!-- The ML Kit model for the raised covers
+             (SubjectLifter.kt), from Google Play services. -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
             android:value="subject_segment" />
@@ -79,7 +79,7 @@
 
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
-        <!-- speech_to_text cerca il servizio di riconoscimento del sistema. -->
+        <!-- speech_to_text looks for the system's recognition service. -->
         <intent>
             <action android:name="android.speech.RecognitionService"/>
         </intent>

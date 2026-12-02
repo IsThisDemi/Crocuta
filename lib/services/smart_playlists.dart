@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../models/track.dart';
 
-/// Le playlist che si fanno da sole, dai tuoi ascolti: come le "Made for
-/// You" di Apple Music, ma calcolate qui, senza mandare niente a nessuno.
+/// The playlists that make themselves, from your listening: like Apple
+/// Music's "Made for You", but computed here, without sending anything to
+/// anyone.
 enum SmartKind {
   onRepeat(
     'On Repeat',
@@ -54,8 +55,8 @@ class SmartPlaylist {
   final SmartKind kind;
   final List<Track> tracks;
 
-  /// Per le playlist di cui ce n'e' piu' d'una dello stesso tipo — i
-  /// Daily Mix —: nome, descrizione e colori propri.
+  /// For playlists of which there is more than one of the same kind — the
+  /// Daily Mixes —: their own name, description and colors.
   final String? _id;
   final String? _title;
   final String? _subtitle;
@@ -79,15 +80,15 @@ class SmartPlaylist {
   List<Color> get colors => _colors ?? kind.colors;
 }
 
-/// Un ascolto dal registro: quale brano, quando, per quanti secondi.
+/// A play from the log: which song, when, for how many seconds.
 typedef Play = (String id, DateTime at, int seconds);
 
-/// Quanto al massimo: una playlist da riascoltare, non un archivio.
+/// At most how many: a playlist to listen to again, not an archive.
 const int smartLimit = 50;
 
-/// I brani contati per ascolti, dal piu' ascoltato; a parita', chi e'
-/// stato ascoltato piu' a lungo. Solo chi ha almeno [minPlays] ascolti:
-/// uno solo non e' "in loop".
+/// Songs counted by plays, most played first; ties go to the one played
+/// longest. Only those with at least [minPlays] plays: a single one
+/// isn't "on loop".
 List<Track> _ranked(
   Iterable<Play> plays,
   Map<String, Track> tracks, {
@@ -110,7 +111,7 @@ List<Track> _ranked(
   return [for (final id in ids.take(smartLimit)) tracks[id]!];
 }
 
-/// I piu' ascoltati degli ultimi 30 giorni.
+/// The most played of the last 30 days.
 List<Track> onRepeat(
   List<Play> log,
   Map<String, Track> tracks, {
@@ -120,7 +121,7 @@ List<Track> onRepeat(
   return _ranked(log.where((p) => p.$2.isAfter(since)), tracks);
 }
 
-/// Quello che ascolti di notte, fra le 22 e le 4, in qualunque giorno.
+/// What you listen to at night, between 22 and 4, on any day.
 List<Track> lateNight(List<Play> log, Map<String, Track> tracks) => _ranked(
   log.where((p) {
     final h = p.$2.hour;
@@ -129,9 +130,9 @@ List<Track> lateNight(List<Play> log, Map<String, Track> tracks) => _ranked(
   tracks,
 );
 
-/// I preferiti aggiunti negli ultimi 30 giorni, dal piu' recente. Se sono
-/// pochi, gli ultimi aggiunti comunque: la playlist non deve restare vuota
-/// in un mese in cui non hai messo cuori.
+/// Favorites added in the last 30 days, most recent first. If there are
+/// few, the last added ones anyway: the playlist mustn't stay empty in a
+/// month when you didn't add any hearts.
 List<Track> recentlyLiked(
   List<Track> favorites,
   Map<String, int> addedAt, {
@@ -151,11 +152,11 @@ List<Track> recentlyLiked(
       .toList();
 }
 
-/// I preferiti che non ascolti da piu' di due mesi, dal piu' dimenticato.
+/// Favorites you haven't played in over two months, most forgotten first.
 ///
-/// Conta l'ultimo ascolto; un preferito mai ascoltato qui conta dalla
-/// data in cui l'hai aggiunto, perche' il registro degli ascolti e' piu'
-/// giovane della libreria. Quelli aggiunti da poco non sono dimenticati.
+/// The last play counts; a favorite never played here counts from the
+/// date you added it, because the play log is younger than the library.
+/// Those added recently are not forgotten.
 List<Track> forgotten(
   List<Track> favorites,
   Map<String, DateTime> lastPlayed,

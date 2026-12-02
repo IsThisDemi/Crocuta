@@ -5,56 +5,53 @@ import 'package:crocuta/services/phrase_analysis.dart';
 
 import 'sectioned_grid.dart';
 
-/// Battute finte a una feature: [levels] per ogni gruppo di [every]
-/// battute, in fila.
+/// Fake single-feature bars: [levels] for each group of [every] bars, in
+/// a row.
 List<List<double>> steps(List<double> levels, {int every = 16}) => [
   for (final l in levels)
     for (var i = 0; i < every; i++) [l],
 ];
 
 void main() {
-  test('i confini cadono dove l energia cambia, ogni 16 battute', () {
+  test('boundaries fall where the energy changes, every 16 bars', () {
     final bars = steps([-10, -20, -10, -20]);
     final novelty = footeNovelty(bars);
     expect(pickBoundaries(novelty), [16, 32, 48]);
-    // Dentro una sezione la novelty e' zero: il brano continua com'era.
+    // Inside a section the novelty is zero: the track continues as it was.
     expect(novelty[8], closeTo(0, 1e-9));
     expect(novelty[16], greaterThan(1));
   });
 
-  test('un brano piatto non ha sezioni, anche col respiro di mezzo dB', () {
+  test('a flat track has no sections, even with half a dB of breathing', () {
     final bars = [
       for (var i = 0; i < 64; i++) [-10.0 + (i % 3 == 0 ? 0.5 : 0)],
     ];
     expect(pickBoundaries(footeNovelty(bars)), isEmpty);
   });
 
-  test('i confini si portano sull 1 della frase da 8', () {
-    // Trovati una o due battute in la': tornano sulla frase.
+  test('boundaries snap to the 1 of the 8-bar phrase', () {
+    // Found one or two bars off: they go back onto the phrase.
     expect(snapBoundaries([15, 34, 47], offset: 0, bars: 64), [0, 16, 32, 48]);
-    // Troppo lontani dalla frase da 8 (tre battute), ma a una dalla frase
-    // da 4: li'.
+    // Too far from the 8-bar phrase (three bars), but one bar from the
+    // 4-bar phrase: there.
     expect(snapBoundaries([21], offset: 0, bars: 64), [0, 20]);
-    // Due confini a meno di quattro battute: resta il primo.
+    // Two boundaries less than four bars apart: the first stays.
     expect(snapBoundaries([16, 18], offset: 0, bars: 64), [0, 16]);
   });
 
-  test(
-    'lo sfasamento delle frasi lo decidono i confini, lo zero e favorito',
-    () {
-      final novelty = List<double>.filled(80, 0);
-      for (final p in [18, 34, 50, 66]) {
-        novelty[p] = 2;
-      }
-      // Quattro confini d'accordo su due battute di pick-up: frasi spostate.
-      expect(phraseOffset([18, 34, 50, 66], novelty), 2);
-      // Uno solo non sposta il conto dal primo battere.
-      expect(phraseOffset([50], novelty), 0);
-      expect(phraseOffset([], novelty), 0);
-    },
-  );
+  test('the phrase offset is decided by the boundaries, zero is favored', () {
+    final novelty = List<double>.filled(80, 0);
+    for (final p in [18, 34, 50, 66]) {
+      novelty[p] = 2;
+    }
+    // Four boundaries agreeing on two bars of pick-up: shifted phrases.
+    expect(phraseOffset([18, 34, 50, 66], novelty), 2);
+    // A single one doesn't move the count from the first downbeat.
+    expect(phraseOffset([50], novelty), 0);
+    expect(phraseOffset([], novelty), 0);
+  });
 
-  test('sezioni: intro, brano, break, brano, outro', () {
+  test('sections: intro, body, break, body, outro', () {
     final kinds = labelSections(
       [-20, -10, -18, -10, -20],
       [-30, -12, -28, -12, -30],
@@ -70,7 +67,7 @@ void main() {
       SectionKind.body,
       SectionKind.outro,
     ]);
-    // Un brano che comincia e finisce pieno: niente intro ne' outro.
+    // A track that starts and ends full: no intro and no outro.
     expect(
       labelSections(
         [-10, -18, -10],
@@ -82,7 +79,7 @@ void main() {
       ),
       [SectionKind.body, SectionKind.breakdown, SectionKind.body],
     );
-    // Stesso volume, ma senza cassa: e' un break lo stesso.
+    // Same loudness, but without a kick: it's a break all the same.
     expect(
       labelSections(
         [-10, -10, -10],
@@ -96,7 +93,7 @@ void main() {
     );
   });
 
-  test('un brano intero: frasi, sezioni, fine dell intro e outro', () {
+  test('a whole track: phrases, sections, end of the intro and outro', () {
     final g = sectionedGrid(sections: clubSong);
     final m = analyzePhrases(g);
     expect(m.phrased, isTrue);
@@ -109,7 +106,7 @@ void main() {
       SectionKind.body,
       SectionKind.outro,
     ]);
-    // In secondi: battute da due secondi dal primo battere, a 0,5.
+    // In seconds: two-second bars from the first downbeat, at 0.5.
     expect(m.introEnd, closeTo(32.5, 1e-9));
     expect(m.outroStart, closeTo(192.5, 1e-9));
     expect(m.sections[1].isDrop, isTrue);
@@ -117,25 +114,25 @@ void main() {
     expect(m.describe(), contains('outro@192.5'));
   });
 
-  test('i punti di frase: vicino, avanti, indietro', () {
+  test('phrase points: nearest, forward, backward', () {
     final m = analyzePhrases(sectionedGrid(sections: clubSong));
     bool any(double _) => true;
-    // A una battuta da un confine trovato: il confine.
+    // One bar from a boundary found: the boundary.
     expect(m.nearest(34.5, ok: any), closeTo(32.5, 1e-9));
-    // Fra due confini, su una frase da 8 (battuta 24 = 48,5 s).
+    // Between two boundaries, on an 8-bar phrase (bar 24 = 48.5 s).
     expect(m.nearest(50.5, ok: any), closeTo(48.5, 1e-9));
-    expect(m.levelOf(48.5), 'frase da 8');
-    expect(m.levelOf(32.5), 'confine di sezione');
-    // Se il vicino non va bene, nessuno entro il raggio.
+    expect(m.levelOf(48.5), '8-bar phrase');
+    expect(m.levelOf(32.5), 'section boundary');
+    // If the nearest one doesn't fit, none within the reach.
     expect(m.nearest(50.5, ok: (p) => p > 60), isNull);
     expect(m.atOrAfter(33), closeTo(48.5, 1e-9));
-    // Indietro: entro quattro battute c'e' solo la frase da 4 (battuta
-    // 20); entro otto, il confine della battuta 16.
+    // Backward: within four bars there's only the 4-bar phrase (bar 20);
+    // within eight, the boundary at bar 16.
     expect(m.atOrBefore(47), closeTo(40.5, 1e-9));
     expect(m.atOrBefore(47, reach: 8), closeTo(32.5, 1e-9));
   });
 
-  test('senza feature, niente frasi: il mix resta quello di prima', () {
+  test('without features, no phrases: the mix stays as before', () {
     const g = BeatGrid(
       bpm: 120,
       firstBeat: 0.5,
@@ -152,7 +149,7 @@ void main() {
     expect(m.outroStart, isNull);
   });
 
-  test('le feature vanno e tornano dal json, a mezzo decibel', () {
+  test('the features round-trip through json, at half a decibel', () {
     final g = sectionedGrid(sections: clubSong);
     final back = BeatGrid.fromJson(g.toJson());
     expect(back.features.length, g.features.length);

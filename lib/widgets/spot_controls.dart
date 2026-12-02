@@ -11,11 +11,11 @@ import 'thumbnail.dart';
 import '../services/subject_lift.dart';
 import 'lifted_subject.dart';
 
-/// Il tasto play di Macchia: una macchia piena del colore del brano.
+/// Macchia's play button: a solid blob in the track's colour.
 ///
-/// La forma e' sempre la stessa (il seme e' fisso): e' un comando, deve
-/// farsi riconoscere a colpo d'occhio, non cambiare a ogni canzone come le
-/// copertine.
+/// The shape is always the same (the seed is fixed): it is a control, it
+/// must be recognisable at a glance, not change with every song like the
+/// covers.
 class SpotPlayButton extends StatelessWidget {
   final bool playing;
   final bool loading;
@@ -34,7 +34,7 @@ class SpotPlayButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // La macchia del play respira come tutte le altre.
+    // The play blob breathes like all the others.
     return SpotMotionBuilder(builder: _build);
   }
 
@@ -85,37 +85,37 @@ class SpotPlayButton extends StatelessWidget {
   }
 }
 
-/// Una copertina a macchia con attorno le macchie "satellite": piccole
-/// macchie dei colori della copertina, come schizzate via da lei.
+/// A blob cover with "satellite" blobs around it: small blobs in the
+/// cover's colours, as if splashed away from it.
 ///
-/// Il riquadro del widget e' quello della copertina; i satelliti escono dai
-/// bordi (il genitore deve lasciargli spazio, o accettare che vengano
-/// tagliati). Le loro posizioni sono fisse in proporzione e variano solo un
-/// poco col brano, cosi' la composizione resta bilanciata.
+/// The widget's box is the cover's; the satellites stick out past the edges
+/// (the parent must leave them room, or accept that they get clipped).
+/// Their positions are fixed in proportion and vary only a little with the
+/// track, so the composition stays balanced.
 class SpotCover extends ConsumerWidget {
   final String url;
   final double size;
   final bool hiRes;
 
-  /// Quanti satelliti, da 0 a 4.
+  /// How many satellites, from 0 to 4.
   final int satellites;
 
-  /// Al posto della copertina semplice: il player ci mette il videoclip in
-  /// loop e i gesti. Viene ritagliato a macchia qui.
+  /// In place of the plain cover: the player puts the looping music video
+  /// and the gestures here. It is clipped to a blob here.
   final Widget? child;
 
-  /// Larghezza su altezza: 1 per una copertina, 16/9 per un videoclip.
-  /// [size] e' l'altezza; i satelliti stanno attorno al bordo destro e in
-  /// basso a sinistra come sempre, misurati sull'altezza.
+  /// Width over height: 1 for a cover, 16/9 for a music video. [size] is
+  /// the height; the satellites sit around the right edge and at the
+  /// bottom left as always, measured on the height.
   final double aspect;
 
-  /// Quanto si allontana dal cerchio (vedi [SpotBorder.wobble]). Un video
-  /// la vuole piu' tonda: i lobi taglierebbero l'immagine.
+  /// How far it departs from the circle (see [SpotBorder.wobble]). A video
+  /// wants it rounder: the lobes would cut the image.
   final double wobble;
 
-  /// Le copertine in rilievo: l'immagine di cui staccare il soggetto, che
-  /// esce dalla macchia (vedi [LiftedSubject]), e come e' allineata dentro
-  /// (BoxFit.cover). Null: piatta.
+  /// Raised covers: the image whose subject is to be cut out, which comes
+  /// out of the blob (see [LiftedSubject]), and how it is aligned inside
+  /// (BoxFit.cover). Null: flat.
   final String? liftUrl;
   final Alignment liftAlignment;
 
@@ -132,7 +132,7 @@ class SpotCover extends ConsumerWidget {
     this.liftAlignment = Alignment.center,
   });
 
-  /// Centro e diametro di ogni satellite, in frazioni del lato.
+  /// Centre and diameter of each satellite, in fractions of the side.
   static const _layout = [
     (dx: 1.08, dy: 0.10, d: 0.28),
     (dx: 1.14, dy: 0.40, d: 0.14),
@@ -161,12 +161,12 @@ class SpotCover extends ConsumerWidget {
     final jitter = (spotSeed(url) % 7 - 3) / 100;
 
     final width = size * aspect;
-    // Il soggetto c'e' (e le copertine in rilievo sono accese).
+    // The subject is there (and raised covers are on).
     final lift = liftUrl;
     final lifted =
         lift != null && ref.watch(subjectProvider(lift)).valueOrNull != null;
-    // Col rilievo serve la foto da tenere ferma mentre la macchia si
-    // ritira: quella data, o la copertina stessa.
+    // With the raise the photo to hold still while the blob shrinks is
+    // needed: the given one, or the cover itself.
     final content =
         child ??
         (lift == null
@@ -180,13 +180,13 @@ class SpotCover extends ConsumerWidget {
           clipBehavior: Clip.none,
           children: [
             for (var i = 0; i < satellites.clamp(0, 4); i++)
-              // I satelliti fluttuano attorno al loro posto, ognuno col suo
-              // giro (ritmo e fase dal seme), come gocce che galleggiano
-              // vicino alla copertina; e intanto si deformano piu' svelti
-              // di lei: le gocce piccole si muovono piu' delle grandi.
+              // The satellites float around their place, each with its own
+              // loop (rhythm and phase from the seed), like drops floating
+              // near the cover; and meanwhile they deform faster than it
+              // does: small drops move more than large ones.
               Positioned(
-                // Quelli a destra seguono il bordo destro, quello in basso
-                // a sinistra il sinistro.
+                // Those on the right follow the right edge, the one at the
+                // bottom left the left one.
                 left:
                     (_layout[i].dx > 0.5 ? width - size : 0) +
                     size * (_layout[i].dx + jitter) -
@@ -235,11 +235,11 @@ class SpotCover extends ConsumerWidget {
               child: content == null
                   ? SpotThumbnail(url: url, hiRes: hiRes, wobble: wobble)
                   : LayoutBuilder(
-                      // Col rilievo la macchia si ritira un poco e la foto
-                      // dentro resta grande e ferma: il soggetto, sopra a
-                      // grandezza piena, esce dal bordo — la testa oltre un
-                      // lobo, le mani davanti. Si ritira piano quando il
-                      // soggetto arriva.
+                      // With the raise the blob shrinks a little and the
+                      // photo inside stays large and still: the subject,
+                      // above at full size, comes out of the edge (the head
+                      // past a lobe, the hands in front). It shrinks slowly
+                      // when the subject arrives.
                       builder: (context, box) => TweenAnimationBuilder<double>(
                         tween: Tween(end: lifted ? 0.1 : 0.0),
                         duration: AppMotion.slow,
@@ -275,9 +275,9 @@ class SpotCover extends ConsumerWidget {
   }
 }
 
-/// Riproduci e casuale per una raccolta di brani: la macchia del play e,
-/// accanto, "Shuffle" come parola. Lo stesso gruppo in ogni pagina che si
-/// ascolta per intero (album, playlist, classifiche).
+/// Play and shuffle for a collection of tracks: the play blob and, next to
+/// it, "Shuffle" as a word. The same group on every page that is listened
+/// to in full (album, playlist, charts).
 class SpotPlayRow extends ConsumerWidget {
   final List<Track> tracks;
   final double size;
@@ -323,9 +323,8 @@ class SpotPlayRow extends ConsumerWidget {
   }
 }
 
-/// Una macchiolina piena di [color] che respira mentre la musica suona: il
-/// segno accanto alla sezione attiva, nella tana e nella barra del
-/// telefono.
+/// A solid small blob of [color] that breathes while the music plays: the
+/// mark next to the active section, in the den and in the phone's bar.
 class LiveSpotDot extends ConsumerWidget {
   final Color color;
   final String seed;

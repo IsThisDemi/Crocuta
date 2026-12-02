@@ -9,12 +9,12 @@ import '../providers.dart';
 import 'discovery.dart';
 import 'smart_playlists.dart';
 
-/// Discover Weekly e i Daily Mix, pronti da mostrare.
+/// Discover Weekly and the Daily Mixes, ready to show.
 ///
-/// Si calcolano in background, qualche secondo dopo l'avvio per non
-/// rubare la rete alla musica, e si salvano: Discover Weekly vale fino al
-/// lunedi' dopo, i Daily Mix fino a domani. Servono una ventina di
-/// richieste a YouTube, una per brano di partenza.
+/// They are computed in the background, a few seconds after launch so as
+/// not to steal the network from the music, and saved: Discover Weekly is
+/// valid until the following Monday, the Daily Mixes until tomorrow. About
+/// twenty requests to YouTube are needed, one per starting track.
 class DiscoveryController extends Notifier<List<SmartPlaylist>> {
   bool _running = false;
 
@@ -51,7 +51,7 @@ class DiscoveryController extends Notifier<List<SmartPlaylist>> {
     ];
   }
 
-  /// Rifa' cio' che e' scaduto; con [force] tutto.
+  /// Rebuilds what has expired; with [force], everything.
   Future<void> refresh({bool force = false}) async {
     if (_running) return;
     _running = true;
@@ -69,7 +69,7 @@ class DiscoveryController extends Notifier<List<SmartPlaylist>> {
         ...storage.statTracks,
         for (final t in favorites) t.id: t,
       };
-      // Cio' che conosci: mai proporlo come "nuovo".
+      // What you already know: never suggest it as "new".
       final heard = <String>{
         for (final (id, _, _) in log) id,
         for (final t in favorites) t.id,
@@ -104,7 +104,7 @@ class DiscoveryController extends Notifier<List<SmartPlaylist>> {
         final plays = playsSince(60);
         final top = (plays.keys.where(tracks.containsKey).toList()
           ..sort((a, b) => plays[b]!.compareTo(plays[a]!)));
-        // Pochi ascolti ancora: si parte dai preferiti.
+        // Few listens so far: start from the favorites.
         final seeds = [
           for (final id in top.take(10)) tracks[id]!,
           if (top.length < 5) ...favorites.take(10 - top.length),
@@ -113,8 +113,8 @@ class DiscoveryController extends Notifier<List<SmartPlaylist>> {
         final picked = pickDiscover(lists, heard);
         weekly = [for (final t in picked) t.toJson()];
         debugPrint(
-          'scoperta: Discover Weekly, ${picked.length} brani da '
-          '${seeds.length} punti di partenza',
+          'discovery: Discover Weekly, ${picked.length} tracks from '
+          '${seeds.length} seeds',
         );
       }
 
@@ -126,8 +126,8 @@ class DiscoveryController extends Notifier<List<SmartPlaylist>> {
           final lists = [for (final s in seeds) await radioOf(s)];
           final mix = buildMix(seeds: seeds, radios: lists, heard: heard);
           if (mix.length < 8) continue;
-          // Chi c'e' dentro: l'artista del mix e i due piu' presenti dopo
-          // di lui, come fa Spotify sotto i Daily Mix.
+          // Who is in it: the mix's artist and the two most present after
+          // them, as Spotify does under the Daily Mixes.
           final others = <String, int>{};
           for (final t in mix) {
             final a = mainArtist(t);
@@ -147,7 +147,7 @@ class DiscoveryController extends Notifier<List<SmartPlaylist>> {
           });
         }
         mixes = built;
-        debugPrint('scoperta: ${built.length} Daily Mix');
+        debugPrint('discovery: ${built.length} Daily Mixes');
       }
 
       final data = <String, Object?>{
@@ -159,7 +159,7 @@ class DiscoveryController extends Notifier<List<SmartPlaylist>> {
       await storage.saveDiscovery(data);
       state = _fromCache(data);
     } catch (e) {
-      debugPrint('scoperta: non riuscita ($e)');
+      debugPrint('discovery: failed ($e)');
     } finally {
       _running = false;
     }

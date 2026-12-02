@@ -1,17 +1,18 @@
-"""Le immagini del README: banner, galleria e finestra desktop.
+"""The README images: banner, gallery and desktop window.
 
-Parte dalle foto che l'app fa di se stessa in debug (lib/dev/readme_shots.dart:
+It starts from the photos the app takes of itself in debug
+(lib/dev/readme_shots.dart:
 `flutter run -d macos --dart-define=README_SHOTS=1
---dart-define=README_SHOTS_SET=phone|wide`, finestra larga 430 o 1440 punti; le
-foto finiscono in ~/Library/Containers/com.personal.demusLike/Data/tmp/
-readme_shots) e le compone sul fondo di Macchia: nero, con i bagliori e i
-puntini del marchio nel colore d'accento, che come nell'app viene dal brano
-(qui: da quello che suonava nelle foto).
+--dart-define=README_SHOTS_SET=phone|wide`, window 430 or 1440 points wide; the
+photos end up in ~/Library/Containers/com.personal.demusLike/Data/tmp/
+readme_shots) and composes them on the Macchia background: black, with the
+glows and dots of the brand in the accent color, which as in the app comes
+from the song (here: from the one playing in the photos).
 
-Uso:  python3 tool/make_readme_art.py <cartella-catture>
+Usage:  python3 tool/make_readme_art.py <captures-folder>
 
-La cartella deve contenere: player, lyrics, queue, home, search, stats,
-settings, eq, wide (.png). L'uscita va in docs/readme/.
+The folder must contain: player, lyrics, queue, home, search, stats,
+settings, eq, wide (.png). The output goes to docs/readme/.
 """
 
 import math
@@ -26,19 +27,19 @@ OUT = ROOT / "docs" / "readme"
 FONTS = ROOT / "assets" / "fonts"
 ICON = ROOT / "assets" / "icon" / "crocuta.png"
 
-# I colori del tema (lib/design/tokens.dart): Macchia e' nero, e l'unico
-# colore e' l'accento del brano.
+# The theme colors (lib/design/tokens.dart): Macchia is black, and the only
+# color is the song's accent.
 NIGHT_TOP = (16, 13, 12)
 NIGHT_BOTTOM = (4, 4, 5)
 CREAM = (244, 240, 236)
 TEXT2 = (170, 166, 162)
-# Rimpiazzato in main() con quello della foto del player.
+# Replaced in main() with the one from the player photo.
 ACCENT = (214, 122, 84)
 
 
 def accent_of(player_png):
-    """L'accento come lo disegna l'app: il colore pieno piu' frequente fra
-    quelli vivi nel fondo della foto del player (tasto play, barre)."""
+    """The accent as the app draws it: the most frequent full color among
+    the vivid ones at the bottom of the player photo (play button, bars)."""
     im = Image.open(player_png).convert("RGB")
     im = im.crop((0, int(im.height * 0.75), im.width, im.height)).resize((120, 60))
     buckets = {}
@@ -65,7 +66,7 @@ def font(name, size, weight):
 
 
 def backdrop(w, h, seed=7):
-    """Il fondo: gradiente notte, due bagliori e i puntini dell'icona."""
+    """The background: night gradient, two glows and the icon's dots."""
     img = Image.new("RGB", (w, h))
     px = img.load()
     for y in range(h):
@@ -84,8 +85,8 @@ def backdrop(w, h, seed=7):
     glow = glow.filter(ImageFilter.GaussianBlur(r * 0.45))
     img = Image.alpha_composite(img, glow)
 
-    # I puntini: una C sgranata che si disperde, come nell'icona, appena
-    # accennata nell'angolo in alto a sinistra.
+    # The dots: a grainy C that scatters, as in the icon, barely
+    # hinted at in the top left corner.
     dots = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(dots)
     rnd = random.Random(seed)
@@ -107,21 +108,21 @@ def rounded(im, radius):
     mask = Image.new("L", im.size, 0)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, im.width - 1, im.height - 1), radius, fill=255)
     out = im.convert("RGBA")
-    # Si tiene anche la trasparenza che c'era gia' (gli angoli della
-    # finestra): vince il piu' trasparente dei due.
+    # The transparency that was already there is kept too (the window's
+    # corners): the more transparent of the two wins.
     out.putalpha(ImageChops.darker(out.getchannel("A"), mask))
     return out
 
 
 def phone(path, width, crop_top=64):
-    """Una cattura della finestra stretta, senza la fascia dei semafori,
-    con gli angoli arrotondati come uno schermo."""
+    """A capture of the narrow window, without the traffic-light strip,
+    with rounded corners like a screen."""
     im = Image.open(path).convert("RGBA")
     im = im.crop((0, crop_top, im.width, im.height))
     h = round(im.height * width / im.width)
     im = im.resize((width, h), Image.LANCZOS)
     im = rounded(im, int(width * 0.085))
-    # Un filo chiaro sul bordo, come il vetro dell'app.
+    # A thin light line on the edge, like the app's glass.
     ring = Image.new("RGBA", im.size, (0, 0, 0, 0))
     ImageDraw.Draw(ring).rounded_rectangle(
         (0, 0, im.width - 1, im.height - 1), int(width * 0.085), outline=(255, 255, 255, 38), width=2
@@ -142,7 +143,8 @@ def hero(shots):
     W, H = 2400, 1200
     c = backdrop(W, H)
 
-    # A destra i tre schermi: il player davanti, testi e coda dietro.
+    # On the right the three screens: the player in front, lyrics and queue
+    # behind.
     back_w, front_w, overlap = 470, 590, 130
     lyr = phone(shots / "lyrics.png", back_w)
     que = phone(shots / "queue.png", back_w)
@@ -152,7 +154,7 @@ def hero(shots):
     shadow_paste(c, que, (mid + front_w // 2 - overlap, 250))
     shadow_paste(c, ply, (mid - front_w // 2, 130), blur=60, offset=36, strength=190)
 
-    # A sinistra icona, nome e promessa.
+    # On the left icon, name and pitch.
     icon = Image.open(ICON).convert("RGBA").resize((220, 220), Image.LANCZOS)
     icon = rounded(icon, 50)
     shadow_paste(c, icon, (140, 250), blur=30, offset=18)
@@ -164,8 +166,8 @@ def hero(shots):
     d.text((140, 782), "Mixed like a DJ.", font=head, fill=ACCENT)
     d.text((142, 872), "No subscription. No ads.", font=font("Inter-Variable.ttf", 36, 500), fill=TEXT2)
 
-    # Le piattaforme, in pillole di vetro: su un livello a parte, perche'
-    # disegnare direttamente sostituirebbe l'alfa invece di fonderlo.
+    # The platforms, in glass pills: on a separate layer, because
+    # drawing directly would replace the alpha instead of blending it.
     pills = Image.new("RGBA", c.size, (0, 0, 0, 0))
     pd = ImageDraw.Draw(pills)
     x = 140
@@ -199,8 +201,8 @@ def gallery(shots, names, captions):
 def desktop(shots):
     win = Image.open(shots / "wide.png").convert("RGBA")
     win = win.resize((2000, round(win.height * 2000 / win.width)), Image.LANCZOS)
-    # Le foto fatte dall'app (lib/dev/readme_shots.dart) sono rettangoli
-    # pieni: gli angoli della finestra si arrotondano qui.
+    # The photos taken by the app (lib/dev/readme_shots.dart) are full
+    # rectangles: the window's corners are rounded here.
     win = rounded(win, 22)
     ring = Image.new("RGBA", win.size, (0, 0, 0, 0))
     ImageDraw.Draw(ring).rounded_rectangle(
@@ -218,8 +220,8 @@ def save(im, name, width):
     if im.width > width:
         im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
     path = OUT / name
-    # JPEG di qualita': sono foto con gradienti, e un PNG pesava dieci
-    # volte tanto senza differenze visibili.
+    # High-quality JPEG: they're photos with gradients, and a PNG weighed ten
+    # times as much with no visible difference.
     im.save(path, "JPEG", quality=88, optimize=True, progressive=True)
     print(f"{path.relative_to(ROOT)}  {im.width}x{im.height}  {path.stat().st_size // 1024} KB")
 

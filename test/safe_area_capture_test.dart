@@ -39,11 +39,11 @@ class _FakeFavorites extends FavoritesController {
 }
 
 void main() {
-  testWidgets('il contenuto sta sotto la barra anche col notch', (
+  testWidgets('the content sits below the bar even with the notch', (
     tester,
   ) async {
-    // Il caso che sul Mac non si vede: li' l'area sicura in cima e' zero e
-    // il conto torna lo stesso.
+    // The case you don't see on the Mac: there the safe area at the top is zero and
+    // the count works out all the same.
     const notch = 59.0;
     await capture(
       tester,
@@ -56,15 +56,15 @@ void main() {
       ],
     );
 
-    // La copertina deve cominciare sotto il tasto indietro, non dietro:
-    // la pagina ora e' quella di una raccolta, senza barra in cima.
+    // The cover must start below the back button, not behind it:
+    // the page is now a collection's, without a bar at the top.
     final cover = tester.getRect(find.byType(LikedSongsCover));
     final back = tester.getRect(find.byType(GlassCircleIconButton).first);
     expect(back.top, greaterThanOrEqualTo(notch));
     expect(
       cover.top,
       greaterThan(back.bottom),
-      reason: 'la copertina finisce dietro il tasto indietro',
+      reason: 'the cover ends up behind the back button',
     );
   });
 }

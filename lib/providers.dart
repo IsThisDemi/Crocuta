@@ -36,9 +36,9 @@ final youtubeServiceProvider = Provider<YouTubeService>((ref) {
   final service = YouTubeService(
     initialDurationCache: storage.durationCache,
     onDurationResolved: (id, d) => storage.saveDuration(id, d),
-    // Ogni brano che ripassa dalla rete riallinea la sua copia salvata,
-    // cosi' preferiti e playlist non restano fermi a com'era l'analisi il
-    // giorno in cui li hai aggiunti.
+    // Every track that passes through the network realigns its saved copy,
+    // so favorites and playlists don't stay frozen as the analysis was
+    // the day you added them.
     onTracksSeen: (tracks) async {
       if (!await storage.refreshCachedTracks(tracks)) return;
       ref.invalidate(favoritesProvider);
@@ -50,8 +50,8 @@ final youtubeServiceProvider = Provider<YouTubeService>((ref) {
     onAudioIdResolved: storage.saveAudioId,
     cookie: storage.youtubeCookie,
   );
-  // Collega il generatore poToken: i client web (WEB_SAFARI, WEB_REMIX,
-  // TVHTML5) ne hanno bisogno per stream completi.
+  // Hooks up the poToken generator: web clients (WEB_SAFARI, WEB_REMIX,
+  // TVHTML5) need it for full streams.
   final potService = ref.read(potServiceProvider);
   service.potProvider = potService.generatePot;
   service.webVisitorDataProvider = potService.webVisitorData;
@@ -64,15 +64,15 @@ final storageServiceProvider = Provider<StorageService>(
   (ref) => throw UnimplementedError('Overridden in main()'),
 );
 
-/// Generatore poToken (BotGuard via WebView nascosta). Avviato lazy:
-/// la webview carica youtube.com solo quando serve un token.
+/// poToken generator (BotGuard via hidden WebView). Started lazily:
+/// the webview loads youtube.com only when a token is needed.
 final potServiceProvider = Provider<PotService>((ref) {
   final pot = PotService();
   ref.onDispose(pot.dispose);
   return pot;
 });
 
-/// Le versioni nuove, dalle release su GitHub.
+/// The new versions, from GitHub releases.
 final appUpdateServiceProvider = Provider<AppUpdateService>(
   (ref) => AppUpdateService(),
 );
@@ -110,20 +110,20 @@ final playerProvider = NotifierProvider<PlayerController, PlayerState>(
 final eqProvider = NotifierProvider<EqController, EqState>(EqController.new);
 
 /// Dominant color of a cover image (used as the player backdrop).
-/// Gli artisti che segui.
+/// The artists you follow.
 final followsProvider =
     NotifierProvider<FollowsController, List<FollowedArtist>>(
       FollowsController.new,
     );
 
-/// Se scaricare in anticipo il brano successivo.
+/// Whether to download the next track in advance.
 final autoPreloadProvider = NotifierProvider<AutoPreloadController, bool>(
   AutoPreloadController.new,
 );
 
-/// Le copertine in rilievo: nel player e sulla pagina di un artista il
-/// soggetto della foto esce dalla macchia (vedi services/subject_lift.dart).
-/// Solo su Mac e iPhone, dove il sistema sa staccarlo dallo sfondo.
+/// Raised covers: in the player and on an artist page the photo's
+/// subject comes out of the blob (see services/subject_lift.dart).
+/// Only on Mac and iPhone, where the system can separate it from the background.
 final depthCoverProvider = NotifierProvider<DepthCoverController, bool>(
   DepthCoverController.new,
 );
@@ -138,8 +138,8 @@ class DepthCoverController extends Notifier<bool> {
   }
 }
 
-/// La copertina animata: il videoclip muto in loop al posto della
-/// copertina ferma, quando il brano ne ha uno.
+/// The animated cover: the muted looping music video in place of the
+/// still cover, when the track has one.
 final motionCoverProvider = NotifierProvider<MotionCoverController, bool>(
   MotionCoverController.new,
 );
@@ -154,16 +154,16 @@ class MotionCoverController extends Notifier<bool> {
   }
 }
 
-/// L'onda del brano in ascolto per la barra di avanzamento (vedi
-/// services/waveform.dart), col brano a cui appartiene: null finche' non e'
-/// analizzato. La tiene aggiornata il player.
+/// The waveform of the playing track for the progress bar (see
+/// services/waveform.dart), with the track it belongs to: null until it is
+/// analyzed. The player keeps it up to date.
 final waveformProvider =
     StateProvider<({String trackId, List<double> levels})?>((ref) => null);
 
-/// Quanto si muovono le macchie con la musica in ascolto, come un
-/// visualizzatore (vedi SpotMotionHost e BeatPulse): 0 spente, 1 di serie,
-/// fino a 2. A zero respirano soltanto, e nessun brano si scarica o si
-/// analizza per loro.
+/// How much the blobs move with the music playing, like a
+/// visualizer (see SpotMotionHost and BeatPulse): 0 off, 1 default,
+/// up to 2. At zero they only breathe, and no track is downloaded or
+/// analyzed for them.
 final spotsMusicProvider = NotifierProvider<SpotsMusicController, double>(
   SpotsMusicController.new,
 );
@@ -178,7 +178,7 @@ class SpotsMusicController extends Notifier<double> {
     return v;
   }
 
-  /// Mentre trascini lo slider cambia e basta; [persist] alla fine.
+  /// While you drag the slider it just changes; [persist] at the end.
   Future<void> set(double value, {bool persist = true}) async {
     final v = value.clamp(0.0, max);
     state = v;
@@ -187,8 +187,8 @@ class SpotsMusicController extends Notifier<double> {
   }
 }
 
-/// I testi di tutta l'app che crescono sui colpi della musica, come le
-/// macchie (vedi TextPulse): per ridere, spento di serie.
+/// The texts across the app that grow on the music's hits, like the
+/// blobs (see TextPulse): for fun, off by default.
 final textPulseProvider = NotifierProvider<TextPulseController, bool>(
   TextPulseController.new,
 );
@@ -213,24 +213,24 @@ class AutoPreloadController extends Notifier<bool> {
   }
 }
 
-/// I brani scaricati apposta.
+/// The tracks downloaded on purpose.
 final downloadsProvider = NotifierProvider<DownloadsController, DownloadsState>(
   DownloadsController.new,
 );
 
-/// La sincronizzazione fra dispositivi. Spenta finche' nelle Impostazioni
-/// non ci sono indirizzo e segreto.
+/// Synchronization between devices. Off until Settings
+/// has an address and a secret.
 final syncServiceProvider = Provider<SyncService>((ref) {
   return SyncService(ref.read(storageServiceProvider));
 });
 
-/// Quando la sincronizzazione e' riuscita l'ultima volta; si aggiorna
-/// quando la si invalida dopo una passata.
+/// When the synchronization last succeeded; it updates
+/// when it is invalidated after a pass.
 final lastSyncProvider = Provider<DateTime?>(
   (ref) => ref.read(storageServiceProvider).lastSync,
 );
 
-/// Esegue una passata e ricarica cio' che puo' essere cambiato.
+/// Runs a pass and reloads what may have changed.
 Future<SyncOutcome> runSync(WidgetRef ref) async {
   final outcome = await ref.read(syncServiceProvider).sync();
   if (outcome != SyncOutcome.done) return outcome;
@@ -243,18 +243,18 @@ Future<SyncOutcome> runSync(WidgetRef ref) async {
   return outcome;
 }
 
-/// Entrambi i colori della copertina, estratti insieme.
+/// Both cover colors, extracted together.
 final artworkPaletteProvider = FutureProvider.autoDispose
     .family<ArtworkPalette, String>((ref, url) => paletteOf(url));
 
-/// Il colore dello sfondo sfocato.
+/// The color of the blurred background.
 final backdropColorProvider = FutureProvider.autoDispose.family<Color?, String>(
   (ref, url) async =>
       (await ref.watch(artworkPaletteProvider(url).future)).backdrop,
 );
 
-/// Il colore da cui ricavare l'accento: il piu' vivo della copertina, con
-/// il dominante come ripiego quando la copertina non ha nessuna tinta.
+/// The color to derive the accent from: the most vivid of the cover, with
+/// the dominant as a fallback when the cover has no tint at all.
 final vividColorProvider = FutureProvider.autoDispose.family<Color?, String>((
   ref,
   url,
@@ -275,35 +275,35 @@ final albumPageProvider = FutureProvider.autoDispose.family<Album, String>(
   (ref, browseId) => ref.read(youtubeServiceProvider).getAlbumPage(browseId),
 );
 
-/// Cosa mostrare nella ricerca finche' non si e' scritto niente.
+/// What to show in search until something has been typed.
 ///
-/// Non autoDispose: costa tre richieste, e cambia una volta al giorno. Che
-/// si ricarichi ogni volta che si passa da un'altra scheda sarebbe uno
-/// spreco che si vede — la pagina resterebbe a girare a vuoto ogni volta.
+/// Not autoDispose: it costs three requests, and changes once a day. Reloading
+/// it every time you come from another tab would be a
+/// visible waste — the page would spin idle every time.
 final exploreProvider = FutureProvider<ExplorePage>(
   (ref) => ref.read(youtubeServiceProvider).getExplore(),
 );
 
-/// Le categorie da sfogliare: umori e generi di YouTube Music.
+/// The categories to browse: moods and genres from YouTube Music.
 final categoriesProvider = FutureProvider<List<CategoryGroup>>(
   (ref) => ref.read(youtubeServiceProvider).getCategories(),
 );
 
-/// Le playlist di una categoria, a file come le mostra YouTube Music.
+/// The playlists of a category, in rows as YouTube Music shows them.
 ///
-/// Non si butta alla chiusura: la stessa risposta da' la copertina alla
-/// tessera e le file alla pagina, e aprendo una tessera gia' vista non si
-/// deve riscaricare niente.
+/// Not discarded on close: the same response gives the tile its cover
+/// and the page its rows, and opening an already seen tile must
+/// not download anything again.
 final categoryProvider =
     FutureProvider.family<List<(String, List<AlbumCard>)>, String>(
       (ref, params) => ref.read(youtubeServiceProvider).getCategory(params),
     );
 
-/// La versione completa di una sezione della pagina artista.
+/// The full version of an artist page section.
 ///
-/// Il risultato e' `List<AlbumCard>` o `List<Track>` a seconda della
-/// sezione: sono due forme diverse — copertine ed elenco — e un tipo solo
-/// costringerebbe a inventare una conversione fra le due.
+/// The result is `List<AlbumCard>` or `List<Track>` depending on the
+/// section: they are two different shapes — covers and list — and a single type
+/// would force inventing a conversion between the two.
 final sectionProvider = FutureProvider.autoDispose
     .family<List<Object>, SectionLink>((ref, link) {
       final service = ref.read(youtubeServiceProvider);
@@ -340,10 +340,10 @@ final lyricsProvider = FutureProvider.autoDispose.family<Lyrics?, String>((
   return lyricsFor(ref, title: parts[0], artist: parts[1]);
 });
 
-/// Il testo di un brano: quello salvato se c'e', altrimenti dalla rete, e
-/// lo si salva per la prossima volta — anche senza connessione.
+/// A track's lyrics: the saved ones if present, otherwise from the network, and
+/// they are saved for next time — even without a connection.
 ///
-/// Un testo che non si trova non si ricorda: puo' comparire domani.
+/// Lyrics that aren't found aren't remembered: they may appear tomorrow.
 Future<Lyrics?> lyricsFor(
   Ref ref, {
   required String title,
@@ -376,10 +376,10 @@ class SearchResult {
   final List<AlbumCard> albums;
   final List<AlbumCard> playlists;
 
-  /// I video, in una categoria a parte (vedi SearchSections.videos).
+  /// The videos, in a separate category (see SearchSections.videos).
   final List<Track> videos;
 
-  /// Il risultato principale e' un video: i video vanno prima dei brani.
+  /// The main result is a video: videos go before tracks.
   final bool topIsVideo;
   final bool isLoading;
   final String? error;
@@ -471,9 +471,9 @@ class FavoritesController extends Notifier<List<Track>> {
   bool isFavorite(String id) => ref.read(storageServiceProvider).isFavorite(id);
 
   Future<void> toggle(Track track) async {
-    // Qui e non nei pulsanti: i punti da cui si mette un preferito sono
-    // quattro — player, menu contestuale, ricerca, elenco preferiti — e un
-    // tocco che vibra da una parte e non dall'altra si nota.
+    // Here and not in the buttons: the places where a favorite is added are
+    // four — player, context menu, search, favorites list — and a
+    // tap that vibrates in one place and not another is noticeable.
     HapticFeedback.lightImpact();
     final storage = ref.read(storageServiceProvider);
     if (storage.isFavorite(track.id)) {
@@ -492,18 +492,18 @@ class FavoritesController extends Notifier<List<Track>> {
     state = storage.favorites;
   }
 
-  /// Toglie il brano e restituisce come rimetterlo dov'era.
+  /// Removes the track and returns how to put it back where it was.
   ///
-  /// Per l'"Annulla" dopo lo scorrimento: la posizione e la data vanno
-  /// lette prima di toglierlo, dopo non ci sono piu'.
+  /// For the "Undo" after swiping: the position and the date must be
+  /// read before removing it, afterwards they are gone.
   Future<Future<void> Function()> remove(Track track) async {
     HapticFeedback.mediumImpact();
     final storage = ref.read(storageServiceProvider);
     final index = storage.favorites.indexWhere((t) => t.id == track.id);
     final addedAt = storage.marks('fav')[track.id];
-    // Via dalla lista subito, prima di aspettare il disco: la riga tolta
-    // scorrendo e' gia' uscita, e se la pagina si ridisegnasse con il
-    // brano ancora dentro Dismissible si lamenterebbe di essere tornato.
+    // Out of the list right away, before waiting for the disk: the row removed by
+    // swiping has already left, and if the page redrew with the
+    // track still in, Dismissible would complain about being back.
     state = [
       for (final t in state)
         if (t.id != track.id) t,
@@ -736,16 +736,16 @@ class PlaylistsController extends Notifier<List<UserPlaylist>> {
     state = _reload();
   }
 
-  /// I brani della playlist in un ordine nuovo.
+  /// The playlist's tracks in a new order.
   Future<void> setTracks(int index, List<Track> tracks) async {
     await ref.read(storageServiceProvider).setPlaylistTracks(index, tracks);
     state = _reload();
   }
 
-  /// Toglie il brano e restituisce come rimetterlo dov'era, per l'"Annulla".
+  /// Removes the track and returns how to put it back where it was, for "Undo".
   ///
-  /// Via dallo stato subito, prima del disco: la riga tolta scorrendo e'
-  /// gia' uscita, e Dismissible non vuole rivederla al fotogramma dopo.
+  /// Out of the state right away, before the disk: the row removed by swiping
+  /// has already left, and Dismissible doesn't want to see it again on the next frame.
   Future<Future<void> Function()> removeWithUndo(int index, Track track) async {
     HapticFeedback.mediumImpact();
     final at = state[index].tracks.indexWhere((t) => t.id == track.id);
@@ -819,7 +819,7 @@ final radioProvider = NotifierProvider<RadioController, bool>(
 ///
 /// Lives in a provider rather than in the shell's State so that any screen
 /// can move the user to another tab — the Home search-history chips need to
-/// land on "Cerca", and the macOS ⌘F shortcut has to reach it from outside
+/// land on "Search", and the macOS ⌘F shortcut has to reach it from outside
 /// the widget tree entirely.
 class NavTabController extends Notifier<int> {
   @override

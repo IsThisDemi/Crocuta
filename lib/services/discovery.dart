@@ -3,24 +3,24 @@ import 'package:flutter/material.dart';
 import '../models/artist_names.dart';
 import '../models/track.dart';
 
-/// La scoperta di musica nuova: Discover Weekly e i Daily Mix.
+/// Discovery of new music: Discover Weekly and the Daily Mixes.
 ///
-/// Tutto dai tuoi ascolti e dalle radio di YouTube, calcolato qui: le
-/// radio dei brani che ascolti di piu' dicono cosa c'e' vicino ai tuoi
-/// gusti, e i tuoi ascolti dicono cosa conosci gia'.
+/// All from your listens and from YouTube's radios, computed here: the
+/// radios of the tracks you listen to most say what is near your tastes,
+/// and your listens say what you already know.
 
-/// L'artista principale di un brano: il primo dei nomi.
+/// A track's main artist: the first of the names.
 String mainArtist(Track t) =>
     ArtistNames.splitArtists(t.author).firstOrNull ?? t.author;
 
-/// Discover Weekly: i brani che non hai mai sentito, dalle radio dei tuoi
-/// piu' ascoltati.
+/// Discover Weekly: the tracks you have never heard, from the radios of
+/// your most listened.
 ///
-/// Conta quante radio propongono lo stesso brano: comparire vicino a due o
-/// tre brani che ami e' un segnale piu' forte che comparire vicino a uno.
-/// A parita', vale la posizione: YouTube mette in cima i piu' affini. Al
-/// massimo due brani per artista, perche' una playlist di scoperta fatta
-/// di un solo artista non scopre niente.
+/// It counts how many radios propose the same track: appearing near two or
+/// three tracks you love is a stronger signal than appearing near one. On
+/// a tie, position counts: YouTube puts the closest at the top. At most
+/// two tracks per artist, because a discovery playlist made of a single
+/// artist discovers nothing.
 List<Track> pickDiscover(
   List<List<Track>> radios,
   Set<String> heard, {
@@ -58,9 +58,9 @@ List<Track> pickDiscover(
   return out;
 }
 
-/// Un Daily Mix: i brani che conosci attorno a un artista che ascolti, e
-/// quelli nuovi che gli stanno vicino, alternati. [seeds] sono i tuoi brani
-/// di quell'artista; [radios] le loro radio.
+/// A Daily Mix: the tracks you know around an artist you listen to, and
+/// the new ones close to them, alternating. [seeds] are your tracks by
+/// that artist; [radios] their radios.
 List<Track> buildMix({
   required List<Track> seeds,
   required List<List<Track>> radios,
@@ -74,8 +74,8 @@ List<Track> buildMix({
   for (final t in seeds) {
     if (seen.add(t.id) && knownOut.length < known) knownOut.add(t);
   }
-  // Le radio lette a righe, un brano da ciascuna per volta: cosi' il mix
-  // attinge a tutte, non solo alla prima.
+  // The radios read by rows, one track from each at a time: so the mix
+  // draws from all of them, not only the first.
   final longest = radios.fold(0, (n, r) => r.length > n ? r.length : n);
   for (var i = 0; i < longest; i++) {
     for (final r in radios) {
@@ -89,7 +89,7 @@ List<Track> buildMix({
       }
     }
   }
-  // Alternati: un brano che conosci, uno nuovo.
+  // Alternating: a track you know, a new one.
   final out = <Track>[];
   for (var i = 0; i < knownOut.length || i < freshOut.length; i++) {
     if (i < knownOut.length) out.add(knownOut[i]);
@@ -98,9 +98,9 @@ List<Track> buildMix({
   return out;
 }
 
-/// Gli artisti per i Daily Mix: i piu' ascoltati, ognuno coi suoi brani
-/// piu' ascoltati (fino a [perArtist]). [plays] sono gli ascolti per
-/// brano, [tracks] i brani conosciuti.
+/// The artists for the Daily Mixes: the most listened, each with their
+/// most listened tracks (up to [perArtist]). [plays] are the listens per
+/// track, [tracks] the known tracks.
 List<(String artist, List<Track> seeds)> mixArtists(
   Map<String, int> plays,
   Map<String, Track> tracks, {
@@ -136,8 +136,8 @@ List<(String artist, List<Track> seeds)> mixArtists(
   ];
 }
 
-/// I colori dei Daily Mix, uno per mix, come le copertine numerate di
-/// Spotify: si riconoscono a colpo d'occhio.
+/// The Daily Mixes' colours, one per mix, like Spotify's numbered covers:
+/// they are recognisable at a glance.
 const dailyMixColors = [
   [Color(0xFFF59E0B), Color(0xFFEF4444)],
   [Color(0xFF10B981), Color(0xFF3B82F6)],
@@ -145,7 +145,7 @@ const dailyMixColors = [
   [Color(0xFF84CC16), Color(0xFF14B8A6)],
 ];
 
-/// Il lunedi' della settimana di [d]: Discover Weekly cambia allora.
+/// The Monday of the week of [d]: Discover Weekly changes then.
 String weekKey(DateTime d) {
   final monday = DateTime(d.year, d.month, d.day - (d.weekday - 1));
   return '${monday.year}-${monday.month}-${monday.day}';

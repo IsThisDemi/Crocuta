@@ -16,11 +16,11 @@ android {
     }
 
     defaultConfig {
-        // Lo stesso identificativo dell'app per iPhone.
+        // The same identifier as the iPhone app.
         applicationId = "dev.riccardo.demuslike"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        // media_kit, ONNX Runtime e la WebView del PO Token: Android 7 in su.
+        // media_kit, ONNX Runtime and the PO Token WebView: Android 7 and up.
         minSdk = 24
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
@@ -31,10 +31,10 @@ android {
         versionName = flutter.versionName
     }
 
-    // Solo arm64: ogni telefono degli ultimi anni. Le librerie native
-    // (ONNX Runtime da Maven, libmpv) arriverebbero anche per armv7 e x86_64,
-    // e da sole valevano un terzo dell'APK. Escluse qui e non con abiFilters,
-    // che il plugin di Flutter sovrascrive.
+    // arm64 only: every phone of recent years. The native libraries
+    // (ONNX Runtime from Maven, libmpv) would also arrive for armv7 and
+    // x86_64, and on their own were worth a third of the APK. Excluded here
+    // and not with abiFilters, which Flutter's plugin overwrites.
     packaging {
         jniLibs {
             excludes += listOf("lib/armeabi-v7a/**", "lib/x86_64/**", "lib/x86/**")
@@ -43,8 +43,8 @@ android {
 
     buildTypes {
         release {
-            // Firmata con le chiavi di debug: l'app si installa a mano (adb,
-            // o l'APK copiato sul telefono), non passa da uno store.
+            // Signed with the debug keys: the app is installed by hand (adb,
+            // or the APK copied to the phone), it doesn't go through a store.
             signingConfig = signingConfigs.getByName("debug")
         }
     }
@@ -61,10 +61,10 @@ flutter {
 }
 
 dependencies {
-    // Le copertine in rilievo: il soggetto staccato dallo sfondo
-    // (SubjectLifter.kt). Il modello lo scarica Google Play services, non
-    // pesa sull'APK.
+    // The embossed covers: the subject lifted off the background
+    // (SubjectLifter.kt). The model is downloaded by Google Play services,
+    // it doesn't weigh on the APK.
     implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
-    // Notifica, schermata di blocco e tasti delle cuffie (NowPlaying.kt).
+    // Notification, lock screen and headphone buttons (NowPlaying.kt).
     implementation("androidx.media3:media3-session:1.8.0")
 }

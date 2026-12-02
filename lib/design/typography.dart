@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 
 import 'tokens.dart';
 
-/// I caratteri: Outfit per titoli e parole grandi, Inter per tutto il
-/// resto.
+/// The fonts: Outfit for titles and big words, Inter for everything
+/// else.
 ///
-/// Outfit e' un grottesco geometrico con le pance quasi tonde e l'occhio
-/// alto: tiene la forma dai 22px in su, e le curve rimano con le macchie.
-/// Inter fa il lavoro opposto — 11-15px, righe dense — e ha le cifre
-/// tabellari che servono al player per i tempi.
+/// Outfit is a geometric grotesque with nearly round bowls and a high
+/// eye: it holds its shape from 22px up, and its curves rhyme with the blobs.
+/// Inter does the opposite job — 11-15px, dense lines — and has the
+/// tabular figures the player needs for times.
 ///
-/// Entrambi variabili, in `assets/fonts/`: niente si scarica all'avvio.
+/// Both variable, in `assets/fonts/`: nothing is downloaded at startup.
 class AppTypography {
   const AppTypography._();
 

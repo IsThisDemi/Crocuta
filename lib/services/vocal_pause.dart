@@ -3,55 +3,55 @@ import 'dart:typed_data';
 
 import 'automix.dart';
 
-// --- L'attesa della pausa nella voce ---
+// --- Waiting for the pause in the vocals ---
 //
-// Il piano decide dove la voce dell'uscente si spegne (o passa
-// all'entrante) dal testo sincronizzato: un verso comincia a un certo
-// secondo, e la voce finisce quattro secondi dopo l'ultimo. E' una stima,
-// e il testo non dice dove il cantante prende fiato: lo spegnimento
-// poteva cadere a meta' parola, e una voce tagliata a meta' frase e'
-// proprio quello che un DJ non fa mai. Lui aspetta la pausa.
+// The plan decides where the outgoing vocal fades out (or hands over
+// to the incoming one) from the synced lyrics: a line starts at a certain
+// second, and the vocal ends four seconds after the last one. It's an estimate,
+// and the text doesn't say where the singer breathes: the fade-out
+// could land mid-word, and a vocal cut mid-phrase is
+// exactly what a DJ never does. They wait for the pause.
 //
-// Quando la separazione e' finita la voce dell'uscente c'e', da sola, per
-// tutto il mix: se ne misura il volume ogni 20 ms, e se lo spegnimento
-// cade mentre il cantante canta, si sposta nella pausa di almeno un
-// battito piu' vicina — meglio se comincia su un battito, una battuta o
-// una frase. Mai oltre i limiti del piano: mai dopo che comincia a cantare
-// l'entrante (salvo nel passaggio di voce, dove l'entrante e' muto finche'
-// non tocca a lui), mai oltre la fine del mix. Senza una pausa il piano
-// resta com'e': non e' un ripiego, e' che non c'e' niente di meglio da
-// fare, e il registro lo dice.
+// When the separation is done, the outgoing vocal is there, alone, for
+// the whole mix: its volume is measured every 20 ms, and if the fade-out
+// lands while the singer is singing, it's moved to the pause at least one
+// beat closer — better if it starts on a beat, a bar or
+// a phrase. Never beyond the plan's limits: never after the incoming
+// starts singing (except in the vocal handover, where the incoming is muted until
+// it's its turn), never past the end of the mix. Without a pause the plan
+// stays as it is: it's not a fallback, there's just nothing better
+// to do, and the log says so.
 
-/// Ogni quanto si misura il volume della voce, in secondi.
+/// How often the vocal's volume is measured, in seconds.
 const double vocalEnvelopeHop = 0.02;
 
-/// Quanto sotto il volume tipico del cantato deve scendere la voce perche'
-/// sia una pausa, in dB. La voce separata non e' mai zero: resta un filo
-/// della base (qualche decina di dB sotto) e la coda del riverbero. Venti
-/// dB sotto il cantato pieno sono gia' silenzio per l'orecchio, sopra quel
-/// filo; e la coda del riverbero conta come voce, cosi' la pausa comincia
-/// quando e' finita anche lei.
+/// How far below the typical singing volume the vocal must drop for it
+/// to count as a pause, in dB. The separated vocal is never zero: a trace
+/// of the backing track remains (some tens of dB down) and the reverb tail. Twenty
+/// dB below full singing is already silence to the ear, above that
+/// trace; and the reverb tail counts as vocal, so the pause starts
+/// when that is over too.
 const double vocalQuietDb = 20;
 
-/// Sotto questo volume, in dBFS, la voce e' muta comunque: un tratto senza
-/// cantato ha il volume tipico del filo che resta, e le sue pause
-/// relative sarebbero rumore.
+/// Below this volume, in dBFS, the vocal is muted anyway: a stretch without
+/// singing has the typical volume of the remaining trace, and its relative
+/// pauses would be noise.
 const double vocalFloorDb = -55;
 
-/// Il volume della voce dell'uscente nel tratto del mix, in dB, un valore
-/// ogni [vocalEnvelopeHop] secondi dall'inizio del mix.
+/// The outgoing vocal's volume over the mix stretch, in dB, one value
+/// every [vocalEnvelopeHop] seconds from the start of the mix.
 class VocalEnvelope {
   final Float32List db;
 
   const VocalEnvelope(this.db);
 
-  /// Quanto dura, in secondi.
+  /// How long it lasts, in seconds.
   double get length => db.length * vocalEnvelopeHop;
 
-  /// Sotto quale volume la voce tace: [vocalQuietDb] sotto il cantato pieno
-  /// (il 90° percentile: le note piu' forti, ma non un colpo isolato), e
-  /// comunque non sotto [vocalFloorDb]. Senza cantato nel tratto e' il
-  /// pavimento, e tutto il tratto e' una pausa.
+  /// Below which volume the vocal is silent: [vocalQuietDb] below full
+  /// singing (the 90th percentile: the loudest notes, but not an isolated hit), and
+  /// in any case not below [vocalFloorDb]. With no singing in the stretch it's the
+  /// floor, and the whole stretch is a pause.
   double get quietBelow {
     if (db.isEmpty) return vocalFloorDb;
     final sorted = Float32List.fromList(db)..sort();
@@ -59,7 +59,7 @@ class VocalEnvelope {
     return math.max(loud - vocalQuietDb, vocalFloorDb);
   }
 
-  /// Se fra [from] e [to] secondi la voce canta, anche per un attimo.
+  /// Whether between [from] and [to] seconds the vocal sings, even for a moment.
   bool activeBetween(double from, double to) {
     final quiet = quietBelow;
     final a = (from / vocalEnvelopeHop).floor().clamp(0, db.length);
@@ -71,9 +71,9 @@ class VocalEnvelope {
   }
 }
 
-/// Il volume della voce [left]/[right] (a [rate] campioni al secondo) da
-/// [from] secondi per [length] secondi: un valore RMS ogni
-/// [vocalEnvelopeHop], in dB. Oltre la fine dei campioni e' silenzio.
+/// The volume of the vocal [left]/[right] (at [rate] samples per second) from
+/// [from] seconds for [length] seconds: one RMS value every
+/// [vocalEnvelopeHop], in dB. Past the end of the samples it's silence.
 VocalEnvelope vocalEnvelope(
   Float32List left,
   Float32List right, {
@@ -101,9 +101,9 @@ VocalEnvelope vocalEnvelope(
   return VocalEnvelope(out);
 }
 
-/// Le pause della voce lunghe almeno [minLength] secondi: dove il volume
-/// resta sotto [VocalEnvelope.quietBelow], in ordine, in secondi dall'inizio
-/// del mix.
+/// The vocal pauses at least [minLength] seconds long: where the volume
+/// stays below [VocalEnvelope.quietBelow], in order, in seconds from the start
+/// of the mix.
 List<({double start, double end})> vocalGaps(
   VocalEnvelope env, {
   required double minLength,
@@ -130,9 +130,9 @@ List<({double start, double end})> vocalGaps(
   return gaps;
 }
 
-/// Dove cade un istante sulla griglia del mix: 3 sull'"1" di una frase da
-/// quattro battute, 2 su una battuta, 1 su un battito, 0 altrove. Il mix
-/// comincia sull'"1" di una frase, quindi la griglia parte da zero.
+/// Where an instant falls on the mix grid: 3 on the "1" of a four-bar
+/// phrase, 2 on a bar, 1 on a beat, 0 elsewhere. The mix
+/// starts on the "1" of a phrase, so the grid starts from zero.
 int handoverLevel(double t, double beat) {
   final k = (t / beat).round();
   if ((t - k * beat).abs() > 1e-6) return 0;
@@ -141,21 +141,21 @@ int handoverLevel(double t, double beat) {
   return 1;
 }
 
-/// Quanto vale, in battiti di distanza, cadere su un battito, una battuta,
-/// una frase: una pausa sulla battuta e' meglio di una a meta' battito un
-/// battito piu' vicina; una sulla frase vale due battiti di strada.
+/// What it's worth, in beats of distance, to land on a beat, a bar,
+/// a phrase: a pause on the bar is better than one mid-beat a
+/// beat closer; one on the phrase is worth two beats of walking.
 const List<double> _levelBonus = [0, 0.25, 1, 2];
 
-/// Il punto in cui far cominciare lo spegnimento della voce, in una delle
-/// [gaps]: il piu' vicino a [planned], fra [earliest] e [latest], con la
-/// preferenza per i confini di [_levelBonus]. Nullo se nessuna pausa ci sta.
+/// The point where the vocal fade-out should start, in one of the
+/// [gaps]: the closest to [planned], between [earliest] and [latest], with
+/// preference for the boundaries of [_levelBonus]. Null if no pause fits.
 ///
-/// In ogni pausa lo spegnimento, lungo [fade], puo' cominciare dall'inizio
-/// della pausa fino a [fade] prima della sua fine — finisce prima che il
-/// cantante riprenda — e dentro i limiti del piano. Si provano l'inizio di
-/// quel tratto e ogni battito che ci cade dentro; vince il costo piu'
-/// basso, distanza in battiti meno il bonus del confine, e a parita' il
-/// piu' presto. Sempre lo stesso risultato per le stesse misure.
+/// In each pause the fade-out, [fade] long, can start from the beginning
+/// of the pause up to [fade] before its end — it ends before the
+/// singer resumes — and within the plan's limits. The start of
+/// that stretch and every beat falling inside it are tried; the lowest cost
+/// wins, distance in beats minus the boundary bonus, and at equal cost the
+/// earliest. Always the same result for the same measurements.
 ({double at, double gapStart, double gapEnd, int level})? chooseVocalHandover(
   List<({double start, double end})> gaps, {
   required double planned,
@@ -189,24 +189,24 @@ const List<double> _levelBonus = [0, 0.25, 1, 2];
   return best;
 }
 
-/// Un istante del mix per il registro: secondi dall'inizio del mix, nel
-/// tempo dell'uscente, come tutti quelli di [StemPlan].
+/// A mix instant for the log: seconds from the start of the mix, in the
+/// outgoing track's time, like all those of [StemPlan].
 String _s(double x) => x.toStringAsFixed(2);
 
 const _levelNames = [
-  "all'inizio della pausa",
-  'su un battito',
-  'su una battuta',
-  "sull'1 di una frase",
+  'at the start of the pause',
+  'on a beat',
+  'on a bar',
+  'on the 1 of a phrase',
 ];
 
-/// Il passaggio di voce di [plan] spostato nella pausa del cantato piu'
-/// vicina, misurata su [env], e la riga del registro che lo racconta.
+/// The plan's vocal handover moved to the nearest pause in the
+/// singing, measured on [env], and the log line that tells it.
 ///
-/// Il piano resta lo stesso (lo stesso oggetto) quando la voce non si
-/// spegne, quando torna in eco (la frase e' gia' chiusa sulla battuta
-/// dell'eco), quando lo spegnimento cade gia' in una pausa, o quando una
-/// pausa di almeno un battito non c'e': allora la riga dice perche'.
+/// The plan stays the same (the same object) when the vocal doesn't
+/// fade out, when it comes back as an echo (the phrase is already closed on the echo's
+/// bar), when the fade-out already falls in a pause, or when a
+/// pause of at least one beat doesn't exist: then the line says why.
 ({BeatMixPlan plan, String note}) placeVocalHandover(
   BeatMixPlan plan,
   VocalEnvelope env,
@@ -214,25 +214,25 @@ const _levelNames = [
   final st = plan.stems;
   final start = st?.handoverStart;
   if (st == null || start == null) {
-    return (plan: plan, note: 'voce: non si spegne nel mix');
+    return (plan: plan, note: 'vocals: does not fade out in the mix');
   }
   if (st.echoFrom != null) {
-    return (plan: plan, note: "voce: chiusa dall'eco, niente da spostare");
+    return (plan: plan, note: 'vocals: closed by the echo, nothing to move');
   }
   final beat = plan.outBeat;
   if (beat == null || beat <= 0) {
-    return (plan: plan, note: 'voce: senza battiti, niente da spostare');
+    return (plan: plan, note: 'vocals: no beats, nothing to move');
   }
   const fade = StemPlan.duckFade;
-  final what = st.exchangeAt == null ? 'spegnimento' : 'passaggio';
+  final what = st.exchangeAt == null ? 'fade-out' : 'handover';
   if (!env.activeBetween(start, start + fade)) {
     return (
       plan: plan,
-      note: "voce: $what a ${_s(start)} s del mix gia' in una pausa",
+      note: 'vocals: $what at ${_s(start)} s of the mix already in a pause',
     );
   }
-  // Non prima di una battuta di mix, come lo spegnimento del piano; mai
-  // oltre il suo limite, e mai che finisca oltre la fine del mix.
+  // Not before one bar of mix, like the plan's fade-out; never
+  // past its limit, and never ending past the end of the mix.
   final earliest = math.max(0.0, 4 * beat - fade);
   final latest = math.min(st.latestHandoverStart, plan.length - fade);
   final gaps = vocalGaps(env, minLength: beat);
@@ -248,17 +248,20 @@ const _levelNames = [
     return (
       plan: plan,
       note:
-          "voce: $what a ${_s(start)} s del mix a meta' frase, nessuna pausa di "
-          'almeno un battito fra ${_s(earliest)} e ${_s(latest)} s: resta',
+          'vocals: $what at ${_s(start)} s of the mix mid-phrase, no pause of '
+          'at least one beat between ${_s(earliest)} and ${_s(latest)} s: stays',
     );
   }
   if ((choice.at - start).abs() < 1e-6) {
-    return (plan: plan, note: 'voce: $what a ${_s(start)} s del mix, resta');
+    return (
+      plan: plan,
+      note: 'vocals: $what at ${_s(start)} s of the mix, stays',
+    );
   }
   return (
     plan: plan.withStems(st.handoverAt(choice.at)),
     note:
-        "voce: $what da ${_s(start)} a ${_s(choice.at)} s del mix, nella pausa "
+        'vocals: $what from ${_s(start)} to ${_s(choice.at)} s of the mix, in the pause '
         '${_s(choice.gapStart)}-${_s(choice.gapEnd)} s '
         '${_levelNames[choice.level]}',
   );

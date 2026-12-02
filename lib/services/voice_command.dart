@@ -1,19 +1,19 @@
-/// Cosa vuole chi parla, capito da una frase.
+/// What the speaker wants, understood from a phrase.
 ///
-/// Regole e non un modello: le frasi per la musica sono poche e sempre
-/// quelle — un verbo, un titolo, forse un artista — e una regola sbagliata
-/// si vede e si corregge, un modello no. L'italiano prima, l'inglese per
-/// chi parla cosi'.
+/// Rules and not a model: music phrases are few and always
+/// the same — a verb, a title, maybe an artist — and a wrong rule
+/// is visible and fixable, a model isn't. Italian first, English for
+/// whoever speaks it.
 sealed class VoiceCommand {
   const VoiceCommand();
 }
 
-/// "Metti Hope di XXXTentacion": un brano, o un artista se la frase e' solo
-/// un nome — lo decide chi esegue, guardando cosa trova.
+/// "Metti Hope di XXXTentacion": a track, or an artist if the phrase is only
+/// a name — whoever executes decides, looking at what it finds.
 class PlayQuery extends VoiceCommand {
   final String query;
 
-  /// L'artista, se la frase lo dice ("... di Yeat").
+  /// The artist, if the phrase says so ("... di Yeat").
   final String? artist;
 
   const PlayQuery(this.query, {this.artist});
@@ -29,7 +29,7 @@ class PlayQuery extends VoiceCommand {
   String toString() => 'PlayQuery($query, artist: $artist)';
 }
 
-/// "Qualcosa di Yeat", "musica di Yeat": l'artista, i suoi brani migliori.
+/// "Qualcosa di Yeat", "musica di Yeat": the artist, their best tracks.
 class PlayArtist extends VoiceCommand {
   final String name;
   const PlayArtist(this.name);
@@ -74,7 +74,7 @@ class StartRadio extends VoiceCommand {
   String toString() => 'StartRadio($query)';
 }
 
-/// I comandi del player, senza argomenti.
+/// The player's commands, without arguments.
 enum PlayerAction {
   favorites,
   pause,
@@ -101,13 +101,13 @@ class Control extends VoiceCommand {
   String toString() => 'Control($action)';
 }
 
-/// Una frase che non si e' capita.
+/// A phrase that wasn't understood.
 class NotUnderstood extends VoiceCommand {
   const NotUnderstood();
 }
 
-/// Minuscolo, senza accenti ne' punteggiatura, spazi singoli: come la frase
-/// si confronta. Il riconoscimento vocale mette maiuscole e punti a caso.
+/// Lowercase, no accents or punctuation, single spaces: how the phrase
+/// is compared. Speech recognition puts capitals and periods at random.
 String normalizeSpeech(String s) {
   const accents = {
     'à': 'a', 'á': 'a', 'â': 'a', 'ä': 'a', //
@@ -129,8 +129,8 @@ String normalizeSpeech(String s) {
       .trim();
 }
 
-/// Le parole di cortesia e il nome dell'app, che non dicono niente su cosa
-/// suonare: "ehi crocuta per favore metti...".
+/// Courtesy words and the app's name, which say nothing about what to
+/// play: "ehi crocuta per favore metti...".
 final _filler = RegExp(
   r'^(?:(?:ehi|hey|ok|okay|allora|senti)(?:\s+|$))*(?:crocuta(?:\s+|$))?'
   r'|\s+(?:per favore|perfavore|grazie|please|su crocuta)$',
@@ -155,7 +155,7 @@ const _playVerbs = [
   'put on',
 ];
 
-/// Gli articoli che il verbo si porta dietro: "metti *la* canzone", "metti
+/// The articles the verb brings along: "metti *la* canzone", "metti
 /// *un po' di*".
 final _leadingArticles = RegExp(
   r'^(?:(?:un po di|un po|un pezzo di|il brano|la canzone|la traccia|il pezzo|'
@@ -169,8 +169,8 @@ VoiceCommand parseVoiceCommand(String raw) {
   }
   if (s.isEmpty) return const NotUnderstood();
 
-  // I comandi del player: la frase intera, o il suo inizio. Mai la fine:
-  // "metti Don't Stop" finisce con "stop" ed e' un brano da suonare.
+  // The player's commands: the whole phrase, or its beginning. Never the end:
+  // "metti Don't Stop" ends with "stop" and is a track to play.
   bool any(List<String> options) =>
       options.any((o) => s == o || s.startsWith('$o '));
 
@@ -248,8 +248,8 @@ VoiceCommand parseVoiceCommand(String raw) {
     }
   }
 
-  // Il verbo, se c'e': "metti", "fammi sentire"... Senza, la frase e' gia'
-  // cosa suonare: "Hope di XXXTentacion".
+  // The verb, if there is one: "metti", "fammi sentire"... Without it, the phrase is already
+  // what to play: "Hope di XXXTentacion".
   for (final v in _playVerbs) {
     if (s == v) return const Control(PlayerAction.resume);
     if (s.startsWith('$v ')) {
@@ -258,7 +258,7 @@ VoiceCommand parseVoiceCommand(String raw) {
     }
   }
 
-  // I preferiti.
+  // Favorites.
   final fav = RegExp(
     r'^(?:(?:tutti\s+)?(?:i\s+)?(?:miei\s+)?(?:brani\s+|canzoni\s+)?)?'
     r'(?:preferiti|preferite|brani che mi piacciono|canzoni che mi piacciono|'
@@ -266,7 +266,7 @@ VoiceCommand parseVoiceCommand(String raw) {
   );
   if (fav.hasMatch(s)) return const Control(PlayerAction.favorites);
 
-  // La radio: "la radio di X", "radio X", "una radio basata su X".
+  // The radio: "la radio di X", "radio X", "una radio basata su X".
   final radio = RegExp(
     r'^(?:(?:la|una)\s+)?radio\s+(?:(?:di|da|basata su|simile a|tipo|of|like)\s+)?(.+)$',
   ).firstMatch(s);
@@ -276,13 +276,13 @@ VoiceCommand parseVoiceCommand(String raw) {
   ).firstMatch(s);
   if (like != null) return StartRadio(_clean(like.group(1)!));
 
-  // Una playlist: "la playlist Palestra", "la mia playlist Palestra".
+  // A playlist: "la playlist Palestra", "la mia playlist Palestra".
   final pl = RegExp(
     r'^(?:(?:la|una)\s+)?(?:mia\s+)?playlist\s+(?:(?:che si chiama|chiamata|called)\s+)?(.+)$',
   ).firstMatch(s);
   if (pl != null) return PlayPlaylist(_clean(pl.group(1)!));
 
-  // L'artista: "qualcosa di Yeat", "musica di Yeat", "le canzoni di Yeat".
+  // The artist: "qualcosa di Yeat", "musica di Yeat", "le canzoni di Yeat".
   final artist = RegExp(
     r'^(?:(?:qualcosa|un po|musica|canzoni|brani|pezzi|le canzoni|i brani|i pezzi|'
     r'le migliori|il meglio|something|music|songs)\s+)+(?:di|da|by|from)\s+(.+)$',
@@ -292,8 +292,8 @@ VoiceCommand parseVoiceCommand(String raw) {
   s = s.replaceFirst(_leadingArticles, '').trim();
   if (s.isEmpty) return const NotUnderstood();
 
-  // Un titolo, forse con l'artista: "Hope di XXXTentacion". L'ultimo "di"
-  // separa, cosi' "Il cielo di Milano di Lazza" tiene il titolo intero.
+  // A title, maybe with the artist: "Hope di XXXTentacion". The last "di"
+  // separates, so "Il cielo di Milano di Lazza" keeps the whole title.
   final by = RegExp(r'^(.+)\s+(?:di|by|dei|degli|delle)\s+(.+)$').firstMatch(s);
   if (by != null) {
     return PlayQuery(_clean(by.group(1)!), artist: _clean(by.group(2)!));

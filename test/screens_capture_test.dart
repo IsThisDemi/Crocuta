@@ -12,7 +12,7 @@ import 'package:crocuta/services/player_state.dart';
 import 'support/capture.dart';
 import 'support/fake_player.dart';
 
-// Nomi inventati: servono solo a riempire il layout.
+// Invented names: they only serve to fill the layout.
 const _track = Track(
   id: 'xyz',
   title: 'Corrente Ascensionale',
@@ -20,8 +20,8 @@ const _track = Track(
   duration: Duration(minutes: 3, seconds: 42),
   thumbnailUrl: '',
   albumName: 'Nebbia in Pianura',
-  // Con l'id l'album e' un collegamento: la cattura mostra lo stato acceso,
-  // non quello spento di quando non si sa ancora quale sia.
+  // With the id the album is a link: the capture shows the lit state, not
+  // the off one of when it is not yet known which it is.
   albumId: 'MPREb_finto',
 );
 
@@ -34,14 +34,14 @@ const _state = PlayerState(
 );
 
 void main() {
-  testWidgets('cattura: schermata di riproduzione', (tester) async {
+  testWidgets('capture: playback screen', (tester) async {
     await capture(
       tester,
       const NowPlayingScreen(),
       name: 'now_playing',
       overrides: [
         playerProvider.overrideWith(() => FakePlayer(_state)),
-        // Niente rete nei test: colore di sfondo e suggeriti finti.
+        // No network in tests: fake background colour and suggestions.
         backdropColorProvider(
           '',
         ).overrideWith((ref) async => const Color(0xFF1E4D6B)),
@@ -52,7 +52,7 @@ void main() {
     );
   });
 
-  testWidgets('cattura: pagina album', (tester) async {
+  testWidgets('capture: album page', (tester) async {
     await capture(
       tester,
       const MediaDetailPage(
@@ -110,8 +110,8 @@ void main() {
             ),
           ),
         ),
-        // Copertina immaginaria di un verde-acqua scuro: l'accento della
-        // pagina deve derivare da qui, non restare viola.
+        // Imaginary cover in a dark teal: the page's accent must derive
+        // from here, not stay purple.
         backdropColorProvider(
           'x',
         ).overrideWith((ref) async => const Color(0xFF0A3D3A)),
@@ -119,7 +119,7 @@ void main() {
     );
   });
 
-  testWidgets('cattura: pagina artista', (tester) async {
+  testWidgets('capture: artist page', (tester) async {
     const artist = ArtistPage(
       browseId: 'AR1',
       name: 'Marea Bassa',
@@ -180,9 +180,9 @@ void main() {
     );
   });
 
-  testWidgets('cattura: pagina artista senza foto', (tester) async {
-    // Artisti senza immagine esistono davvero: l'intestazione non deve
-    // riservare 300px di vuoto.
+  testWidgets('capture: artist page without photo', (tester) async {
+    // Artists without an image really exist: the header must not reserve
+    // 300px of emptiness.
     const artist = ArtistPage(
       browseId: 'AR2',
       name: 'Sonda Verticale',
@@ -217,9 +217,9 @@ void main() {
     );
   });
 
-  testWidgets('cattura: pagina artista su finestra desktop', (tester) async {
-    // Le altre catture sono a misura iPhone. Su Mac la finestra e' molto
-    // piu' larga e il layout, nato per il telefono, si comporta diversamente.
+  testWidgets('capture: artist page on desktop window', (tester) async {
+    // The other captures are iPhone-sized. On the Mac the window is much
+    // wider and the layout, born for the phone, behaves differently.
     const artist = ArtistPage(
       browseId: 'AR3',
       name: 'Marea Bassa',
@@ -267,9 +267,9 @@ void main() {
     );
   });
 
-  testWidgets('cattura: riproduzione su finestra bassa', (tester) async {
-    // Finestra larga e bassa: il player deve restare tutto in una schermata,
-    // con la copertina che si rimpicciolisce invece di sfondare.
+  testWidgets('capture: playback on a short window', (tester) async {
+    // Wide and short window: the player must stay entirely on one screen,
+    // with the cover shrinking instead of overflowing.
     await capture(
       tester,
       const NowPlayingScreen(),
@@ -287,9 +287,9 @@ void main() {
     );
   });
 
-  testWidgets('cattura: riproduzione con titolo lungo', (tester) async {
-    // Titolo che va a capo su due righe piu' feat nel titolo: e' la
-    // combinazione che in uso reale sfondava il blocco di 6 pixel.
+  testWidgets('capture: playback with long title', (tester) async {
+    // A title that wraps onto two lines plus feat in the title: it is the
+    // combination that in real use overflowed the block by 6 pixels.
     const long = Track(
       id: 'xyz',
       title: 'CLUB TEST (con IvanBi, Diss Gacha, Marea Bassa e Vetro Sottile)',

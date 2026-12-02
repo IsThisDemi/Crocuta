@@ -27,8 +27,8 @@ IconData _iconOf(ConnectDevice d) => switch (d.platform) {
   _ => Icons.devices_other_rounded,
 };
 
-/// Il pulsante dei dispositivi: compare solo quando sulla rete c'e' un
-/// altro Crocuta, cosi' chi ne ha uno solo non vede un comando inutile.
+/// The devices button: appears only when there is another Crocuta on the
+/// network, so whoever has only one doesn't see a useless control.
 class ConnectButton extends ConsumerWidget {
   const ConnectButton({super.key});
 
@@ -51,9 +51,9 @@ class ConnectButton extends ConsumerWidget {
   }
 }
 
-/// I dispositivi, come la lista AirPlay del Centro di Controllo: questo in
-/// cima con la spunta, sotto gli altri Crocuta sulla rete. Toccandone uno
-/// si apre il suo telecomando, e da li' si sposta la musica.
+/// The devices, like the AirPlay list in Control Center: this one at the
+/// top with the checkmark, below the other Crocutas on the network. Tapping one
+/// opens its remote control, and from there the music is moved.
 Future<void> showConnectSheet(BuildContext context, WidgetRef ref) {
   final service = ref.read(connectServiceProvider);
   final nav = Navigator.of(context, rootNavigator: true);
@@ -102,15 +102,15 @@ Future<void> showConnectSheet(BuildContext context, WidgetRef ref) {
   );
 }
 
-/// L'icona di questo dispositivo.
+/// This device's icon.
 IconData get _selfIcon => Platform.isIOS
     ? Icons.phone_iphone_rounded
     : Platform.isWindows
     ? Icons.desktop_windows_rounded
     : Icons.laptop_mac_rounded;
 
-/// Una riga della lista: l'icona in un tondo, il nome, sotto cosa fa; la
-/// spunta sul dispositivo in uso, la freccia sugli altri.
+/// A row of the list: the icon in a circle, the name, below what it is doing; the
+/// checkmark on the device in use, the arrow on the others.
 class _DeviceRow extends StatelessWidget {
   final IconData icon;
   final String name;
@@ -187,15 +187,15 @@ class _DeviceRow extends StatelessWidget {
   }
 }
 
-/// Il telecomando di un altro Crocuta, fatto come il player: la copertina
-/// sfocata dietro, la copertina grande, la barra nel colore del brano, i
-/// glifi nudi e il disco bianco del play. In fondo, come AirPlay, dove
-/// sta suonando, e le due mosse: prendere qui la musica, o passargli la
-/// tua.
+/// The remote control of another Crocuta, made like the player: the blurred
+/// cover behind, the big cover, the bar in the track color, the
+/// bare glyphs and the white play disc. At the bottom, as in AirPlay, where
+/// it is playing, and the two moves: take the music here, or hand it yours
+/// over.
 class RemoteScreen extends ConsumerStatefulWidget {
   final ConnectDevice device;
 
-  /// Uno stato gia' pronto, senza connettersi: per le catture di prova.
+  /// A ready-made state, without connecting: for test captures.
   @visibleForTesting
   final RemoteState? preview;
 
@@ -222,7 +222,7 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
     _remote.connect().then((r) {
       if (r != ConnectResult.ok && mounted) setState(() => _failed = r);
     });
-    // La barra avanza da sola fra un aggiornamento e l'altro.
+    // The bar advances by itself between one update and the next.
     _tick = Timer.periodic(const Duration(milliseconds: 500), (_) {
       if (mounted) setState(() {});
     });
@@ -238,9 +238,9 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
   String _fmt(Duration d) =>
       '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
-  /// Cosa dire quando non va: irraggiungibile, o un altro segreto — un
-  /// dispositivo con la sincronizzazione configurata diversa, che vede
-  /// questo sulla rete ma non puo' comandarlo.
+  /// What to say when it fails: unreachable, or a different secret — a
+  /// device with a different sync configuration, which sees
+  /// this one on the network but cannot control it.
   String _message(ConnectResult r) => r == ConnectResult.notYours
       ? '${widget.device.name} uses a different sync. Set up the same '
             'sync on both devices to connect them.'
@@ -346,10 +346,10 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
           child: Center(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 40),
-              // La copertina del brano che suona dall'altra parte, con
-              // la stessa macchia che ha sul dispositivo. Senza ombra:
-              // dietro una macchia un'ombra rettangolare si vede come un
-              // riquadro.
+              // The cover of the track playing on the other side, with
+              // the same blob it has on the device. Without a shadow:
+              // behind a blob a rectangular shadow shows up as a
+              // box.
               child: AspectRatio(
                 aspectRatio: 1,
                 child: track == null
@@ -431,7 +431,7 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
                   ],
                 ),
                 const SizedBox(height: 14),
-                // Il volume, la stessa barra spenta finche' non la si tocca.
+                // The volume, the same bar, dimmed until touched.
                 Row(
                   children: [
                     Icon(Icons.volume_mute_rounded, size: 18, color: muted),
@@ -458,8 +458,8 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                // Dove sta suonando, come l'etichetta AirPlay di Apple
-                // Music, e le due mosse.
+                // Where it is playing, like Apple Music's AirPlay
+                // label, and the two moves.
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -518,7 +518,7 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
   );
 }
 
-/// Una capsula di vetro chiaro, come i pulsanti dei fogli di Apple.
+/// A light glass capsule, like the buttons of Apple's sheets.
 class _Capsule extends StatelessWidget {
   final IconData icon;
   final String label;

@@ -3,9 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:crocuta/services/connect.dart';
 
 void main() {
-  test('prima gli indirizzi della rete di casa, per ultimi i link-local', () {
-    // Come si annuncia il Mac col cavo dell'iPhone attaccato: il
-    // link-local arrivava per primo e il collegamento scadeva.
+  test('home network addresses first, link-local ones last', () {
+    // How the Mac announces itself with the iPhone cable plugged in: the
+    // link-local address came first and the connection timed out.
     final hosts = connectHosts([
       '169.254.12.76',
       '127.0.0.1',
@@ -18,7 +18,7 @@ void main() {
     expect(hosts.last, 'MacBook-Pro-di-Alex-2.local.');
   });
 
-  test('le reti private sono tutte "di casa", i doppioni spariscono', () {
+  test('private networks are all "home", duplicates disappear', () {
     final hosts = connectHosts([
       '100.64.0.2',
       '172.20.1.5',

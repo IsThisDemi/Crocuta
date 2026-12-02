@@ -2,14 +2,15 @@ import Cocoa
 import FlutterMacOS
 import iTunesLibrary
 
-/// Legge la libreria dell'app Musica per l'import da Apple Music (vedi
+/// Reads the Music app's library for the Apple Music import (see
 /// lib/services/apple_music_library.dart).
 ///
-/// Con iTunesLibrary, in sola lettura: serve l'autorizzazione
-/// com.apple.security.assets.music.read-only, e il sistema chiede il
-/// permesso la prima volta (NSAppleMusicUsageDescription). Gli id sono gli
-/// "id persistenti" in esadecimale, come nel Library.xml esportato da
-/// Musica: lo stesso brano ha lo stesso id letto da qui o dal file.
+/// With iTunesLibrary, read-only: it needs the
+/// com.apple.security.assets.music.read-only entitlement, and the system
+/// asks for permission the first time (NSAppleMusicUsageDescription). The
+/// ids are the "persistent ids" in hexadecimal, as in the Library.xml
+/// exported by Music: the same song has the same id read from here or from
+/// the file.
 enum AppleMusicReader {
   static func register(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(
@@ -21,7 +22,7 @@ enum AppleMusicReader {
         result(FlutterMethodNotImplemented)
         return
       }
-      // Migliaia di brani: fuori dal thread principale.
+      // Thousands of songs: off the main thread.
       DispatchQueue.global(qos: .userInitiated).async {
         let reply: Any
         do {
@@ -59,8 +60,8 @@ enum AppleMusicReader {
     }
     var playlists: [[String: Any]] = []
     for p in library.allPlaylists {
-      // La libreria intera, le liste di sistema, le cartelle, le nascoste:
-      // non sono playlist fatte da qualcuno.
+      // The whole library, the system lists, folders, hidden ones:
+      // they aren't playlists made by someone.
       if p.isPrimary || p.distinguishedKind != .kindNone || p.kind == .folder
         || !p.isVisible
       {

@@ -14,7 +14,7 @@ class Thumbnail extends StatelessWidget {
   final BoxFit fit;
   final bool hiRes;
 
-  /// Quale parte tenere quando [fit] ritaglia.
+  /// Which part to keep when [fit] crops.
   final Alignment alignment;
 
   const Thumbnail({
@@ -75,26 +75,25 @@ class Thumbnail extends StatelessWidget {
   }
 }
 
-/// Una copertina ritagliata a macchia.
+/// A cover cropped into a blob.
 ///
-/// Il seme di default e' l'indirizzo della copertina: lo stesso brano ha lo
-/// stesso indirizzo dovunque compaia, quindi la stessa macchia nella lista,
-/// nella coda, nel dettaglio dell'album. Un [seed] esplicito serve quando
-/// la copertina cambia ma la macchia deve restare (una playlist che si
-/// riempie, un mosaico).
+/// The default seed is the cover's address: the same song has the same
+/// address wherever it appears, so the same blob in the list, in the queue,
+/// in the album detail. An explicit [seed] is needed when the cover changes
+/// but the blob must stay (a playlist that fills up, a mosaic).
 ///
-/// Il filo chiaro attorno tiene leggibile la forma anche sulle copertine
-/// scure, che sul fondo nero altrimenti sparirebbero.
+/// The light outline keeps the shape readable even on dark covers, which
+/// would otherwise vanish on the black background.
 class SpotThumbnail extends StatelessWidget {
   final String url;
   final String? seed;
 
-  /// Quanto e' irregolare: sotto i 60px conviene stare attorno a 0.6,
-  /// perche' una macchia piccola e molto storta sembra un errore.
+  /// How irregular: under 60px it's best to stay around 0.6,
+  /// because a small, very crooked blob looks like a mistake.
   final double wobble;
   final bool hiRes;
 
-  /// L'orologio di una macchia viva (vedi SpotClock); senza, e' ferma.
+  /// The clock of a live blob (see SpotClock); without it, it's still.
   final ValueListenable<double>? time;
 
   const SpotThumbnail({

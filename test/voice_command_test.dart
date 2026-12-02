@@ -5,7 +5,7 @@ import 'package:crocuta/services/voice_command.dart';
 void main() {
   VoiceCommand p(String s) => parseVoiceCommand(s);
 
-  test('un brano, con o senza artista', () {
+  test('a track, with or without an artist', () {
     expect(
       p('Metti Hope di XXXTentacion'),
       const PlayQuery('hope', artist: 'xxxtentacion'),
@@ -16,7 +16,7 @@ void main() {
       p('Hope di XXXTentacion'),
       const PlayQuery('hope', artist: 'xxxtentacion'),
     );
-    // L'ultimo "di" separa titolo e artista.
+    // The last "di" separates title and artist.
     expect(
       p('metti Il cielo di Milano di Lazza'),
       const PlayQuery('cielo di milano', artist: 'lazza'),
@@ -24,18 +24,18 @@ void main() {
     expect(p('play Taste by Tyga'), const PlayQuery('taste', artist: 'tyga'));
   });
 
-  test('il nome dell app e la cortesia non contano', () {
+  test('the app name and courtesy words do not matter', () {
     expect(p('Ehi Crocuta metti Hope per favore'), const PlayQuery('hope'));
     expect(p('ok crocuta pausa'), const Control(PlayerAction.pause));
   });
 
-  test('un artista', () {
+  test('an artist', () {
     expect(p('metti qualcosa di Yeat'), const PlayArtist('yeat'));
     expect(p('suona musica di Anna'), const PlayArtist('anna'));
     expect(p('fammi sentire le canzoni di Lazza'), const PlayArtist('lazza'));
   });
 
-  test('preferiti, playlist, radio', () {
+  test('favorites, playlist, radio', () {
     expect(p('metti i miei preferiti'), const Control(PlayerAction.favorites));
     expect(p('riproduci i preferiti'), const Control(PlayerAction.favorites));
     expect(p('metti la playlist Palestra'), const PlayPlaylist('palestra'));
@@ -44,7 +44,7 @@ void main() {
     expect(p('metti qualcosa simile a Hope'), const StartRadio('hope'));
   });
 
-  test('i comandi del player', () {
+  test('the player commands', () {
     expect(p('pausa'), const Control(PlayerAction.pause));
     expect(p('metti in pausa'), const Control(PlayerAction.pause));
     expect(p('prossima'), const Control(PlayerAction.next));
@@ -57,12 +57,12 @@ void main() {
     expect(p('play'), const Control(PlayerAction.resume));
   });
 
-  test('un titolo che finisce come un comando resta un titolo', () {
+  test('a title that ends like a command stays a title', () {
     expect(p("metti Don't Stop"), const PlayQuery('don t stop'));
     expect(p('play Next to Me'), const PlayQuery('next to me'));
   });
 
-  test('niente di sensato', () {
+  test('nothing sensible', () {
     expect(p(''), isA<NotUnderstood>());
     expect(p('ehi crocuta'), isA<NotUnderstood>());
   });

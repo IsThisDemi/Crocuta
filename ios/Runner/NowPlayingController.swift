@@ -14,9 +14,9 @@ class NowPlayingController: NSObject {
   private var pendingArtworkURL: String?
   private var lastNowPlayingInfo: [String: Any]?
 
-  /// L'ultimo stato passato al widget: si riscrive, e si chiede al sistema
-  /// di ridisegnarlo, solo quando cambia davvero — la posizione arriva ogni
-  /// secondo, il widget non la mostra.
+  /// The last state passed to the widget: it's rewritten, and the system is
+  /// asked to redraw it, only when it really changes — the position arrives
+  /// every second, the widget doesn't show it.
   private var lastWidgetInfo: CrocutaShared.NowPlaying?
 
   static func register(messenger: FlutterBinaryMessenger) {
@@ -35,8 +35,8 @@ class NowPlayingController: NSObject {
     channel.setMethodCallHandler(instance.handle)
     instance.setupAudioSession()
     instance.setupRemoteCommands()
-    // I pulsanti del widget: il sistema esegue i loro comandi qui, nell'app,
-    // e passano dallo stesso canale del blocco schermo.
+    // The widget buttons: the system runs their commands here, in the app,
+    // and they go through the same channel as the lock screen.
     CrocutaShared.perform = { [weak instance] command in
       instance?.send(command)
     }
@@ -57,18 +57,18 @@ class NowPlayingController: NSObject {
         return
       }
       updateNowPlaying(args)
-      // Mentre suona, la sessione audio dev'essere attiva. Chiudendo un
-      // player (a fine mix AutoMix ne chiude due) mpv la disattivava per
-      // tutta l'app, e CarPlay rispondeva mettendo in pausa il brano
-      // nuovo. mpv ora non lo fa piu' (patch in tool/libmpv); questo e'
-      // il paracadute, per chiunque altro la rilasci.
+      // While playing, the audio session must be active. When closing a
+      // player (at the end of an AutoMix mix it closes two) mpv deactivated it for
+      // the whole app, and CarPlay responded by pausing the new
+      // song. mpv no longer does that (patch in tool/libmpv); this is
+      // the safety net, for anyone else who releases it.
       if args["playing"] as? Bool == true {
         try? AVAudioSession.sharedInstance().setActive(true)
       }
       result(nil)
     case "restoreSession":
-      // Dopo il riconoscimento vocale, che lascia la sessione in
-      // registrazione o la spegne: di nuovo riproduzione, e accesa.
+      // After speech recognition, which leaves the session in
+      // recording or turns it off: back to playback, and active.
       try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
       try? AVAudioSession.sharedInstance().setActive(true)
       result(nil)

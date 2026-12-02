@@ -20,9 +20,9 @@ final DynamicLibrary _dylib = () {
   }
 
   if (Platform.isLinux) {
-    // ONNX Runtime 1.30, nella cartella lib accanto all'eseguibile (la
-    // scarica tool/build_linux.sh): col percorso intero, perche' il nome
-    // da solo il caricatore lo cerca nelle cartelle di sistema.
+    // ONNX Runtime 1.30, in the lib folder next to the executable (it is
+    // downloaded by tool/build_linux.sh): with the full path, because the
+    // loader looks for the bare name in the system folders.
     final bundled =
         '${File(Platform.resolvedExecutable).parent.path}/lib/libonnxruntime.so.1';
     return DynamicLibrary.open(

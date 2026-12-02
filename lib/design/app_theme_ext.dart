@@ -12,9 +12,9 @@ class AppColorsExt extends ThemeExtension<AppColorsExt> {
   /// iris when the artwork yields nothing readable).
   final Color accent;
 
-  /// L'accento spento, per il testo secondario che deve portare il colore
-  /// del brano senza gridare: il nome dell'artista sotto il titolo, le
-  /// parole inattive della navigazione. In Macchia era l'ocra del manto.
+  /// The muted accent, for secondary text that must carry the track's color
+  /// without shouting: the artist name under the title, the inactive
+  /// navigation words. In Macchia it was the ochre of the coat.
   final Color accentMuted;
 
   /// Always coral, never the artwork accent: the heart is an identity signal.
@@ -112,9 +112,9 @@ class AppColorsExt extends ThemeExtension<AppColorsExt> {
   }
 }
 
-/// L'accento portato verso il grigio del testo secondario: resta leggibile
-/// sul nero (e' a meta' strada fra due colori che lo sono) ma si capisce di
-/// che colore e' il brano.
+/// The accent pulled toward the secondary text grey: it stays readable
+/// on black (it is halfway between two colors that are) but you can still
+/// tell what color the track is.
 Color muteAccent(Color accent) => Color.lerp(AppColors.text2, accent, 0.6)!;
 
 extension AppThemeContext on BuildContext {

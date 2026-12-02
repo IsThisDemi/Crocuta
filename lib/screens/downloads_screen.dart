@@ -13,10 +13,10 @@ import '../widgets/sub_page.dart';
 import '../widgets/track_context_menu.dart';
 import '../widgets/track_tile.dart';
 
-/// I brani tenuti sul dispositivo.
+/// The tracks kept on the device.
 ///
-/// Suonano senza rete e partono all'istante, perche' il player legge il
-/// file locale prima di rivolgersi a Google.
+/// They play without a network and start instantly, because the player
+/// reads the local file before turning to Google.
 class DownloadsScreen extends ConsumerStatefulWidget {
   const DownloadsScreen({super.key});
 
@@ -26,9 +26,10 @@ class DownloadsScreen extends ConsumerStatefulWidget {
   ConsumerState<DownloadsScreen> createState() => _DownloadsScreenState();
 }
 
-/// Si ordinano come i piaciuti. "Recently Added" e' l'ordine in cui li hai
-/// scaricati, dal piu' recente: l'elenco cresce in coda e non ha date. Dei
-/// filtri resta solo "Hide Explicit": "Downloaded Only" qui sarebbe tutto.
+/// They are sorted like the liked ones. "Recently Added" is the order you
+/// downloaded them in, most recent first: the list grows at the tail and has
+/// no dates. Of the filters only "Hide Explicit" remains: "Downloaded Only"
+/// here would be everything.
 class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   static const _filters = [SongFilter.clean];
 
@@ -49,8 +50,8 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Solo l'elenco: l'avanzamento di un download in corso cambia lo stato
-    // molte volte al secondo, e l'elenco no.
+    // Only the list: the progress of a download in progress changes the state
+    // many times a second, and the list does not.
     final all = ref.watch(downloadsProvider.select((d) => d.tracks));
     final stats = _view.sort == SortKey.plays ? ref.watch(statsProvider) : null;
     final tracks = _shown(
@@ -72,8 +73,8 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
             child: Text(
-              // Filtrati, si dice quanti se ne vedono su quanti: un numero
-              // solo sembrerebbe quelli che hai.
+              // When filtered, it says how many are visible out of how many: a
+              // single number would look like what you have.
               tracks.length == all.length
                   ? '${all.length} song${all.length == 1 ? '' : 's'}'
                   : '${tracks.length} of ${all.length}',
@@ -92,8 +93,8 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       ],
       child: Column(
         children: [
-          // L'interruttore sta qui e non in una pagina impostazioni: e' il
-          // posto dove il concetto vive, ed e' dove lo si cerca.
+          // The toggle is here and not in a settings page: it is the
+          // place where the concept lives, and where you look for it.
           SwitchListTile.adaptive(
             value: ref.watch(autoPreloadProvider),
             onChanged: (v) => ref.read(autoPreloadProvider.notifier).set(v),
@@ -148,7 +149,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
           track: track,
           isCurrent: isCurrent,
           isPlaying: isCurrent && player.isPlaying,
-          // La coda e' la lista come la vedi: ordinata e filtrata.
+          // The queue is the list as you see it: sorted and filtered.
           onTap: () =>
               ref.read(playerProvider.notifier).playTrack(track, queue: tracks),
           extraMenuActions: [

@@ -31,7 +31,7 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('mostra titolo, artista e i comandi', (tester) async {
+  testWidgets('shows title, artist and controls', (tester) async {
     await pumpMiniPlayer(
       tester,
       const PlayerState(
@@ -45,12 +45,12 @@ void main() {
 
     expect(find.text('Titolo di prova'), findsOneWidget);
     expect(find.text('Artista di prova'), findsOneWidget);
-    // In riproduzione il comando deve offrire la pausa, non il play.
+    // While playing, the control must offer pause, not play.
     expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
     expect(find.byIcon(Icons.fast_forward_rounded), findsOneWidget);
   });
 
-  testWidgets('senza brano corrente non disegna nulla', (tester) async {
+  testWidgets('without a current song it draws nothing', (tester) async {
     await pumpMiniPlayer(tester, const PlayerState());
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(find.text('Titolo di prova'), findsNothing);

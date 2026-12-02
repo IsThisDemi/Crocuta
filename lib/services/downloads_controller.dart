@@ -3,15 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/track.dart';
 import '../providers.dart';
 
-/// I brani scaricati apposta, e quelli in corso di scaricamento.
+/// The tracks downloaded on purpose, and those being downloaded.
 ///
-/// Distinto dalla scorta del preloader: quella si riempie da sola mandando
-/// avanti il brano successivo e si sfratta quando cresce troppo, questi li
-/// scegli tu e restano finche' non li togli.
+/// Distinct from the preloader's stock: that one fills itself by sending
+/// the next track ahead and gets evicted when it grows too large, these
+/// you choose and they stay until you remove them.
 class DownloadsState {
   final List<Track> tracks;
 
-  /// Avanzamento per id, da 0 a 1, solo per quelli in corso.
+  /// Progress by id, from 0 to 1, only for those in progress.
   final Map<String, double> inProgress;
 
   const DownloadsState({this.tracks = const [], this.inProgress = const {}});
@@ -32,17 +32,17 @@ class DownloadsController extends Notifier<DownloadsState> {
   @override
   DownloadsState build() {
     final storage = ref.read(storageServiceProvider);
-    // L'elenco viene riallineato a cio' che c'e' davvero su disco: un file
-    // cancellato a mano, o perso in un aggiornamento, non deve restare
-    // scritto in una lista che promette una cosa che non c'e' piu'.
+    // The list is realigned with what is really on disk: a file deleted
+    // by hand, or lost in an update, must not stay written in a list that
+    // promises something that is no longer there.
     _reconcile();
     return DownloadsState(tracks: storage.downloads);
   }
 
   Future<void> _reconcile() async {
-    // Tollerante di proposito: leggere il disco puo' fallire — nei test non
-    // c'e' nemmeno un percorso applicativo — e un elenco che non si riesce
-    // a riallineare non e' un motivo per far cadere la Libreria.
+    // Tolerant on purpose: reading the disk can fail — in tests there is
+    // not even an application path — and a list that cannot be realigned
+    // is no reason to bring the Library down.
     try {
       final storage = ref.read(storageServiceProvider);
       final onDisk = await ref.read(songPreloaderProvider).downloadedIds();
@@ -57,13 +57,14 @@ class DownloadsController extends Notifier<DownloadsState> {
     } catch (_) {}
   }
 
-  /// Scarica un brano. Se e' gia' nella scorta lo sposta senza riscaricarlo.
+  /// Downloads a track. If it is already in the stock it moves it without
+  /// re-downloading.
   Future<bool> download(Track track) async {
     if (state.has(track.id) || state.isDownloading(track.id)) return true;
     state = state.copyWith(inProgress: {...state.inProgress, track.id: 0});
     try {
-      // La canzone, non il videoclip: e' lo stesso file che il player
-      // cerchera' prima di andare in rete.
+      // The song, not the music video: it is the same file the player
+      // will look for before going to the network.
       final audioId = await ref
           .read(youtubeServiceProvider)
           .audioIdFor(track.id);
@@ -81,8 +82,9 @@ class DownloadsController extends Notifier<DownloadsState> {
           );
       if (result == null) return false;
       await ref.read(storageServiceProvider).addDownload(track);
-      // Il testo insieme al brano: scaricato vuol dire "anche senza rete",
-      // e un brano offline col testo che non si apre e' offline a meta'.
+      // The lyrics along with the track: downloaded means "even without a
+      // network", and an offline track whose lyrics do not open is half
+      // offline.
       try {
         await lyricsFor(ref, title: track.title, artist: track.author);
       } catch (_) {}

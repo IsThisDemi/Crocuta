@@ -3,8 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:crocuta/screens/stats_screen.dart';
 
 void main() {
-  test('il tempo di ascolto si legge, non si converte a mente', () {
-    // "188 minuti" e' un'unita' grezza: sono tre ore e otto.
+  test('listening time reads as hours, no mental conversion needed', () {
+    // "188 minutes" is a raw unit: it is three hours and eight minutes.
     expect(listeningTime(188), '3 h 8 min');
     expect(listeningTime(45), '45 min');
     expect(listeningTime(60), '1 h');

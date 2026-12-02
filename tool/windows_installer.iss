@@ -1,17 +1,18 @@
-; L'installer di Crocuta per Windows, con Inno Setup 6.
-; Lo lancia tool\build_windows.ps1, che passa versione e cartelle:
+; Crocuta's installer for Windows, with Inno Setup 6.
+; Launched by tool\build_windows.ps1, which passes version and folders:
 ;   ISCC /DAppVersion=0.1.0+1 /DSourceDir=... /DOutDir=... windows_installer.iss
 ;
-; Installazione per utente, senza permessi di amministratore: e' un'app
-; personale, e chiedere l'UAC per un lettore musicale sarebbe fuori luogo.
+; Per-user install, without administrator rights: it's a personal app,
+; and asking for UAC for a music player would be out of place.
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
 
 [Setup]
-; Un id fisso: e' cio' che fa riconoscere un aggiornamento come tale
-; invece di installare una seconda copia accanto alla prima.
+; A fixed id: it's what makes an update be recognized as such
+; instead of installing a second copy next to the first.
+
 AppId={{8C3F5A2E-6B1D-4E9A-9F27-3D6C0B5E7A41}
 AppName=Crocuta
 AppVersion={#AppVersion}

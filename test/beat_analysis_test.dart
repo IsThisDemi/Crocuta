@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:crocuta/services/beat_analysis.dart';
 
-/// Una batteria finta: cassa sul primo battito di ogni battuta, charleston
-/// su tutti, silenzio prima e dopo.
+/// A fake drum kit: kick on the first beat of every bar, hi-hat on all of
+/// them, silence before and after.
 Int16List drums({
   required double bpm,
   double lead = 2,
@@ -36,11 +36,11 @@ Int16List drums({
 
 void main() {
   for (final bpm in [120.0, 128.0, 95.0, 140.0]) {
-    test('trova $bpm BPM, i battiti e il battere', () {
+    test('finds $bpm BPM, the beats and the downbeat', () {
       const lead = 2.0, offset = 0.137;
       final g = analyzeBeats(drums(bpm: bpm, lead: lead, offset: offset));
       expect(g.bpm, closeTo(bpm, 1.0));
-      // Il battito vero piu' vicino alla griglia: entro 20 ms.
+      // The true beat nearest to the grid: within 20 ms.
       final beat = 60 / bpm;
       final truth = lead + offset;
       final phaseErr =
@@ -48,24 +48,24 @@ void main() {
                   ((g.firstBeat - truth) / beat).roundToDouble())
               .abs() *
           beat;
-      expect(phaseErr, lessThan(0.02), reason: 'fase');
-      // Il battere cade sulla cassa.
+      expect(phaseErr, lessThan(0.02), reason: 'phase');
+      // The downbeat falls on the kick.
       final bars = (g.firstBar - truth) / (4 * beat);
       expect(
         (bars - bars.roundToDouble()).abs() * 4 * beat,
         lessThan(0.03),
-        reason: 'battere',
+        reason: 'downbeat',
       );
-      // La musica comincia col primo colpo, non allo scadere del silenzio.
+      // The music starts with the first hit, not at the end of the silence.
       expect(g.musicStart, closeTo(lead + offset, 0.05));
       expect(g.musicEnd, closeTo(lead + 40, 0.5));
       expect(g.confidence, greaterThan(0.3));
     });
   }
 
-  test('il mezzo tempo del trap si legge al tempo intero', () {
-    // Cassa ogni due battiti a 140, charleston su tutti: il rullante del
-    // trap. Il periodo che si ripete di piu' e' quello a 70.
+  test('the half tempo of trap is read at the full tempo', () {
+    // Kick every two beats at 140, hi-hat on all of them: the snare of
+    // trap. The period that repeats the most is the one at 70.
     final n = analysisRate * 40;
     final out = Float64List(n);
     final rnd = math.Random(5);
@@ -88,7 +88,7 @@ void main() {
     expect(analyzeBeats(pcm).bpm, closeTo(140, 1.5));
   });
 
-  test('il rumore non ha un tempo di cui fidarsi', () {
+  test('noise has no tempo worth trusting', () {
     final rnd = math.Random(3);
     final noise = Int16List.fromList([
       for (var i = 0; i < analysisRate * 30; i++)
@@ -97,7 +97,7 @@ void main() {
     expect(analyzeBeats(noise).confidence, lessThan(0.3));
   });
 
-  test('la griglia va e torna dal json', () {
+  test('the grid round-trips through json', () {
     const g = BeatGrid(
       bpm: 128,
       firstBeat: 0.5,
@@ -112,20 +112,20 @@ void main() {
     expect(back.barAtOrBefore(10), lessThanOrEqualTo(10));
   });
 
-  test('le feature per le frasi: bassi, medi, acuti e attacchi', () {
+  test('the phrase features: lows, mids, highs and onsets', () {
     final g = analyzeBeats(drums(bpm: 120, length: 30));
     const dims = BeatGrid.featureDims;
     expect(g.features.length % dims, 0);
     final frames = g.features.length ~/ dims;
-    // Mezzo secondo l'uno, per tutto il brano (2 + 30 + 3 secondi).
+    // Half a second each, for the whole track (2 + 30 + 3 seconds).
     expect(frames, inInclusiveRange(68, 70));
     double at(double t, int d) =>
         g.features[(t * BeatGrid.featureRate).floor() * dims + d];
-    // Nel silenzio prima della musica niente; dentro, la cassa nei bassi.
+    // In the silence before the music nothing; inside, the kick in the lows.
     expect(at(0.5, 0), lessThan(-60));
     expect(at(10, 0), greaterThan(at(0.5, 0) + 30));
     expect(at(10, 3), greaterThan(at(0.5, 3)));
-    // E tornano dal json.
+    // And they come back from the json.
     final back = BeatGrid.fromJson(g.toJson());
     expect(back.features.length, g.features.length);
   });

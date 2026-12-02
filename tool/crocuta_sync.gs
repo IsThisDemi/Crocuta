@@ -1,35 +1,35 @@
 /**
- * Crocuta — sincronizzazione fra dispositivi.
+ * Crocuta — sync between devices.
  *
- * Da incollare in https://script.google.com come nuovo progetto, poi
- * Distribuisci → Nuova distribuzione → Web app, con:
- *   Esegui come:        Io
- *   Chi ha accesso:     Chiunque
+ * Paste it into https://script.google.com as a new project, then
+ * Deploy → New deployment → Web app, with:
+ *   Execute as:        Me
+ *   Who has access:    Anyone
  *
- * Poi in Crocuta: Impostazioni -> Sync -> Set Up Sync, e incolla l'URL
- * della distribuzione (finisce con /exec). Sugli altri dispositivi si
- * incolla invece il codice di "Copy Setup Code".
+ * Then in Crocuta: Settings -> Sync -> Set Up Sync, and paste the
+ * deployment URL (it ends with /exec). On the other devices paste the
+ * code from "Copy Setup Code" instead.
  *
- * "Chiunque" e' necessario perche' l'app non fa il login con Google: la
- * protezione e' un segreto. Non serve sceglierlo: lo genera l'app, e lo
- * script adotta il primo che riceve e da li' in poi accetta solo quello.
- * Non e' autenticazione vera — chi avesse URL e segreto leggerebbe la
- * libreria — quindi qui non va niente che ti dispiacerebbe far leggere.
- * Per preferiti e ascolti va bene.
+ * "Anyone" is necessary because the app doesn't sign in with Google: the
+ * protection is a secret. You don't need to pick it: the app generates it,
+ * and the script adopts the first one it receives and from then on accepts
+ * only that one. It's not real authentication — whoever had the URL and
+ * the secret could read the library — so nothing should go here that you
+ * would mind having read. For favorites and plays it's fine.
  *
- * Per ricominciare con un segreto nuovo: Impostazioni progetto -> Proprieta'
- * dello script, cancella "secret".
+ * To start over with a new secret: Project settings -> Script
+ * properties, delete "secret".
  *
- * I dati stanno in un file JSON dentro il TUO Drive, non in questo script.
+ * The data lives in a JSON file inside YOUR Drive, not in this script.
  */
 
-// Vuoto: si adotta il primo segreto ricevuto. Se preferisci fissarlo a
-// mano, scrivilo qui e usa lo stesso nel codice di configurazione.
+// Empty: the first secret received is adopted. If you prefer to fix it
+// by hand, write it here and use the same one in the setup code.
 const SECRET = '';
 
-// Il file viene creato al primo salvataggio. Il nome e' quello di quando
-// l'app si chiamava Yeen Music, e resta: cambiarlo vorrebbe dire non
-// trovare piu' i dati gia' sincronizzati sul Drive di chi la usa.
+// The file is created on the first save. The name is the one from when
+// the app was called Yeen Music, and it stays: changing it would mean
+// not finding the data already synced on the user's Drive.
 const FILE_NAME = 'yeen-music-sync.json';
 
 function doGet(e) {
@@ -42,13 +42,13 @@ function doPost(e) {
   try {
     body = JSON.parse(e.postData.contents);
   } catch (err) {
-    return _json({ error: 'corpo non leggibile' });
+    return _json({ error: 'unreadable body' });
   }
   if (!_allowed(body.secret)) return _deny();
-  if (body.action !== 'put') return _json({ error: 'azione sconosciuta' });
+  if (body.action !== 'put') return _json({ error: 'unknown action' });
 
-  // Il blocco evita che due dispositivi che salvano nello stesso istante
-  // si sovrascrivano a meta' file.
+  // The lock keeps two devices saving at the same instant from
+  // overwriting each other mid-file.
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -59,8 +59,9 @@ function doPost(e) {
   }
 }
 
-// Il segreto fissato qui sopra o, se vuoto, quello adottato alla prima
-// richiesta. Uno corto non si adotta: sarebbe facile da indovinare.
+// The secret fixed above or, if empty, the one adopted at the first
+// request. A short one isn't adopted: it would be easy to guess.
+
 function _allowed(given) {
   given = given || '';
   if (SECRET) return given === SECRET;
@@ -107,5 +108,5 @@ function _json(obj) {
 }
 
 function _deny() {
-  return _json({ error: 'segreto non valido' });
+  return _json({ error: 'invalid secret' });
 }

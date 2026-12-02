@@ -14,55 +14,55 @@ import '../widgets/sub_page.dart';
 import '../widgets/spot_layouts.dart';
 import '../design/spot.dart';
 
-/// Una categoria: un grappolo di copertine a macchia, prese dalle sue
-/// playlist, col nome sotto in grande.
+/// A category: a cluster of blob covers, taken from its
+/// playlists, with the name below in large type.
 ///
-/// YouTube Music per le categorie da' solo nome e colore, niente immagine:
-/// le copertine sono quelle delle prime playlist della categoria, dalla
-/// stessa richiesta che serve comunque ad aprirla, fatta prima. Il colore
-/// di YouTube non riempie piu' la tessera — Macchia e' nera, e il colore
-/// pieno lo ha solo l'accento — ma resta come bagliore dietro il grappolo:
-/// abbastanza per distinguere a colpo d'occhio Chill da Workout.
+/// For categories YouTube Music gives only a name and a color, no image:
+/// the covers are those of the category's first playlists, from the
+/// same request that's needed anyway to open it, made earlier. YouTube's
+/// color no longer fills the tile — Macchia is black, and only the accent
+/// has full color — but it stays as a glow behind the cluster:
+/// enough to tell Chill from Workout at a glance.
 class CategoryTile extends ConsumerWidget {
   final BrowseCategory category;
 
   const CategoryTile({super.key, required this.category});
 
-  /// Il contrasto minimo del bianco dietro il nome: la soglia del testo
-  /// grande e in grassetto.
+  /// The minimum contrast of the white behind the name: the threshold for
+  /// large bold text.
   static const minContrast = 3.2;
 
-  /// Quanto scurisce, in fondo a sinistra, il velo dietro il nome.
+  /// How much the scrim behind the name darkens, at the bottom left.
   ///
-  /// E' il valore piu' debole che il velo ha dove sta il testo — al
-  /// massimo e' piu' scuro — e su questo si misura il contrasto.
+  /// It's the weakest value the scrim has where the text sits — at
+  /// most it's darker — and the contrast is measured on that.
   static const scrimUnderTitle = 0.22;
 
-  /// Il velo nero come lo vede il testo, da comporre sopra un colore.
+  /// The black scrim as the text sees it, to composite over a color.
   static const _scrim = Color.fromRGBO(0, 0, 0, scrimUnderTitle);
 
-  /// Il colore della tessera visto dietro il nome, velo compreso.
+  /// The tile's color as seen behind the name, scrim included.
   static Color underTitle(Color tone) => Color.alphaBlend(_scrim, tone);
 
-  /// Il colore di YouTube reso vivace, come le tessere di Apple Music:
-  /// (in alto a sinistra, in basso a destra).
+  /// YouTube's color made vivid, like Apple Music's tiles:
+  /// (top left, bottom right).
   ///
-  /// Prima si scuriva tutta la tessera finche' il bianco non arrivava a
-  /// 3,2:1, e i gialli e gli arancioni ("Commute", "Energize") diventavano
-  /// verde oliva e senape: un giallo saturo e' chiarissimo, e scurito resta
-  /// giallo spento, non diventa un giallo scuro. Adesso:
+  /// Before, the whole tile was darkened until white reached
+  /// 3.2:1, and yellows and oranges ("Commute", "Energize") became
+  /// olive green and mustard: a saturated yellow is very light, and darkened stays
+  /// a dull yellow, it doesn't become a dark yellow. Now:
   ///
-  /// - i gialli girano verso l'arancione, che scurito resta caldo e acceso;
-  /// - la saturazione si alza, perche' i colori di YouTube sono spesso
-  ///   pastello, e un pastello scurito va verso il grigio;
-  /// - la luce si ferma a meta', e si abbassa solo quanto serve al testo,
-  ///   misurando il contrasto vero e non la "luce" HSL;
-  /// - il nome ha dietro un velo scuro leggero in basso a sinistra, che
-  ///   porta il contrasto dove serve senza spegnere tutta la tessera;
-  /// - il fondo della sfumatura e' la stessa tinta piu' profonda, appena
-  ///   girata verso il rosso, non la stessa tinta verso il grigio.
+  /// - yellows turn toward orange, which darkened stays warm and bright;
+  /// - saturation goes up, because YouTube's colors are often
+  ///   pastel, and a darkened pastel goes toward gray;
+  /// - lightness stops halfway, and goes down only as much as the text needs,
+  ///   measuring the real contrast and not HSL "lightness";
+  /// - the name has a light dark scrim behind it at the bottom left, which
+  ///   brings the contrast where needed without dimming the whole tile;
+  /// - the bottom of the gradient is the same hue deeper, turned slightly
+  ///   toward red, not the same hue toward gray.
   ///
-  /// I grigi restano grigi: alzarne la saturazione inventerebbe un colore.
+  /// Grays stay gray: raising their saturation would invent a color.
   static (Color, Color) tones(int color) {
     var hsl = HSLColor.fromColor(Color(color));
     final grey = hsl.saturation < 0.12;
@@ -76,9 +76,9 @@ class CategoryTile extends ConsumerWidget {
         _contrastOnWhite(underTitle(hsl.toColor())) < minContrast) {
       hsl = hsl.withLightness(hsl.lightness - 0.01);
     }
-    // Le tinte calde scendono verso il rosso, come una brace; le altre
-    // restano dove sono, piu' profonde: un blu che gira verso il ciano o
-    // un verde verso il giallo si schiarirebbero invece di scendere.
+    // Warm hues go down toward red, like an ember; the others
+    // stay where they are, deeper: a blue turning toward cyan or a
+    // green toward yellow would get lighter instead of going down.
     final warm = !grey && hsl.hue < 45;
     final bottom = hsl
         .withHue(warm ? (hsl.hue - 8).clamp(0.0, 360.0) : hsl.hue)
@@ -87,13 +87,13 @@ class CategoryTile extends ConsumerWidget {
     return (hsl.toColor(), bottom.toColor());
   }
 
-  /// I gialli (fra 38 e 62 gradi) verso l'arancione, fra 26 e 38; i
-  /// verde lime (fra 62 e 125) verso il verde pieno, fra 100 e 125.
+  /// Yellows (between 38 and 62 degrees) toward orange, between 26 and 38;
+  /// lime greens (between 62 and 125) toward full green, between 100 and 125.
   ///
-  /// Il giallo e' l'unica tinta che non sopporta di essere scurita: a
-  /// meta' luce e' gia' senape, e il lime e' gia' oliva. L'arancione e il
-  /// verde accanto invece reggono, e nella griglia si leggono ancora come
-  /// "il caldo" e "il fresco" che YouTube voleva dire.
+  /// Yellow is the only hue that can't stand being darkened: at
+  /// half lightness it's already mustard, and lime is already olive. Orange and the
+  /// green next to it hold up, and in the grid they still read as
+  /// "the warm" and "the cool" that YouTube meant.
   static double _awayFromYellow(double hue) {
     if (hue >= 38 && hue < 62) return 26 + (hue - 38) * 12 / 24;
     if (hue >= 62 && hue < 125) return 100 + (hue - 62) * 25 / 63;
@@ -103,7 +103,7 @@ class CategoryTile extends ConsumerWidget {
   static double _contrastOnWhite(Color c) =>
       1.05 / (c.computeLuminance() + 0.05);
 
-  /// Quante copertine nel grappolo.
+  /// How many covers in the cluster.
   static const covers = 3;
 
   @override
@@ -150,8 +150,8 @@ class _CategoryClusterState extends State<_CategoryCluster> {
   @override
   Widget build(BuildContext context) {
     final tone = widget.tone;
-    // Il tono di YouTube e' scurito per reggere il bianco sopra: per il
-    // bagliore e per il nome sotto il mouse lo si riaccende un poco.
+    // YouTube's tone is darkened to hold the white on top: for the
+    // glow and for the name under the mouse it's lit up a little again.
     final lit = Color.lerp(tone, Colors.white, 0.3)!;
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -172,8 +172,8 @@ class _CategoryClusterState extends State<_CategoryCluster> {
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      // Il bagliore: il colore della categoria che trapela
-                      // da dietro le copertine e sfuma nel nero.
+                      // The glow: the category's color showing through
+                      // from behind the covers and fading into black.
                       Positioned(
                         left: -size * 0.3,
                         top: -size * 0.3,
@@ -244,8 +244,8 @@ class _CategoryClusterState extends State<_CategoryCluster> {
   }
 }
 
-/// Finche' le copertine non arrivano: una macchia del colore della
-/// categoria, smorzata, dove andra' quella grande del grappolo.
+/// Until the covers arrive: a blob in the category's color,
+/// muted, where the cluster's large one will go.
 class _Placeholder extends StatelessWidget {
   final String seed;
   final Color color;
@@ -275,28 +275,28 @@ class _Placeholder extends StatelessWidget {
   }
 }
 
-/// Una griglia di tessere che si adatta alla larghezza.
+/// A grid of tiles that adapts to the width.
 ///
-/// Non scorre da sola: sta dentro le liste della pagina, che scorrono loro.
+/// It doesn't scroll on its own: it sits inside the page's lists, which scroll.
 class CategoryGrid extends StatelessWidget {
   final List<BrowseCategory> items;
 
-  /// Se dato, la griglia mostra solo righe piene: tante colonne quante ne
-  /// entrano, per questo numero di righe, e le categorie che avanzano
-  /// restano nella pagina di tutte le categorie.
+  /// If given, the grid shows only full rows: as many columns as
+  /// fit, for this number of rows, and the leftover categories
+  /// stay in the all-categories page.
   ///
-  /// Nella pagina della ricerca otto tessere fisse su cinque colonne
-  /// lasciavano una seconda riga con due buchi: il numero giusto dipende
-  /// dalla larghezza, quindi lo sceglie la griglia e non chi la usa.
+  /// On the search page eight fixed tiles over five columns
+  /// left a second row with two holes: the right number depends
+  /// on the width, so the grid chooses it and not whoever uses it.
   final int? rows;
 
   const CategoryGrid({super.key, required this.items, this.rows});
 
-  /// Quante colonne entrano in una larghezza: tessere da circa 200 pixel,
-  /// mai meno di due — sul telefono — e mai piu' di sei.
+  /// How many columns fit in a width: tiles of about 200 pixels,
+  /// never fewer than two — on a phone — and never more than six.
   static int columnsFor(double width) => (width / 200).floor().clamp(2, 6);
 
-  /// Il lato del grappolo in una tessera larga [tile].
+  /// The cluster's side in a tile [tile] wide.
   static double clusterFor(double tile) => (tile * 0.62).clamp(84.0, 132.0);
 
   static const titleGap = 10.0;
@@ -314,16 +314,16 @@ class CategoryGrid extends StatelessWidget {
           var shown = items;
           if (rows case final rows?) {
             final fit = items.length.clamp(0, columns * rows);
-            // Solo righe intere; se non ne basta neanche una, si mostra
-            // quello che c'e' piuttosto che niente.
+            // Only whole rows; if not even one fits, we show
+            // what there is rather than nothing.
             shown = items
                 .take(fit < columns ? fit : fit - fit % columns)
                 .toList();
           }
           return GridView.builder(
             shrinkWrap: true,
-            // Il bagliore dietro i grappoli esce dalle tessere: tagliato al
-            // bordo della griglia si vedrebbe uno spigolo dritto.
+            // The glow behind the clusters spills out of the tiles: cut at the
+            // grid's edge it would show a straight edge.
             clipBehavior: Clip.none,
             physics: const NeverScrollableScrollPhysics(),
             padding: EdgeInsets.zero,
@@ -331,7 +331,7 @@ class CategoryGrid extends StatelessWidget {
               crossAxisCount: columns,
               crossAxisSpacing: gap,
               mainAxisSpacing: AppSpacing.lg,
-              // Grappolo, spazio, nome: niente di piu', il resto e' nero.
+              // Cluster, space, name: nothing more, the rest is black.
               mainAxisExtent: clusterFor(tile) + titleGap + titleSize * 1.1 + 4,
             ),
             itemCount: shown.length,
@@ -343,7 +343,7 @@ class CategoryGrid extends StatelessWidget {
   }
 }
 
-/// Tutte le categorie, a gruppi.
+/// All the categories, in groups.
 class CategoriesScreen extends ConsumerWidget {
   const CategoriesScreen({super.key});
 
@@ -372,7 +372,7 @@ class CategoriesScreen extends ConsumerWidget {
   }
 }
 
-/// Una categoria aperta: le sue playlist, a file.
+/// An open category: its playlists, in rows.
 class CategoryScreen extends ConsumerWidget {
   final BrowseCategory category;
 

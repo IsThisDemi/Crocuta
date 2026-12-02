@@ -8,21 +8,22 @@ import Speech
   import FlutterMacOS
 #endif
 
-/// Il riconoscimento vocale dell'assistente interno, su iPhone e Mac.
+/// Speech recognition for the internal assistant, on iPhone and Mac.
 ///
-/// Nostro e non del pacchetto speech_to_text, per due cose che il pacchetto
-/// sbagliava:
+/// Ours and not the speech_to_text package's, for two things the package
+/// got wrong:
 ///
-/// - usava il microfono degli AirPods. Aperto quello, il sistema passa gli
-///   AirPods in modalita' chiamata (HFP): mono, ovattati, "come in
-///   chiamata". Qui si ascolta col microfono del Mac o dell'iPhone, e gli
-///   AirPods restano in alta qualita'.
-/// - teneva il microfono aperto per sempre, anche finito di ascoltare: un
-///   AVAudioEngine creato all'inizio e mai liberato. Qui il motore nasce a
-///   ogni ascolto e muore subito dopo.
+/// - it used the AirPods' microphone. Once that is open, the system puts
+///   the AirPods in call mode (HFP): mono, muffled, "as in a call". Here
+///   we listen with the Mac's or the iPhone's microphone, and the AirPods
+///   stay in high quality.
+/// - it kept the microphone open forever, even after listening ended: an
+///   AVAudioEngine created at the start and never released. Here the
+///   engine is born at every listen and dies right after.
 ///
-/// Stesso file nei due progetti (ios/Runner e macos/Runner): le differenze
-/// sono la sessione audio di iOS e la scelta del microfono sul Mac.
+/// The same file in the two projects (ios/Runner and macos/Runner): the
+/// differences are the iOS audio session and the microphone choice on the
+/// Mac.
 final class VoiceRecognizer: NSObject {
   static let shared = VoiceRecognizer()
 
@@ -56,7 +57,7 @@ final class VoiceRecognizer: NSObject {
     }
   }
 
-  // MARK: - Permessi
+  // MARK: - Permissions
 
   private func authorize(_ result: @escaping FlutterResult) {
     SFSpeechRecognizer.requestAuthorization { status in
@@ -76,7 +77,7 @@ final class VoiceRecognizer: NSObject {
     }
   }
 
-  // MARK: - Ascolto
+  // MARK: - Listening
 
   private func start(locale: String?, result: @escaping FlutterResult) {
     teardown(keepTask: false)
@@ -91,9 +92,9 @@ final class VoiceRecognizer: NSObject {
 
     do {
       #if os(iOS)
-        // Registrazione col microfono dell'iPhone: niente .allowBluetooth,
-        // che sceglierebbe quello degli AirPods e li metterebbe in
-        // modalita' chiamata. L'uscita resta sulle cuffie (A2DP).
+        // Recording with the iPhone's microphone: no .allowBluetooth,
+        // which would pick the AirPods' one and put them in call mode.
+        // Output stays on the headphones (A2DP).
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(
           .playAndRecord, mode: .measurement,
@@ -152,8 +153,8 @@ final class VoiceRecognizer: NSObject {
     }
   }
 
-  /// Ferma il microfono e lo libera. Con [keepTask] il riconoscimento
-  /// finisce di elaborare quello che ha gia' sentito e manda il risultato.
+  /// Stops the microphone and releases it. With [keepTask] the recognition
+  /// finishes processing what it has already heard and sends the result.
   private func teardown(keepTask: Bool) {
     if let engine {
       engine.inputNode.removeTap(onBus: 0)
@@ -180,7 +181,7 @@ final class VoiceRecognizer: NSObject {
     var sum: Float = 0
     for i in 0..<n { sum += data[i] * data[i] }
     let rms = sqrt(sum / Float(n))
-    // Da circa -50 dB (silenzio) a -10 dB (voce vicina), in 0-1.
+    // From about -50 dB (silence) to -10 dB (close voice), in 0-1.
     let db = 20 * log10(max(rms, 1e-6))
     let level = max(0, min(1, (db + 50) / 40))
     DispatchQueue.main.async {
@@ -189,8 +190,8 @@ final class VoiceRecognizer: NSObject {
   }
 
   #if os(macOS)
-    /// Il microfono del Mac, se c'e': quello che non mette gli AirPods in
-    /// modalita' chiamata.
+    /// The Mac's microphone, if there is one: the one that does not put the
+    /// AirPods in call mode.
     static func builtInMicrophone() -> AudioDeviceID? {
       var address = AudioObjectPropertyAddress(
         mSelector: kAudioHardwarePropertyDevices,

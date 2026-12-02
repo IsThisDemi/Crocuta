@@ -3,12 +3,12 @@ import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 
-/// Il mini player del Mac, la finestrina che resta sopra le altre app.
+/// The Mac's mini player, the small window that stays above other apps.
 ///
-/// La finestra e' nativa (macos/Runner/MiniPlayerController.swift) e prende
-/// i dati dallo stesso `crocuta/now_playing` del Centro di Controllo: da qui
-/// la si apre e la si chiude soltanto. Altrove non esiste, e ogni chiamata
-/// non fa niente.
+/// The window is native (macos/Runner/MiniPlayerController.swift) and takes
+/// its data from the same `crocuta/now_playing` as Control Center: from
+/// here it's only opened and closed. Elsewhere it doesn't exist, and every
+/// call does nothing.
 class MiniPlayerWindow {
   MiniPlayerWindow._();
 
@@ -16,19 +16,19 @@ class MiniPlayerWindow {
 
   static bool get isSupported => Platform.isMacOS;
 
-  /// Apre il mini player, o lo chiude se e' gia' aperto (come ⌥⌘M).
+  /// Opens the mini player, or closes it if it's already open (like ⌥⌘M).
   static Future<void> toggle() => _call('toggle');
 
   static Future<void> show() => _call('show');
 
   static Future<void> hide() => _call('hide');
 
-  /// La musica del brano in ascolto, per la macchia del mini player che
-  /// si muove con lei come quelle dell'app (vedi BeatPulse): i colpi di
-  /// basso, quelli di rullante e l'energia, [rate] valori al secondo dal
-  /// secondo zero del brano. Si manda una volta per brano: la finestra li
-  /// legge da se' alla sua posizione, anche con l'app nascosta, quando
-  /// Flutter non disegna e non saprebbe dirle niente.
+  /// The music of the track being played, for the mini player's blob that
+  /// moves with it like the app's ones (see BeatPulse): the bass hits, the
+  /// snare hits and the energy, [rate] values per second from second zero
+  /// of the track. Sent once per track: the window reads them by itself at
+  /// its position, even with the app hidden, when Flutter isn't drawing
+  /// and couldn't tell it anything.
   static Future<void> setMusic({
     required double rate,
     required Float32List pulse,
@@ -41,12 +41,11 @@ class MiniPlayerWindow {
     'energy': energy,
   });
 
-  /// Il brano e' cambiato e la sua musica non c'e' ancora: la macchia
-  /// respira soltanto.
+  /// The track has changed and its music isn't there yet: the blob only
+  /// breathes.
   static Future<void> clearMusic() => _call('music', null);
 
-  /// Quanto si muove la macchia con la musica: lo slider delle
-  /// Impostazioni, 0-2.
+  /// How much the blob moves with the music: the Settings slider, 0-2.
   static Future<void> setMusicIntensity(double value) =>
       _call('musicIntensity', value);
 
@@ -55,9 +54,9 @@ class MiniPlayerWindow {
     try {
       await _channel.invokeMethod<void>(method, args);
     } on MissingPluginException {
-      // Nei test e nei build senza il lato nativo: niente finestra.
+      // In tests and in builds without the native side: no window.
     } on PlatformException {
-      // Idem: un mini player che non si apre non deve rompere altro.
+      // Same: a mini player that doesn't open must not break anything else.
     }
   }
 }

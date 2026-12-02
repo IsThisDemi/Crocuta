@@ -12,8 +12,8 @@ import FlutterMacOS
 ///
 /// Falls back to `NSVisualEffectView` (the pre-26 material) when the system
 /// is older, so the spike still renders something sensible.
-/// Costruisce la vista nativa. Su macOS la factory restituisce
-/// direttamente un NSView: il protocollo FlutterPlatformView e' solo iOS.
+/// Builds the native view. On macOS the factory returns an NSView
+/// directly: the FlutterPlatformView protocol is iOS only.
 class GlassPlatformView: NSObject {
   private let container: NSView
 
@@ -27,8 +27,8 @@ class GlassPlatformView: NSObject {
       let glass = capsule
         ? CapsuleGlassView(frame: frame) : NSGlassEffectView(frame: frame)
       glass.cornerRadius = radius
-      // Il vetro "clear" e' quello della lente che Apple mette sotto il
-      // dito: quasi niente materiale, solo la rifrazione dei bordi.
+      // The "clear" glass is the lens Apple puts under the finger: almost
+      // no material, only the refraction of the edges.
       if params["clear"] as? Bool == true { glass.style = .clear }
       if let tint = params["tintArgb"] as? NSNumber {
         glass.tintColor = GlassPlatformView.color(from: tint.uint32Value)
@@ -44,12 +44,12 @@ class GlassPlatformView: NSObject {
       container = fallback
     }
 
-    // NIENTE alphaValue, come sulla gemella iOS. Abbassare l'opacita' di
-    // una vista a effetto la obbliga a comporsi in un passaggio fuori
-    // schermo, e il materiale si appiattisce: il vetro perde la rifrazione
-    // e resta una velatura. Era il motivo per cui il nostro sembrava
-    // spento accanto a quello di Apple Music. Se servisse smorzarlo, la
-    // leva giusta e' il tintColor dell'effetto, non l'opacita'.
+    // NO alphaValue, as on the iOS twin. Lowering the opacity of an effect
+    // view forces it to composite in an offscreen pass, and the material
+    // flattens: the glass loses its refraction and is left a mere veil.
+    // That was why ours looked dull next to Apple Music's. If it ever needs
+    // toning down, the right lever is the effect's tintColor, not the
+    // opacity.
 
     container.autoresizingMask = [.width, .height]
     super.init()
@@ -67,12 +67,12 @@ class GlassPlatformView: NSObject {
   var view: NSView { container }
 }
 
-/// Vetro a capsula: il raggio segue l'altezza a ogni layout.
+/// Capsule glass: the radius follows the height on every layout.
 ///
-/// Serve alla lente della barra, che cresce e si ritrae mentre la si
-/// trascina: un raggio fisso, scelto per una sola altezza, a meta'
-/// animazione sarebbe troppo grande o troppo piccolo. Su iOS lo stesso
-/// lo fa `cornerConfiguration = .capsule()`.
+/// It serves the bar's lens, which grows and shrinks while it's dragged: a
+/// fixed radius, chosen for a single height, would be too big or too small
+/// midway through the animation. On iOS `cornerConfiguration = .capsule()`
+/// does the same.
 @available(macOS 26.0, *)
 private class CapsuleGlassView: NSGlassEffectView {
   override func layout() {

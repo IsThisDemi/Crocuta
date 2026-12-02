@@ -7,9 +7,9 @@ import 'package:crocuta/screens/stats_screen.dart';
 import 'support/capture.dart';
 import 'support/fake_player.dart';
 
-// Nomi inventati. Le copertine puntano a un URL che in test non risolve:
-// serve proprio a verificare che il ripiego con l'iniziale regga, invece
-// di lasciare un buco nella riga.
+// Made-up names. The covers point to a URL that does not resolve in tests:
+// that is exactly what checks the initial-letter fallback holds up, instead
+// of leaving a hole in the row.
 const _tracks = [
   Track(
     id: 'a',
@@ -29,7 +29,7 @@ const _tracks = [
     author: 'Vetro Sottile',
     thumbnailUrl: 'https://example.invalid/c.jpg',
   ),
-  // Senza copertina: deve cadere sull'iniziale.
+  // No cover: it must fall back to the initial.
   Track(id: 'd', title: 'Nebbia', author: 'Terzo Piano', thumbnailUrl: ''),
 ];
 
@@ -51,14 +51,14 @@ class _FakeRecents extends RecentlyPlayedController {
 }
 
 void main() {
-  testWidgets('cattura: statistiche', (tester) async {
+  testWidgets('capture: statistics', (tester) async {
     await capture(
       tester,
       const StatsScreen(),
       name: 'stats',
       overrides: [
-        // listBottomPadding osserva il player, che senza questo aprirebbe
-        // libmpv e fallirebbe con "MediaKit.ensureInitialized".
+        // listBottomPadding watches the player, which without this would open
+        // libmpv and fail with "MediaKit.ensureInitialized".
         playerProvider.overrideWith(FakePlayer.new),
         statsProvider.overrideWith(_FakeStats.new),
         recentlyPlayedProvider.overrideWith(_FakeRecents.new),

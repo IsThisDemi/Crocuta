@@ -3,20 +3,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:crocuta/services/app_update.dart';
 
 void main() {
-  test('le versioni si confrontano per numeri, non per testo', () {
+  test('versions compare by number, not by text', () {
     expect(isNewerVersion('1.5.0', '1.4.0'), isTrue);
     expect(isNewerVersion('1.10.0', '1.9.3'), isTrue);
     expect(isNewerVersion('v2.0', '1.99.99'), isTrue);
     expect(isNewerVersion('1.4.0', '1.4.0'), isFalse);
-    // Il numero di build non fa una versione nuova: la 1.4.0 ripubblicata
-    // non si propone a chi ce l'ha gia'.
+    // The build number doesn't make a new version: a republished 1.4.0
+    // isn't offered to someone who already has it.
     expect(isNewerVersion('1.4.0', '1.4.0+6'), isFalse);
     expect(isNewerVersion('1.4.0', '1.5.0'), isFalse);
     expect(isNewerVersion('1.4.1', '1.4'), isTrue);
     expect(versionParts('v1.4.0-beta2'), [1, 4, 0]);
   });
 
-  test("l'impronta di un file in SHA256SUMS", () {
+  test("a file's hash in SHA256SUMS", () {
     final a = 'a' * 64, b = 'B' * 64;
     final sums =
         '$a  Crocuta-1.5.0-android-arm64.apk\n'
@@ -26,7 +26,7 @@ void main() {
     expect(checksumFor(sums, 'altro.apk'), isNull);
   });
 
-  test('una release da GitHub: versione, APK e note in breve', () {
+  test('a GitHub release: version, APK and short notes', () {
     final r = AppRelease.fromJson({
       'tag_name': 'v1.5.0',
       'html_url': 'https://github.com/IsThisDemi/Crocuta/releases/tag/v1.5.0',
@@ -54,7 +54,7 @@ void main() {
     );
   });
 
-  test('bozze e anteprime non sono aggiornamenti', () {
+  test('drafts and prereleases are not updates', () {
     expect(
       AppRelease.fromJson({
         'tag_name': 'v9.0.0',

@@ -4,13 +4,13 @@ import 'package:flutter/material.dart';
 
 import '../design/app_theme.dart';
 
-/// L'icona dell'app, disegnata qui: la C fatta di macchie.
+/// The app icon, drawn here: the C made of spots.
 ///
-/// E' lo stesso disegno di tool/make_icons.py — tre anelli di macchie sugli
-/// stessi tredici raggi, grandi sul dorso della C e piccole alle punte, con
-/// gli stessi numeri — ma senza il fondo dell'icona, e con le macchie nel
-/// colore del brano. Cosi' anche il marchio, accanto al nome nella tana,
-/// cambia con la musica come tutto il resto.
+/// It's the same drawing as tool/make_icons.py — three rings of spots on
+/// the same thirteen rays, big on the back of the C and small at the tips,
+/// with the same numbers — but without the icon's background, and with the
+/// spots in the track's color. This way the mark too, next to the name in
+/// the den, changes with the music like everything else.
 class CrocutaMark extends StatelessWidget {
   final double size;
 
@@ -34,7 +34,7 @@ class _MarkPainter extends CustomPainter {
 
   _MarkPainter(this.accent);
 
-  // Gli stessi numeri di tool/make_icons.py.
+  // The same numbers as tool/make_icons.py.
   static const _rings = [0.335, 0.255, 0.175];
   static const _rays = 13;
   static const _gap = 58 * math.pi / 180;
@@ -46,8 +46,8 @@ class _MarkPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final n = size.width;
 
-    // Solo le macchie, senza fondo: sono loro a prendere il colore del
-    // brano, e accanto al nome bastano a dire che e' Crocuta.
+    // Only the spots, no background: they are what takes the track's
+    // color, and next to the name they're enough to say it's Crocuta.
     final spot = Paint()..color = accent;
     final cx = n * (0.5 + _shift), cy = n * 0.5;
     for (var ring = 0; ring < _rings.length; ring++) {

@@ -2,15 +2,15 @@ import AppIntents
 import Flutter
 import Foundation
 
-// MARK: - Il catalogo
+// MARK: - The catalogue
 
-/// L'elenco delle cose che Siri puo' nominare, piu' la casella della posta.
+/// The list of things Siri can name, plus the mailbox.
 ///
-/// Sta in `UserDefaults` e non in memoria per un motivo preciso: gli App
-/// Intents possono girare in un processo che non e' quello dell'app, e
-/// possono girare quando l'app non c'e' affatto. Una variabile statica
-/// sarebbe vuota proprio nel caso che conta — "riproduci X" a telefono in
-/// tasca, con Crocuta chiusa da ieri.
+/// It lives in `UserDefaults` and not in memory for a precise reason: App
+/// Intents can run in a process that is not the app's, and can run when
+/// the app is not there at all. A static variable would be empty exactly
+/// in the case that matters: "play X" with the phone in a pocket, with
+/// Crocuta closed since yesterday.
 enum SiriCatalog {
   private static let indexKey = "crocuta.siri.index"
   private static let commandKey = "crocuta.siri.command"
@@ -32,7 +32,7 @@ enum SiriCatalog {
     var playlists: [Named] = []
   }
 
-  /// Scritto da Dart a ogni cambiamento della libreria.
+  /// Written by Dart on every change to the library.
   static func save(_ json: String) {
     UserDefaults.standard.set(json, forKey: indexKey)
   }
@@ -46,16 +46,16 @@ enum SiriCatalog {
     return index
   }
 
-  /// Un intent non esegue niente: deposita qui e se ne va.
+  /// An intent executes nothing: it drops the command here and leaves.
   static func put(_ action: String, _ value: String? = nil) {
     var command = ["action": action]
     if let value { command["value"] = value }
     UserDefaults.standard.set(command, forKey: commandKey)
   }
 
-  /// Legge e cancella. Il "e cancella" e' la parte importante: e' cio' che
-  /// garantisce che lo stesso comando non venga eseguito due volte quando
-  /// Dart lo ritira sia sul risveglio sia sul messaggio di sveglia.
+  /// Reads and deletes. The "and deletes" is the important part: it is what
+  /// guarantees that the same command is not executed twice when Dart
+  /// picks it up both on wake-up and on the wake-up message.
   static func takeCommand() -> [String: String]? {
     guard
       let command = UserDefaults.standard.dictionary(forKey: commandKey)
@@ -66,21 +66,21 @@ enum SiriCatalog {
   }
 }
 
-/// Confronto come lo farebbe una persona: senza accenti, senza maiuscole.
-/// Siri trascrive "Perche'" in mille modi diversi.
+/// Comparison as a person would do it: without accents, without capitals.
+/// Siri transcribes "Perche'" in a thousand different ways.
 private func fuzzyMatch(_ haystack: String, _ needle: String) -> Bool {
   let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
   return haystack.range(of: needle, options: options) != nil
 }
 
-// MARK: - Le entita'
+// MARK: - The entities
 
-/// Un brano della tua libreria.
+/// A track in your library.
 ///
-/// Siri non accetta testo libero nelle frasi: genera una frase per ogni
-/// valore che l'app dichiara. Questa entita' *e'* l'elenco dei valori, ed
-/// e' il motivo per cui "riproduci X su Crocuta" funziona per la roba
-/// tua e non per il catalogo intero di YouTube Music.
+/// Siri does not accept free text in phrases: it generates a phrase for
+/// each value the app declares. This entity *is* the list of values, and
+/// it is the reason why "play X on Crocuta" works for your own stuff and
+/// not for YouTube Music's whole catalogue.
 struct CrocutaSong: AppEntity {
   let id: String
   let title: String
@@ -107,9 +107,9 @@ struct CrocutaSongQuery: EntityStringQuery {
       .map { CrocutaSong(id: $0.id, title: $0.title, artist: $0.artist) }
   }
 
-  /// Quelli che Siri propone e indicizza per primi. L'ordine arriva gia'
-  /// giusto da Dart — preferiti, poi playlist, poi recenti — quindi qui si
-  /// taglia e basta.
+  /// The ones Siri suggests and indexes first. The order already arrives
+  /// right from Dart (favorites, then playlists, then recents), so here
+  /// it is just cut.
   func suggestedEntities() async throws -> [CrocutaSong] {
     SiriCatalog.load().songs
       .prefix(50)
@@ -117,7 +117,7 @@ struct CrocutaSongQuery: EntityStringQuery {
   }
 }
 
-/// Un artista che segui.
+/// An artist you follow.
 struct CrocutaArtist: AppEntity {
   let id: String
   let name: String
@@ -148,7 +148,7 @@ struct CrocutaArtistQuery: EntityStringQuery {
   }
 }
 
-/// Una delle tue playlist.
+/// One of your playlists.
 struct CrocutaPlaylist: AppEntity {
   let id: String
   let name: String
@@ -179,18 +179,18 @@ struct CrocutaPlaylistQuery: EntityStringQuery {
   }
 }
 
-// MARK: - Gli intent
+// MARK: - The intents
 
-/// Quello che ogni intent fa: deposita e sveglia.
+/// What every intent does: drops the command and wakes the app.
 ///
-/// Non tocca il player, perche' il player e' Dart e Dart potrebbe non
-/// esistere ancora: ritira il comando appena e' pronto.
+/// It does not touch the player, because the player is Dart and Dart may
+/// not exist yet: it picks the command up as soon as it is ready.
 ///
-/// Sono tutti AudioPlaybackIntent, e non piu' intent che aprono l'app:
-/// aprirla non si puo' a telefono bloccato ne' in CarPlay, e Siri
-/// rispondeva "c'e' stato un problema ad avviare Crocuta". Un comando di
-/// riproduzione invece il sistema lo esegue nell'app in background,
-/// avviandola se serve — e il motore Flutter ora parte con lei (vedi
+/// They are all AudioPlaybackIntent, and no longer intents that open the
+/// app: opening it is not possible with the phone locked or in CarPlay,
+/// and Siri answered "there was a problem starting Crocuta". A playback
+/// command, instead, the system executes in the app in the background,
+/// starting it if needed, and the Flutter engine now starts with it (see
 /// AppDelegate).
 private func dispatch(_ action: String, _ value: String? = nil) {
   SiriCatalog.put(action, value)
@@ -248,11 +248,12 @@ struct PlayFavoritesIntent: AudioPlaybackIntent {
   }
 }
 
-/// L'unico punto in cui il testo e' libero.
+/// The only point where the text is free.
 ///
-/// La frase parlata non porta il valore — quello Siri non lo permette — ma
-/// niente vieta a Siri di *chiederlo* subito dopo. Due passaggi invece di
-/// uno, ed e' l'unico modo di arrivare a un brano che non hai in libreria.
+/// The spoken phrase does not carry the value (Siri does not allow that)
+/// but nothing prevents Siri from *asking for it* right after. Two steps
+/// instead of one, and it is the only way to reach a track you do not
+/// have in your library.
 struct SearchAndPlayIntent: AudioPlaybackIntent {
   static var title: LocalizedStringResource = "Cerca e riproduci"
   static var description = IntentDescription(
@@ -268,7 +269,8 @@ struct SearchAndPlayIntent: AudioPlaybackIntent {
   }
 }
 
-/// "Avvia la radio di X": parte il brano e poi i simili.
+/// "Avvia la radio di X" ("Start X's radio"): the track starts and then
+/// the similar ones.
 struct StartRadioIntent: AudioPlaybackIntent {
   static var title: LocalizedStringResource = "Avvia una radio"
   static var description = IntentDescription(
@@ -284,7 +286,7 @@ struct StartRadioIntent: AudioPlaybackIntent {
   }
 }
 
-/// Le playlist intelligenti, per nome.
+/// Smart playlists, by name.
 enum SmartMix: String, AppEnum {
   case onRepeat, recentlyLiked, lateNight, forgotten
 
@@ -316,7 +318,8 @@ struct PlaySmartMixIntent: AudioPlaybackIntent {
   }
 }
 
-/// "Riprendi la musica": riparte da dove eri.
+/// "Riprendi la musica" ("Resume the music"): it restarts from where you
+/// were.
 struct ResumeIntent: AudioPlaybackIntent {
   static var title: LocalizedStringResource = "Riprendi"
   static var description = IntentDescription("Riprende la musica da dove eri.")
@@ -327,10 +330,10 @@ struct ResumeIntent: AudioPlaybackIntent {
   }
 }
 
-// MARK: - Le frasi
+// MARK: - The phrases
 
-/// Ogni frase deve contenere il nome dell'app: e' una regola di Apple, non
-/// una scelta di stile. Il massimo e' dieci scorciatoie; qui sono otto.
+/// Every phrase must contain the app's name: it is an Apple rule, not a
+/// style choice. The maximum is ten shortcuts; here there are eight.
 struct CrocutaShortcuts: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
     AppShortcut(
@@ -417,9 +420,9 @@ struct CrocutaShortcuts: AppShortcutsProvider {
   }
 }
 
-// MARK: - Il canale
+// MARK: - The channel
 
-/// Il lato nativo di `lib/services/siri_service.dart`.
+/// The native side of `lib/services/siri_service.dart`.
 final class SiriBridge {
   static let shared = SiriBridge()
 
@@ -436,17 +439,18 @@ final class SiriBridge {
           let index = args["index"] as? String
         {
           SiriCatalog.save(index)
-          // Le playlist anche al widget "Play", che sta in un altro
-          // processo e UserDefaults dell'app non li vede.
+          // The playlists also to the "Play" widget, which lives in another
+          // process and does not see the app's UserDefaults.
           if let data = index.data(using: .utf8),
             let decoded = try? JSONDecoder().decode(SiriCatalog.Index.self, from: data)
           {
             CrocutaShared.savePlaylists(
               decoded.playlists.map { PlayTarget.Stored(id: $0.id, name: $0.name) })
           }
-          // Senza, Siri non sa quali brani, artisti e playlist esistono, e
-          // le frasi con un nome dentro — "Riproduci Hope su Crocuta" —
-          // non scattano mai: le genera per i valori che l'app dichiara.
+          // Without this, Siri does not know which tracks, artists and
+          // playlists exist, and the phrases with a name in them ("Riproduci
+          // Hope su Crocuta") never fire: it generates them for the values
+          // the app declares.
           CrocutaShortcuts.updateAppShortcutParameters()
         }
         result(nil)
@@ -458,8 +462,8 @@ final class SiriBridge {
     }
   }
 
-  /// "C'e' posta." Il contenuto lo va a prendere Dart, cosi' la casella
-  /// resta l'unica copia del comando.
+  /// "There is mail." Dart goes and fetches the content, so the mailbox
+  /// stays the only copy of the command.
   func poke() {
     channel?.invokeMethod("poke", arguments: nil)
   }

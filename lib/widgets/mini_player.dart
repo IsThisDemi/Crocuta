@@ -14,15 +14,15 @@ import 'spot_controls.dart';
 import 'thumbnail.dart';
 import 'track_tile.dart' show formatDuration;
 
-/// Il brano in ascolto sopra le parole della navigazione, sul telefono.
+/// The song playing above the navigation labels, on the phone.
 ///
-/// Niente vetro: in Macchia la chrome e' nero pieno, e il colore lo portano
-/// la copertina a macchia e il tasto play, che e' una macchia del colore del
-/// brano. I gesti restano quelli di Apple Music: tocco o colpo verso l'alto
-/// apre il player, di lato cambia brano.
+/// No glass: in Macchia the chrome is solid black, and the color comes from
+/// the blotchy cover and the play button, which is a blot of the song's
+/// color. The gestures stay those of Apple Music: a tap or a swipe up opens
+/// the player, sideways changes song.
 class MiniPlayer extends ConsumerWidget {
-  /// Se la copertina porta il tag del volo verso il player. Vedi
-  /// [ArtworkHero]: ce ne puo' essere uno solo per volta.
+  /// Whether the cover carries the flight tag towards the player. See
+  /// [ArtworkHero]: there can be only one at a time.
   final bool hero;
 
   const MiniPlayer({super.key, this.hero = true});
@@ -38,9 +38,9 @@ class MiniPlayer extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Si osservano solo l'identita' del brano e i comandi: la posizione
-    // cambia piu' volte al secondo e qui non serve, tranne che al filo di
-    // avanzamento, che la osserva per conto suo.
+    // Only the song's identity and the commands are watched: the position
+    // changes several times a second and isn't needed here, except by the
+    // progress thread, which watches it on its own.
     final track = ref.watch(playerProvider.select((s) => s.current));
     if (track == null) return const SizedBox.shrink();
 
@@ -123,17 +123,17 @@ class MiniPlayer extends ConsumerWidget {
   }
 }
 
-/// Il filo di avanzamento sopra il mini player: sottile, del colore del
-/// brano, da bordo a bordo. E si trascina.
+/// The progress thread above the mini player: thin, in the song's color,
+/// edge to edge. And it can be dragged.
 ///
-/// Fermo e' solo un filo. Col mouse sopra si ispessisce e mette in testa
-/// una macchiolina; preso col dito o col mouse si gonfia, e sopra il punto
-/// sale una goccia del colore del brano col tempo scritto dentro, attaccata
-/// al filo da una gocciolina, come se la si stesse tirando fuori dalla
-/// barra. Lasciato, cerca li' e la goccia rientra.
+/// At rest it's just a thread. With the mouse over it thickens and grows a
+/// small blot at its head; grabbed with a finger or the mouse it swells,
+/// and above the point a drop of the song's color rises with the time
+/// written inside, attached to the thread by a droplet, as if it were being
+/// pulled out of the bar. Released, it seeks there and the drop retracts.
 ///
-/// Il riquadro e' piu' alto del filo ([height]) perche' un filo di 2 punti
-/// non si prende; il filo sta sul fondo, dove stava.
+/// The box is taller than the thread ([height]) because a 2-point thread
+/// can't be grabbed; the thread sits at the bottom, where it used to.
 class MiniProgress extends ConsumerStatefulWidget {
   const MiniProgress({super.key});
 
@@ -144,7 +144,7 @@ class MiniProgress extends ConsumerStatefulWidget {
 }
 
 class _MiniProgressState extends ConsumerState<MiniProgress> {
-  /// La frazione sotto il dito, mentre si trascina.
+  /// The fraction under the finger, while dragging.
   double? _drag;
   bool _hover = false;
 
@@ -174,7 +174,7 @@ class _MiniProgressState extends ConsumerState<MiniProgress> {
   Widget build(BuildContext context) {
     final position = ref.watch(playerProvider.select((s) => s.position));
     final duration = ref.watch(playerProvider.select((s) => s.duration));
-    // Durante un mix suonano due brani: non c'e' un punto da cercare.
+    // During a mix two songs play: there's no single point to seek.
     final mixing = ref.watch(playerProvider.select((s) => s.mixing));
     final total = duration.inMilliseconds;
     final live = total <= 0
@@ -212,8 +212,8 @@ class _MiniProgressState extends ConsumerState<MiniProgress> {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  // Il resto del brano: compare solo quando il filo si
-                  // ispessisce, per dire fin dove si puo' andare.
+                  // The rest of the song: it appears only when the thread
+                  // thickens, to show how far you can go.
                   Positioned(
                     left: 0,
                     right: 0,
@@ -244,7 +244,7 @@ class _MiniProgressState extends ConsumerState<MiniProgress> {
                       ),
                     ),
                   ),
-                  // La testa: una macchiolina dove arriva il brano.
+                  // The head: a small blot where the song has reached.
                   Positioned(
                     left: x - 7,
                     bottom: thick / 2 - 7,
@@ -257,8 +257,8 @@ class _MiniProgressState extends ConsumerState<MiniProgress> {
                       child: LiveSpotDot(color: accent, seed: 'seek-head'),
                     ),
                   ),
-                  // La goccia col tempo, e la gocciolina che la tiene al
-                  // filo. Crescono dal filo verso l'alto.
+                  // The drop with the time, and the droplet that holds it to
+                  // the thread. They grow from the thread upwards.
                   Positioned(
                     left: x - 4,
                     bottom: thick + 2,
@@ -304,8 +304,8 @@ class _MiniProgressState extends ConsumerState<MiniProgress> {
   }
 }
 
-/// La goccia col tempo che sale mentre si cerca un punto del brano: qui
-/// sopra il filo, nella barra del telefono sopra la copertina.
+/// The drop with the time that rises while seeking a point in the song: here
+/// above the thread, in the phone's bar above the cover.
 class TimeDrop extends StatelessWidget {
   final String text;
   final Color color;

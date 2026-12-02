@@ -2,20 +2,21 @@ import '../models/track.dart';
 import 'library_views.dart';
 import 'youtube_service.dart';
 
-/// Cosa aggiungere ai piaciuti importando una libreria da fuori, e con che
-/// data. [datedExisting] sono le date da dare ai piaciuti che gia' c'erano
-/// e non ne avevano una.
+/// What to add to the liked songs when importing a library from outside,
+/// and with what date. [datedExisting] are the dates to give to the liked
+/// songs that were already there and didn't have one.
 typedef LibraryImport = ({
   List<Track> tracks,
   List<int> addedAt,
   Map<String, int> datedExisting,
 });
 
-/// Una chiave per riconoscere lo stesso brano con id diversi: titolo senza
-/// ospiti ne' descrizioni del video, e primo interprete.
+/// A key to recognize the same song under different ids: title without
+/// guests or video descriptions, and first performer.
 ///
-/// Serve contro i doppioni che l'id non vede: lo stesso brano salvato una
-/// volta dal videoclip e una dalla canzone ha due id YouTube diversi.
+/// It guards against duplicates the id can't see: the same song saved once
+/// from the music video and once from the song has two different YouTube
+/// ids.
 String songIdentity(Track t) {
   String plain(String s) =>
       s.toLowerCase().replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), '');
@@ -26,18 +27,19 @@ String songIdentity(Track t) {
   return '$title|${plain(YouTubeService.primaryArtist(t.author))}';
 }
 
-/// I brani importati da aggiungere, nell'ordine in cui arrivano (dal piu'
-/// recente), senza quelli che ci sono gia' e senza ripetizioni.
+/// The imported songs to add, in the order they arrive (most recent
+/// first), without those already there and without repeats.
 ///
-/// Le date vengono prima di quella del piaciuto piu' vecchio di Crocuta:
-/// ordinando per "Recently Added" i brani messi qui restano in cima, e
-/// subito sotto cominciano quelli importati, ognuno un secondo piu' vecchio
-/// del precedente cosi' che tengano l'ordine della libreria da cui vengono.
+/// The dates come before that of Crocuta's oldest liked song: sorted by
+/// "Recently Added", the songs added here stay on top, and right below them
+/// the imported ones begin, each one second older than the previous so that
+/// they keep the order of the library they come from.
 ///
-/// I piaciuti di Crocuta salvati prima che si registrasse la data non ne
-/// hanno una, e in "Recently Added" stanno in fondo: senza correggerli
-/// finirebbero sotto tutti gli importati. Ricevono una data fra il piu'
-/// vecchio datato e il primo importato, nell'ordine in cui li si vedeva.
+/// Crocuta's liked songs saved before the date was recorded don't have
+/// one, and in "Recently Added" they sit at the bottom: without fixing them
+/// they'd end up below all the imported ones. They get a date between the
+/// oldest dated one and the first imported one, in the order they were
+/// shown in.
 LibraryImport planLibraryImport({
   required List<Track> existing,
   required Map<String, int> existingAddedAt,

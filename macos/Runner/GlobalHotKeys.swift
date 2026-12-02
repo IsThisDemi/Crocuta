@@ -1,35 +1,36 @@
 import Carbon
 import Cocoa
 
-/// Scorciatoie globali: funzionano anche quando Crocuta non e' l'app attiva.
+/// Global shortcuts: they work even when Crocuta isn't the active app.
 ///
-/// Con `RegisterEventHotKey` di Carbon, e non con un event tap: il tap
-/// chiede il permesso di Accessibilita' (o Monitoraggio input), questo no.
-/// E' ancora l'API che usano Rectangle, Raycast e simili.
+/// With Carbon's `RegisterEventHotKey`, and not an event tap: the tap
+/// asks for the Accessibility permission (or Input Monitoring), this
+/// doesn't. It's still the API used by Rectangle, Raycast and the like.
 ///
-/// Le combinazioni sono tutte ⌃⌥⌘ + tasto, e sono state scelte contro quello
-/// che c'e' davvero su questo Mac, non a occhio:
+/// The combinations are all ⌃⌥⌘ + key, and were chosen against what is
+/// really on this Mac, not by eye:
 ///
-/// - ⌃⌥Space e' "Sorgente di input successiva" (attivo di serie), e ⌃Space
-///   la precedente: Space con ⌃⌥ e' gia' preso.
-/// - ⌃⌥←/→ e ⌃⌥⌘←/→ sono di Rectangle (installato) in entrambi i suoi set
-///   di serie: terzi di schermo e schermo precedente/successivo. Con un
-///   hot key Carbon vince chi registra per primo, e l'altro tace: le frecce
-///   sono escluse, e lo sono anche ⌃←/→ (Spaces) e ⌥⌘←/→ (Spectacle/Chrome).
-/// - ⌃⌥⌘ non lo usa di serie ne' macOS ne' quasi nessuna app, e i tasti
-///   scelti hanno la stessa posizione sulla tastiera italiana e su quella
-///   americana (i codici sono posizionali).
+/// - ⌃⌥Space is "Select next source in Input menu" (on by default), and
+///   ⌃Space the previous one: Space with ⌃⌥ is already taken.
+/// - ⌃⌥←/→ and ⌃⌥⌘←/→ belong to Rectangle (installed) in both of its
+///   default sets: screen thirds and previous/next display. With a Carbon
+///   hot key whoever registers first wins, and the other stays silent: the
+///   arrows are ruled out, and so are ⌃←/→ (Spaces) and ⌥⌘←/→
+///   (Spectacle/Chrome).
+/// - ⌃⌥⌘ is used by default neither by macOS nor by almost any app, and
+///   the chosen keys sit in the same position on the Italian and the
+///   American keyboard (the codes are positional).
 ///
-/// Risultato:
-/// - ⌃⌥⌘Space  play / pausa
-/// - ⌃⌥⌘.      brano successivo   (il tasto di ">")
-/// - ⌃⌥⌘,      brano precedente   (il tasto di "<")
+/// Result:
+/// - ⌃⌥⌘Space  play / pause
+/// - ⌃⌥⌘.      next song   (the ">" key)
+/// - ⌃⌥⌘,      previous song   (the "<" key)
 /// - ⌃⌥⌘M      mini player
 ///
-/// Unica sovrapposizione nota: ⌃⌥⌘, e ⌃⌥⌘. sono anche "Riduci/Aumenta
-/// contrasto" nelle scorciatoie di Accessibilita', spente di serie.
+/// Only known overlap: ⌃⌥⌘, and ⌃⌥⌘. are also "Decrease/Increase
+/// contrast" in the Accessibility shortcuts, off by default.
 ///
-/// I tasti multimediali F7–F9 non passano di qui: restano a
+/// The media keys F7–F9 don't go through here: they stay with
 /// MPRemoteCommandCenter in NowPlayingController.
 final class GlobalHotKeys {
   static let shared = GlobalHotKeys()
@@ -40,7 +41,7 @@ final class GlobalHotKeys {
     let action: () -> Void
   }
 
-  /// Firma a quattro lettere che marca i nostri hot key negli eventi.
+  /// Four-letter signature that marks our hot keys in events.
   private static let signature: OSType = 0x4352_4354  // "CRCT"
 
   private var hotKeys: [UInt32: HotKey] = [:]
@@ -53,7 +54,7 @@ final class GlobalHotKeys {
     var spec = EventTypeSpec(
       eventClass: OSType(kEventClassKeyboard),
       eventKind: UInt32(kEventHotKeyPressed))
-    // Una funzione C senza contesto: il singleton fa da contesto.
+    // A C function with no context: the singleton acts as the context.
     let status = InstallEventHandler(
       GetApplicationEventTarget(),
       { _, event, _ in
@@ -71,7 +72,7 @@ final class GlobalHotKeys {
       },
       1, &spec, nil, &handler)
     guard status == noErr else {
-      NSLog("Crocuta: hot key globali non installate (%d)", status)
+      NSLog("Crocuta: global hot keys not installed (%d)", status)
       return
     }
 
@@ -92,9 +93,9 @@ final class GlobalHotKeys {
       EventHotKeyID(signature: Self.signature, id: id),
       GetApplicationEventTarget(), 0, &ref)
     guard status == noErr, let ref else {
-      // eventHotKeyExistsErr: un'altra app ha gia' la stessa combinazione.
-      // Si va avanti con le altre invece di rinunciare a tutte.
-      NSLog("Crocuta: hot key %@ non registrata (%d)", name, status)
+      // eventHotKeyExistsErr: another app already has the same combination.
+      // Carry on with the others instead of giving up on all of them.
+      NSLog("Crocuta: hot key %@ not registered (%d)", name, status)
       return
     }
     refs.append(ref)

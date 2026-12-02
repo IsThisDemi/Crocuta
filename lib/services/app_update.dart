@@ -8,25 +8,24 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
-/// Gli aggiornamenti di Crocuta, che non sta su nessuno store: le versioni
-/// escono come release su GitHub, e l'app guarda li' se ce n'e' una piu'
-/// nuova della sua.
+/// Crocuta updates, which isn't on any store: versions come out as
+/// releases on GitHub, and the app looks there for one newer than its own.
 ///
-/// La richiesta e' anonima e non porta niente di chi la fa: solo "qual e'
-/// l'ultima release". Su Android l'app scarica anche l'APK, ne controlla
-/// l'impronta con SHA256SUMS.txt della release e lo passa all'installatore
-/// (AppUpdater.kt); altrove apre la pagina della release.
+/// The request is anonymous and carries nothing about who makes it: only
+/// "what's the latest release". On Android the app also downloads the APK,
+/// checks its fingerprint against the release's SHA256SUMS.txt and hands it
+/// to the installer (AppUpdater.kt); elsewhere it opens the release page.
 const updateRepo = 'IsThisDemi/Crocuta';
 
-/// Una release pubblicata.
+/// A published release.
 @immutable
 class AppRelease {
-  /// Senza la "v" del tag: `1.5.0`.
+  /// Without the tag's "v": `1.5.0`.
   final String version;
   final String pageUrl;
   final String notes;
 
-  /// Nome del file -> indirizzo per scaricarlo.
+  /// File name -> address to download it.
   final Map<String, String> assets;
 
   const AppRelease({
@@ -53,20 +52,20 @@ class AppRelease {
     );
   }
 
-  /// L'APK per Android, se la release ce l'ha.
+  /// The APK for Android, if the release has one.
   String? get androidApk =>
       assets.keys.where((n) => n.endsWith('-android-arm64.apk')).firstOrNull;
 
-  /// Le novita' in breve: i titoli in grassetto delle note (`**3D
-  /// covers**`), come le scrive la release. Al massimo [max].
+  /// The news in brief: the bold headings of the notes (`**3D
+  /// covers**`), as the release writes them. At most [max].
   List<String> highlights({int max = 4}) => [
     for (final raw in const LineSplitter().convert(notes))
       if (RegExp(r'^\*\*(.+)\*\*$').firstMatch(raw.trim()) case final m?)
         m.group(1)!.trim(),
   ].take(max).toList();
 
-  /// Le prime righe delle note, senza markdown: per l'avviso, quando non
-  /// ci sono titoli.
+  /// The first lines of the notes, without markdown: for the notice, when
+  /// there are no headings.
   String get summary {
     final lines = [
       for (final raw in const LineSplitter().convert(notes))
@@ -85,7 +84,7 @@ class AppRelease {
   }
 }
 
-/// Le parti numeriche di una versione: `1.4.0+6` -> [1, 4, 0].
+/// The numeric parts of a version: `1.4.0+6` -> [1, 4, 0].
 @visibleForTesting
 List<int> versionParts(String v) {
   final core = (v.startsWith('v') ? v.substring(1) : v).split(RegExp(r'[+-]'));
@@ -95,7 +94,7 @@ List<int> versionParts(String v) {
   ];
 }
 
-/// Se [latest] e' piu' nuova di [current].
+/// Whether [latest] is newer than [current].
 bool isNewerVersion(String latest, String current) {
   final a = versionParts(latest), b = versionParts(current);
   for (var i = 0; i < a.length || i < b.length; i++) {
@@ -105,7 +104,7 @@ bool isNewerVersion(String latest, String current) {
   return false;
 }
 
-/// L'impronta di [file] in un SHA256SUMS (`<hash>  <nome>` per riga).
+/// The fingerprint of [file] in a SHA256SUMS (`<hash>  <name>` per line).
 @visibleForTesting
 String? checksumFor(String sums, String file) {
   for (final line in const LineSplitter().convert(sums)) {
@@ -124,7 +123,7 @@ class AppUpdateService {
 
   static const _channel = MethodChannel('crocuta/update');
 
-  /// L'ultima release, o null se la rete non risponde.
+  /// The latest release, or null if the network doesn't answer.
   Future<AppRelease?> latest() async {
     try {
       final res = await _http
@@ -139,22 +138,22 @@ class AppUpdateService {
       if (res.statusCode != 200) return null;
       return AppRelease.fromJson(jsonDecode(res.body) as Map<String, dynamic>);
     } catch (e) {
-      debugPrint('aggiornamenti: niente ($e)');
+      debugPrint('updates: nothing ($e)');
       return null;
     }
   }
 
-  /// Scarica l'APK di [release] e lo passa all'installatore di Android.
+  /// Downloads [release]'s APK and hands it to Android's installer.
   ///
-  /// Torna `started` (l'installatore e' aperto), `permission` (Android ha
-  /// aperto la pagina del permesso: al ritorno si riprova) o lancia se il
-  /// file non arriva o l'impronta non torna.
+  /// Returns `started` (the installer is open), `permission` (Android opened
+  /// the permission page: retry on return) or throws if the file doesn't
+  /// arrive or the fingerprint doesn't match.
   Future<String> installAndroid(
     AppRelease release, {
     void Function(double progress)? onProgress,
   }) async {
     final name = release.androidApk;
-    if (name == null) throw StateError('La release non ha un APK');
+    if (name == null) throw StateError('The release has no APK');
     final dir = Directory('${(await getTemporaryDirectory()).path}/updates');
     await dir.create(recursive: true);
     final file = File('${dir.path}/$name');
@@ -185,18 +184,19 @@ class AppUpdateService {
       }
       await sink.close();
       if (expected == null) {
-        throw StateError("Impronta dell'APK non trovata");
+        throw StateError('APK fingerprint not found');
       }
       if (!await intact()) {
         await file.delete();
-        throw StateError("L'APK scaricato non corrisponde all'impronta");
+        throw StateError('The downloaded APK does not match the fingerprint');
       }
     }
     return await _channel.invokeMethod<String>('installApk', file.path) ??
         'started';
   }
 
-  /// Via gli APK delle versioni gia' installate.
+  /// Away with the APKs of the versions already installed.
+
   Future<void> cleanUp() async {
     try {
       final dir = Directory('${(await getTemporaryDirectory()).path}/updates');

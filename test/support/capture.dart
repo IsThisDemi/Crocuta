@@ -25,23 +25,23 @@ Future<void> capture(
   Size size = const Size(430, 932), // iPhone 17 logical size
   Duration settle = const Duration(milliseconds: 600),
 
-  /// Eseguito dopo il primo assestamento, per catturare uno stato che serve
-  /// un gesto per raggiungere — tipicamente una superficie modale.
+  /// Run after the first settle, to capture a state that takes a gesture to
+  /// reach — typically a modal surface.
   Future<void> Function(WidgetTester tester)? interact,
 
-  /// L'area sicura in cima, in pixel. Di norma zero, come una finestra
-  /// desktop; passarla simula il notch dell'iPhone. Serve: una cattura
-  /// senza area sicura non puo' mostrare un contenuto che finisce dietro
-  /// la barra solo sul telefono, ed e' successo.
+  /// The safe area at the top, in pixels. Normally zero, like a desktop
+  /// window; passing it simulates the iPhone notch. It's needed: a capture
+  /// without a safe area can't show content that ends up behind the bar
+  /// only on the phone, and that has happened.
   double safeAreaTop = 0,
 }) async {
-  // storageServiceProvider esplode di proposito se non viene sovrascritto
-  // ("Overridden in main()"). Senza questo ogni cattura usciva come lo
-  // schermo d'errore rosso di Flutter, facendo sembrare rotta l'app quando
-  // a mancare era il test.
-  // testWidgets esegue il corpo in una zona a tempo finto: l'I/O reale non
-  // si completa mai e l'await resta appeso per sempre. Hive apre file veri,
-  // quindi va fatto dentro runAsync.
+  // storageServiceProvider blows up on purpose if it isn't overridden
+  // ("Overridden in main()"). Without this every capture came out as
+  // Flutter's red error screen, making the app look broken when it was the
+  // test that was missing something.
+  // testWidgets runs the body in a fake-time zone: real I/O never
+  // completes and the await hangs forever. Hive opens real files, so it
+  // has to be done inside runAsync.
   late final StorageService storage;
   late final Directory hiveDir;
   await tester.runAsync(() async {
@@ -69,24 +69,24 @@ Future<void> capture(
         storageServiceProvider.overrideWithValue(storage),
         ...overrides,
       ],
-      // Il confine sta FUORI dal MaterialApp, non attorno alla sola schermata:
-      // dialog, sheet e menu vivono nell'Overlay del Navigator, quindi un
-      // confine su `home` li lascerebbe fuori dall'immagine.
+      // The boundary sits OUTSIDE the MaterialApp, not around the screen
+      // alone: dialogs, sheets and menus live in the Navigator's Overlay, so
+      // a boundary on `home` would leave them out of the image.
       child: RepaintBoundary(
         key: key,
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: buildAppTheme(),
-          // Le schermate dei tab non portano uno Scaffold: nell'app vivono
-          // dentro il Material della shell, perche' GlassScaffold non ne
-          // inserisce nessuno. Senza, un ListTile qui asserisce "No Material
-          // widget found" per un motivo che l'app non ha.
-          // AppBackground perche' nell'app la tela la mette la shell: senza,
-          // una schermata di tab veniva catturata su fondo bianco e non si
-          // poteva giudicare nulla del contrasto.
-          // Uno Scaffold radice trasparente attorno al Navigator, come
-          // quello dell'app, e sopra gli avvisi: senza, "Undo" non
-          // comparirebbe e non si potrebbe toccare.
+          // Tab screens don't carry a Scaffold: in the app they live inside
+          // the shell's Material, because GlassScaffold doesn't insert one.
+          // Without it, a ListTile here asserts "No Material widget found"
+          // for a reason the app doesn't have.
+          // AppBackground because in the app the shell provides the canvas:
+          // without it, a tab screen was captured on a white background and
+          // nothing about the contrast could be judged.
+          // A transparent root Scaffold around the Navigator, like the
+          // app's, and the snackbars above it: without it, "Undo" wouldn't
+          // appear and couldn't be tapped.
           builder: (context, child) => ToastHost(
             child: Scaffold(
               backgroundColor: Colors.transparent,
@@ -119,7 +119,7 @@ Future<void> capture(
   final boundary =
       key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
 
-  // Anche la codifica PNG e la scrittura su disco sono I/O reale.
+  // PNG encoding and writing to disk are real I/O too.
   await tester.runAsync(() async {
     final image = await boundary.toImage(pixelRatio: 2.0);
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);

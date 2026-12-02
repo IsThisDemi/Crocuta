@@ -10,12 +10,13 @@ import 'package:flutter/services.dart';
 import 'whisper.dart';
 import 'whisper_net.dart';
 
-/// Il riconoscimento vocale con Whisper, su Windows e Linux: registra la
-/// frase, capisce da solo quando hai finito di parlare e la trascrive.
+/// Speech recognition with Whisper, on Windows and Linux: records the
+/// phrase, works out by itself when you have finished speaking and
+/// transcribes it.
 ///
-/// La registrazione: su Windows dal plugin speech_to_text_windows (il
-/// microfono scelto nelle Impostazioni, vedi CROCUTA.md), su Linux con
-/// `parec` o `arecord`, dal microfono di sistema.
+/// Recording: on Windows from the speech_to_text_windows plugin (the
+/// microphone chosen in Settings, see CROCUTA.md), on Linux with
+/// `parec` or `arecord`, from the system microphone.
 class WhisperSpeech {
   final String modelDir;
 
@@ -23,7 +24,7 @@ class WhisperSpeech {
 
   static String? _dir = whisperModelDir();
 
-  /// Se c'e' il modello (lo mette la build accanto all'app).
+  /// Whether the model is there (the build puts it next to the app).
   static bool get isSupported => _dir != null;
 
   static WhisperSpeech? create() {
@@ -40,7 +41,7 @@ class WhisperSpeech {
   final _samples = <Float32List>[];
   int _sampleCount = 0;
 
-  // Il rilevamento della voce, sull'energia di ogni decimo di secondo.
+  // Voice detection, on the energy of each tenth of a second.
   double _floor = 0;
   int _chunks = 0;
   bool _spoke = false;
@@ -65,8 +66,8 @@ class WhisperSpeech {
     _onError = onError;
   }
 
-  /// Comincia a registrare. [language] il codice (`it`); [prompt] i nomi da
-  /// far conoscere a Whisper.
+  /// Starts recording. [language] is the code (`it`); [prompt] the names to
+  /// make Whisper aware of.
   Future<void> start({String? language, String prompt = ''}) async {
     await _stopRecorder();
     _language = language;
@@ -79,7 +80,7 @@ class WhisperSpeech {
     _ended = false;
     _quietSince = 0;
     _voiced = 0;
-    // La rete si carica mentre parli: alla fine e' gia' pronta.
+    // The network loads while you speak: by the end it is already ready.
     (_worker ??= _WhisperWorker(modelDir)).warmUp();
     final recorder = Platform.isWindows ? _WindowsRecorder() : _LinuxRecorder();
     await recorder.start();
@@ -104,16 +105,16 @@ class WhisperSpeech {
     if (chunk.isEmpty) return;
     _samples.add(chunk);
     _sampleCount += chunk.length;
-    // Un livello per decimo di secondo, anche se ne arriva di piu'.
+    // One level per tenth of a second, even if more arrive.
     const step = whisperSampleRate ~/ 10;
     for (var at = 0; at + step <= chunk.length; at += step) {
       _listenTo(_rms(chunk, at, step));
     }
   }
 
-  /// Il rumore di fondo dai primi decimi, poi la voce e' quello che lo
-  /// supera di parecchio. Dopo la voce, un secondo di quiete chiude la
-  /// frase; sette secondi senza voce, niente frase.
+  /// The background noise from the first tenths, then the voice is whatever
+  /// exceeds it by a lot. After the voice, a second of quiet closes the
+  /// phrase; seven seconds without voice, no phrase.
   void _listenTo(double rms) {
     _chunks++;
     if (_chunks <= 3) {
@@ -144,13 +145,13 @@ class WhisperSpeech {
     return math.sqrt(s / n);
   }
 
-  /// Smette di registrare e trascrive; vuota se non si e' parlato.
+  /// Stops recording and transcribes; empty if nobody spoke.
   Future<String> stop() async {
     final recorder = _recorder;
     if (recorder != null) _add(await recorder.stop());
     await _stopRecorder();
     if (!_spoke || _sampleCount < whisperSampleRate ~/ 4) {
-      debugPrint('voce: nessuna frase sentita');
+      debugPrint('voice: no phrase heard');
       return '';
     }
     final audio = Float32List(math.min(_sampleCount, 30 * whisperSampleRate));
@@ -165,8 +166,8 @@ class WhisperSpeech {
     final clock = Stopwatch()..start();
     final text = await _worker!.transcribe(audio, _language, _prompt);
     debugPrint(
-      'voce: whisper in ${clock.elapsedMilliseconds} ms '
-      '(${(audio.length / whisperSampleRate).toStringAsFixed(1)} s di audio)',
+      'voice: whisper in ${clock.elapsedMilliseconds} ms '
+      '(${(audio.length / whisperSampleRate).toStringAsFixed(1)} s of audio)',
     );
     return text;
   }
@@ -184,7 +185,7 @@ class WhisperSpeech {
   }
 }
 
-/// Da byte PCM 16 bit little endian a campioni -1..1.
+/// From 16-bit little-endian PCM bytes to samples -1..1.
 Float32List _pcm16(Uint8List bytes) {
   final n = bytes.length ~/ 2;
   final data = ByteData.sublistView(bytes);
@@ -201,7 +202,7 @@ abstract class _Recorder {
   Future<Float32List> stop();
 }
 
-/// Il plugin di Windows, sul suo canale: captureStart/Read/Stop.
+/// The Windows plugin, on its channel: captureStart/Read/Stop.
 class _WindowsRecorder implements _Recorder {
   static const _channel = MethodChannel('speech_to_text_windows');
 
@@ -219,7 +220,7 @@ class _WindowsRecorder implements _Recorder {
   );
 }
 
-/// Linux: PulseAudio o PipeWire con `parec`, se no ALSA con `arecord`.
+/// Linux: PulseAudio or PipeWire with `parec`, otherwise ALSA with `arecord`.
 class _LinuxRecorder implements _Recorder {
   Process? _process;
   final _buffer = BytesBuilder(copy: false);
@@ -238,7 +239,7 @@ class _LinuxRecorder implements _Recorder {
     ('arecord', ['-q', '-t', 'raw', '-f', 'S16_LE', '-r', '16000', '-c', '1']),
   ];
 
-  /// Se c'e' un programma per registrare.
+  /// Whether there is a program to record with.
   static bool get available => _tools.any((t) => _which(t.$1));
 
   static bool _which(String tool) {
@@ -259,7 +260,7 @@ class _LinuxRecorder implements _Recorder {
       _process = p;
       return;
     }
-    throw StateError('Niente parec o arecord per registrare');
+    throw StateError('Neither parec nor arecord to record with');
   }
 
   Float32List _take() {
@@ -280,11 +281,11 @@ class _LinuxRecorder implements _Recorder {
   }
 }
 
-/// Se su Linux si puo' registrare.
+/// Whether recording is possible on Linux.
 bool get linuxCanRecord => _LinuxRecorder.available;
 
-/// L'isolate di Whisper: la rete si carica alla prima frase (o quando si
-/// comincia ad ascoltare) e si libera dopo due minuti senza lavoro.
+/// The Whisper isolate: the network loads at the first phrase (or when
+/// listening starts) and is freed after two minutes without work.
 class _WhisperWorker {
   final Future<SendPort> _port;
 
@@ -336,7 +337,7 @@ void _whisperMain((SendPort, String) args) {
     idle?.cancel();
     try {
       final current = net ??= WhisperNet.load(dir);
-      if (msg == null) return; // solo da caricare
+      if (msg == null) return; // load only
       final (data, language, prompt, reply) =
           msg as (TransferableTypedData, String?, String, SendPort);
       try {
@@ -350,7 +351,7 @@ void _whisperMain((SendPort, String) args) {
       }
     } catch (e) {
       if (msg is (TransferableTypedData, String?, String, SendPort)) {
-        msg.$4.send((null, 'Whisper non caricato: $e'));
+        msg.$4.send((null, 'Whisper not loaded: $e'));
       }
     } finally {
       scheduleRelease();

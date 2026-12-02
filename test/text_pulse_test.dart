@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:crocuta/design/spot.dart';
 import 'package:crocuta/design/text_pulse.dart';
 
-/// I testi che pulsano: crescono sui colpi solo se accesi, e accenderli o
-/// spegnerli non ricrea cio' che sta sotto.
+/// Pulsing texts: they grow on the beats only when on, and turning them on or
+/// off doesn't recreate what's below.
 void main() {
   Widget app(ValueNotifier<SpotMusic> music, bool on, Key key) => MaterialApp(
     home: SpotMotion(
@@ -18,7 +18,7 @@ void main() {
     ),
   );
 
-  testWidgets('cresce sul colpo, solo se acceso', (tester) async {
+  testWidgets('grows on the beat, only when on', (tester) async {
     final music = ValueNotifier<SpotMusic>(silentMusic);
     final key = GlobalKey<_ProbeState>();
     await tester.pumpWidget(app(music, true, key));
@@ -30,7 +30,7 @@ void main() {
     final first = key.currentState;
     await tester.pumpWidget(app(music, false, key));
     expect(key.currentState!.scale, 1);
-    // Lo stesso stato: spegnerlo non ha ricreato la pagina.
+    // The same state: turning it off didn't recreate the page.
     expect(identical(key.currentState, first), isTrue);
   });
 }

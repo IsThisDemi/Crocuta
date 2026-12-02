@@ -15,10 +15,10 @@ Track _t(String id, String author, {String? album, String? artistId}) => Track(
 );
 
 void main() {
-  // Mercoledi' 23 settembre 2026, a meta' giornata.
+  // Wednesday 23 September 2026, mid-day.
   final now = DateTime(2026, 9, 23, 14);
 
-  test('i periodi cominciano a mezzanotte: lunedi, il primo, gennaio', () {
+  test('periods start at midnight: Monday, the first, January', () {
     expect(ReplayPeriod.week.start(now), DateTime(2026, 9, 21));
     expect(ReplayPeriod.month.start(now), DateTime(2026, 9));
     expect(ReplayPeriod.year.start(now), DateTime(2026));
@@ -31,11 +31,11 @@ void main() {
     'c': _t('c', 'Nettspend'),
   };
   final log = [
-    ('a', DateTime(2026, 9, 22, 10), 200), // questa settimana
+    ('a', DateTime(2026, 9, 22, 10), 200), // this week
     ('a', DateTime(2026, 9, 22, 11), 200),
-    ('c', DateTime(2026, 9, 22, 12), 900), // un solo ascolto, ma lungo
-    ('b', DateTime(2026, 9, 2), 180), // questo mese, non questa settimana
-    ('c', DateTime(2025, 12, 31), 100), // l'anno scorso
+    ('c', DateTime(2026, 9, 22, 12), 900), // a single listen, but a long one
+    ('b', DateTime(2026, 9, 2), 180), // this month, not this week
+    ('c', DateTime(2025, 12, 31), 100), // last year
   ];
 
   ReplaySummary replay(
@@ -53,19 +53,19 @@ void main() {
     artistPhotos: photos,
   );
 
-  test('la settimana conta solo i suoi ascolti, per tempo ascoltato', () {
+  test('the week counts only its own listens, by time listened', () {
     final w = replay(ReplayPeriod.week);
     expect(w.plays, 3);
     expect(w.seconds, 1300);
     expect(w.songs, 2);
-    // c: un ascolto da 900 s batte a: due da 200.
+    // c: one listen of 900 s beats a: two of 200.
     expect(w.tracks.map((t) => t.track.id), ['c', 'a']);
   });
 
-  test('il mese include la settimana e il resto del mese', () {
+  test('the month includes the week and the rest of the month', () {
     final m = replay(ReplayPeriod.month);
     expect(m.plays, 4);
-    // Yeat conta a e b insieme ("Yeat & Drake" e' suo).
+    // Yeat counts a and b together ("Yeat & Drake" is his).
     final yeat = m.artists.firstWhere((a) => a.name == 'Yeat');
     expect(yeat.plays, 3);
     expect(yeat.artistId, 'UCyeat');
@@ -73,27 +73,27 @@ void main() {
     expect(m.albums.single.plays, 3);
   });
 
-  test("sempre legge i totali, non il registro", () {
+  test("all time reads the totals, not the log", () {
     final all = replay(ReplayPeriod.allTime);
     expect(all.plays, 45);
     expect(all.seconds, 9000);
     expect(all.tracks.first.track.id, 'a');
   });
 
-  test('la foto di un artista seguito vince sulla copertina', () {
+  test("a followed artist's photo wins over the cover", () {
     final m = replay(ReplayPeriod.month, photos: {'Yeat': 'faccia'});
     expect(m.artists.firstWhere((a) => a.name == 'Yeat').artwork, 'faccia');
     expect(m.artists.firstWhere((a) => a.name == 'Nettspend').artwork, 'art-c');
   });
 
-  test('dice da quando conta', () {
+  test('says since when it counts', () {
     expect(replay(ReplayPeriod.year).countingSince, DateTime(2025, 12, 31));
   });
 
-  test('sempre: i totali gonfiati da un altro dispositivo non contano', () {
-    // Hope, come arrivava dalla sincronizzazione: 29 ascolti e il tetto
-    // pieno, 29 x (110 + 30) s, dal PC che contava anche le pause. Il
-    // registro ne ha 19 per 981 s: saltati, pezzi, un paio interi.
+  test('all time: totals inflated by another device do not count', () {
+    // Hope, as it arrived from the sync: 29 listens and the full cap,
+    // 29 x (110 + 30) s, from the PC that also counted pauses. The log has
+    // 19 for 981 s: skipped, partial, a couple whole.
     final hope = Track(
       id: 'h',
       title: 'Hope',
@@ -113,12 +113,12 @@ void main() {
       tracks: {'h': hope},
     );
     expect(r.tracks.single.plays, 29);
-    // 981 s registrati + 10 ascolti vecchi alla media del registro.
+    // 981 s logged + 10 old listens at the log's average.
     expect(r.tracks.single.seconds, 981 + (10 * 981 / 19).round());
     expect(r.seconds, lessThan(4060 ~/ 2));
   });
 
-  test('sempre, senza registro: al massimo la durata per ascolto', () {
+  test('all time, without a log: at most the duration per listen', () {
     final t = Track(
       id: 'x',
       title: 'X',
@@ -136,7 +136,7 @@ void main() {
     expect(r.tracks.single.seconds, 1000);
   });
 
-  test('il conto degli artisti e\' di tutti, non della classifica', () {
+  test('the artist count is of all of them, not of the ranking', () {
     final many = {for (var i = 0; i < 30; i++) 't$i': _t('t$i', 'Artista $i')};
     final r = buildReplay(
       period: ReplayPeriod.allTime,

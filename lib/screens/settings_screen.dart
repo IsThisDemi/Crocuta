@@ -24,12 +24,12 @@ import 'spotify_import_screen.dart';
 import '../design/spot.dart';
 import '../widgets/spot_slider.dart';
 
-/// Le impostazioni, in un posto solo.
+/// The settings, in a single place.
 ///
-/// Prima stavano dove la funzione vive — il precaricamento fra i download,
-/// la copertina animata in un menu sulla copertina — e restano anche li';
-/// qui si trovano tutte insieme, per chi le cerca come si cerca in ogni
-/// app: dalla Libreria, in fondo.
+/// Before, they lived where the feature does — preloading between downloads,
+/// the animated cover in a menu on the cover — and they stay there too;
+/// here they're all found together, for whoever looks for them as in every
+/// app: from the Library, at the bottom.
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
@@ -65,7 +65,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         _downloadBytes = downloads;
       });
     } catch (_) {
-      // Senza cartelle (nei test) resta "…".
+      // Without folders (in tests) it stays "…".
     }
   }
 
@@ -80,7 +80,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Future<void> _clearCache() async {
     final player = ref.read(playerProvider);
-    // Il brano in corso resta: gli si toglierebbe il file da sotto.
+    // The current track stays: its file would be pulled out from under it.
     final keep = player.current == null
         ? null
         : await ref.read(youtubeServiceProvider).audioIdFor(player.current!.id);
@@ -104,7 +104,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (mounted) setState(() {});
   }
 
-  /// Il nome con cui gli altri dispositivi vedono questo in Connect.
+  /// The name other devices see this one by in Connect.
   Future<void> _rename() async {
     final connect = ref.read(connectServiceProvider);
     final name = await showGlassTextPrompt(
@@ -128,10 +128,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
-  /// Chiede l'indirizzo dello script, o il codice copiato da un altro
-  /// dispositivo, e prova subito una passata: se lo script non risponde
-  /// si torna a com'era, invece di lasciare una sincronizzazione che
-  /// fallira' in silenzio a ogni avvio.
+  /// Asks for the script's address, or the code copied from another
+  /// device, and immediately tries a pass: if the script doesn't answer
+  /// we go back to how it was, instead of leaving a sync that
+  /// would fail silently on every launch.
   Future<void> _setUpSync() async {
     final text = await showGlassTextPrompt(
       context: context,
@@ -156,8 +156,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         );
         return;
       }
-      // Un segreto nuovo, lungo e casuale: lo script lo adotta alla prima
-      // richiesta, e gli altri dispositivi lo ricevono col codice.
+      // A new, long, random secret: the script adopts it on the first
+      // request, and the other devices receive it with the code.
       final rnd = Random.secure();
       final secret = [
         for (var i = 0; i < 24; i++)
@@ -213,8 +213,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final lastSync = ref.watch(lastSyncProvider);
     final spotify = ref.watch(spotifyImportProvider);
     final apple = ref.watch(appleMusicImportProvider);
-    // Un import in corso o fermo si vede anche da qui: si puo' lasciare
-    // la pagina mentre lavora.
+    // An import in progress or stopped shows from here too: you can leave
+    // the page while it works.
     String? importStatus(SpotifyImportView v) => switch (v) {
       SpotifyImportView(running: true, :final progress?)
           when progress.total > 0 =>
@@ -223,12 +223,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       SpotifyImportView(:final job?) when !job.finished => 'Paused',
       _ => null,
     };
-    // Verde di sistema e non l'accento della copertina. L'accento e' tarato
-    // per essere chiaro (testo e icone sul fondo scuro), quindi su una
-    // copertina poco satura usciva un azzurrino o un grigio: acceso e
-    // spento si distinguevano a fatica. Il verde e' quello degli
-    // interruttori di iOS e macOS in modalita' scura, e dice "acceso"
-    // qualunque cosa stia suonando.
+    // System green and not the cover's accent. The accent is tuned
+    // to be light (text and icons on the dark background), so on a
+    // barely saturated cover it came out a pale blue or a gray: on and
+    // off were hard to tell apart. The green is that of iOS and macOS
+    // switches in dark mode, and says "on"
+    // whatever is playing.
     Widget toggle(bool value, ValueChanged<bool> onChanged) => Switch.adaptive(
       value: value,
       activeTrackColor: context.colors.accent,
@@ -237,8 +237,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     return SubPage(
       title: 'Settings',
-      // Il titolo allineato alle righe, che qui stanno in una colonna
-      // piu' stretta delle altre pagine.
+      // The title aligned to the rows, which here sit in a column
+      // narrower than the other pages.
       maxWidth: 620,
       child: ContentWidth(
         child: ListView(
@@ -556,9 +556,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 }
 
-/// Un gruppo come nelle Impostazioni di iOS e macOS: il titoletto sopra,
-/// le righe in un riquadro arrotondato con i separatori, la spiegazione
-/// sotto, in piccolo — non sotto ogni riga.
+/// A group like in iOS and macOS Settings: the small title above,
+/// the rows in a rounded box with separators, the explanation
+/// below, small — not under every row.
 class _Group extends StatelessWidget {
   final String header;
   final String? footer;
@@ -579,15 +579,15 @@ class _Group extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Il gruppo si annuncia come le sezioni delle altre pagine, non
-          // con un'etichetta maiuscola grigia: le impostazioni sono una
-          // pagina dell'app, non un pannello di sistema.
+          // The group announces itself like the other pages' sections, not
+          // with a gray uppercase label: settings are a
+          // page of the app, not a system panel.
           Padding(
             padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, 0, 4),
             child: Text(header, style: context.texts.headlineSmall),
           ),
-          // Niente riquadro grigio: le righe stanno sul nero, separate da
-          // un filo.
+          // No gray box: the rows sit on the black, separated by
+          // a thread.
           ClipRRect(
             borderRadius: BorderRadius.circular(14),
             child: ColoredBox(
@@ -596,7 +596,7 @@ class _Group extends StatelessWidget {
                 children: [
                   for (var i = 0; i < rows.length; i++) ...[
                     rows[i],
-                    // Il separatore parte dopo l'icona, come in iOS.
+                    // The separator starts after the icon, as in iOS.
                     if (i < rows.length - 1)
                       Padding(
                         padding: const EdgeInsets.only(left: 64),
@@ -630,9 +630,8 @@ class _Group extends StatelessWidget {
   }
 }
 
-/// Una riga: l'icona bianca in un quadratino colorato, il titolo, e a
-/// destra un interruttore, un valore o la freccia se porta da qualche
-/// parte.
+/// A row: the white icon in a colored little square, the title, and on
+/// the right a switch, a value or the arrow if it leads somewhere.
 class _Row extends StatelessWidget {
   final IconData icon;
   final Color color;
@@ -677,8 +676,8 @@ class _Row extends StatelessWidget {
           ),
           child: Row(
             children: [
-              // L'icona dentro una macchia del suo colore, come ogni altra
-              // cosa colorata dell'app.
+              // The icon inside a blob of its color, like everything else
+              // colored in the app.
               SpotMotionBuilder(
                 builder: (context, t) => Container(
                   width: 34,
@@ -696,10 +695,10 @@ class _Row extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.md),
-              // Senza valore il titolo prende la riga, e l'interruttore resta
-              // sul bordo destro; col valore si dividono lo spazio, e il
-              // valore si accorcia coi puntini — un nome di dispositivo
-              // puo' essere lungo.
+              // Without a value the title takes the row, and the switch stays
+              // on the right edge; with a value they share the space, and the
+              // value is shortened with dots — a device name
+              // can be long.
               if (value == null)
                 Expanded(child: _title(context, muted))
               else ...[
@@ -724,9 +723,9 @@ class _Row extends StatelessWidget {
   }
 }
 
-/// Il microfono dell'assistente vocale, su Windows: quello di sistema o uno
-/// di quelli che il riconoscimento vede. Quello scelto ha il colore del
-/// brano.
+/// The voice assistant's microphone, on Windows: the system one or one
+/// of those the recognition sees. The chosen one has the track's
+/// color.
 Future<void> _chooseMicrophone(BuildContext context, WidgetRef ref) async {
   List<Microphone> mics;
   try {

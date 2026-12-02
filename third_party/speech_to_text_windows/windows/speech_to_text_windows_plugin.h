@@ -40,13 +40,13 @@ class SpeechToTextWindowsPlugin : public flutter::Plugin {
   void Cancel(std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
   void GetLocales(std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
 
-  // Crocuta: i microfoni di SAPI e quale usare (vedi CROCUTA.md).
+  // Crocuta: SAPI's microphones and which one to use (see CROCUTA.md).
   void GetAudioInputs(std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
   void SetAudioInput(const flutter::MethodCall<flutter::EncodableValue> &method_call,
                      std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
   HRESULT CreateAudioInput(ISpAudio** audio);
 
-  // Crocuta: l'audio grezzo del microfono, per Whisper (vedi CROCUTA.md).
+  // Crocuta: the microphone's raw audio, for Whisper (see CROCUTA.md).
   void CaptureStart(std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
   void CaptureRead(std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
   void CaptureStop(std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result);
@@ -66,15 +66,15 @@ class SpeechToTextWindowsPlugin : public flutter::Plugin {
   ISpRecoGrammar* m_cpRecoGrammar;
   ISpAudio* m_cpAudio;
 
-  // L'id del token SAPI del microfono scelto; vuoto: quello di sistema.
+  // The SAPI token id of the chosen microphone; empty: the system's.
   std::wstring m_audioInputId;
   
   std::mutex m_mutex;
   bool m_initialized;
   bool m_listening;
 
-  // Crocuta: la registrazione per Whisper. Il thread legge il microfono e
-  // accumula in m_captured; Dart lo svuota con captureRead.
+  // Crocuta: the recording for Whisper. The thread reads the microphone and
+  // accumulates in m_captured; Dart empties it with captureRead.
   std::thread m_captureThread;
   std::atomic<bool> m_capturing{false};
   std::mutex m_captureMutex;

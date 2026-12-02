@@ -11,22 +11,22 @@ import '../models/track.dart';
 import '../providers.dart';
 import '../services/stream_proxy.dart';
 
-/// La copertina animata: un tratto del videoclip, muto e in loop, sopra la
-/// copertina ferma.
+/// The animated cover: a stretch of the music video, muted and looping, over
+/// the still cover.
 ///
-/// Come il Canvas di Spotify e le copertine animate di Apple Music, ma dal
-/// videoclip vero, che YouTube ha per quasi ogni brano. Un tratto di
-/// dodici secondi preso da un terzo del video, dove di solito si e' gia'
-/// oltre l'intro parlata: in loop, e' un'atmosfera, non un video da
-/// seguire — per quello c'e' il tasto Video. Compare con una dissolvenza
-/// solo quando il primo fotogramma e' pronto: fino ad allora, e se il
-/// brano non ha un videoclip, resta [cover].
+/// Like Spotify's Canvas and Apple Music's animated covers, but from the
+/// real music video, which YouTube has for almost every track. A twelve-second
+/// stretch taken from a third of the way into the video, where usually the
+/// spoken intro is already over: looping, it is an atmosphere, not a video
+/// to follow — for that there is the Video button. It appears with a fade
+/// only when the first frame is ready: until then, and if the track has no
+/// music video, [cover] stays.
 class MotionCover extends ConsumerStatefulWidget {
   final Track track;
   final Widget cover;
 
-  /// Il videoclip si vede (true) o no: il player toglie il rilievo, che e'
-  /// della copertina ferma e sul video non cadrebbe.
+  /// The music video is visible (true) or not: the player removes the emboss,
+  /// which belongs to the still cover and would not fall right on the video.
   final ValueChanged<bool>? onVideo;
 
   const MotionCover({
@@ -48,8 +48,8 @@ class _MotionCoverState extends ConsumerState<MotionCover>
   int _token = 0;
   bool _reported = false;
 
-  /// Lo dice a chi ascolta dopo il fotogramma: puo' succedere mentre si
-  /// costruisce l'albero, e chi ascolta ridisegna.
+  /// Tells whoever listens after the frame: it can happen while the tree
+  /// is being built, and the listener redraws.
   void _report(bool showing) {
     if (_reported == showing) return;
     _reported = showing;
@@ -58,7 +58,7 @@ class _MotionCoverState extends ConsumerState<MotionCover>
     });
   }
 
-  /// Da dove nel video, e quanto dura il tratto in loop.
+  /// From where in the video, and how long the looping stretch lasts.
   static const _from = 0.33;
   static const _loop = Duration(seconds: 12);
 
@@ -78,7 +78,7 @@ class _MotionCoverState extends ConsumerState<MotionCover>
     }
   }
 
-  /// In background non si decodifica un video che nessuno vede.
+  /// In the background a video nobody sees is not decoded.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final p = _player;
@@ -106,7 +106,7 @@ class _MotionCoverState extends ConsumerState<MotionCover>
 
   Future<void> _load() async {
     if (!ref.read(motionCoverProvider)) return;
-    // Nei test niente rete.
+    // No network in tests.
     if (Platform.environment.containsKey('FLUTTER_TEST')) return;
     final token = ++_token;
     bool stale() => !mounted || token != _token;
@@ -139,8 +139,8 @@ class _MotionCoverState extends ConsumerState<MotionCover>
       final controller = VideoController(player);
       final native = player.platform;
       if (native is mk.NativePlayer) {
-        // Muto davvero: niente traccia audio, non solo volume a zero, cosi'
-        // non apre nemmeno un'uscita audio accanto a quella del brano.
+        // Truly muted: no audio track, not just volume at zero, so
+        // it does not even open an audio output next to the track's.
         await native.setProperty('aid', 'no');
         await native.setProperty('loop-file', 'inf');
       }
@@ -148,7 +148,7 @@ class _MotionCoverState extends ConsumerState<MotionCover>
       _player = player;
       _controller = controller;
       await player.open(mk.Media(url), play: false);
-      // Il tratto: da un terzo del video, dodici secondi.
+      // The stretch: from a third of the video, twelve seconds.
       final length = await player.stream.duration
           .firstWhere((d) => d > Duration.zero)
           .timeout(const Duration(seconds: 15));
@@ -167,13 +167,13 @@ class _MotionCoverState extends ConsumerState<MotionCover>
       setState(() => _ready = true);
       _report(true);
     } catch (e) {
-      debugPrint('copertina animata: niente ($e)');
+      debugPrint('animated cover: none ($e)');
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    // Spenta dal menu: via il video, resta la copertina.
+    // Turned off from the menu: the video goes, the cover stays.
     ref.listen<bool>(motionCoverProvider, (_, on) {
       if (on) {
         unawaited(_load());
@@ -194,9 +194,9 @@ class _MotionCoverState extends ConsumerState<MotionCover>
               controller: controller,
               fit: BoxFit.cover,
               controls: NoVideoControls,
-              // Su Linux i fotogrammi arrivano col colore pieno ma l'alpha
-              // quasi a zero: sulla copertina si sommavano, come in
-              // trasparenza. Sul nero resta il video, opaco.
+              // On Linux the frames arrive with full colour but the alpha
+              // almost at zero: over the cover they added up, as with
+              // transparency. Over black the video stays, opaque.
               fill: Platform.isLinux ? Colors.black : Colors.transparent,
             ),
           ),

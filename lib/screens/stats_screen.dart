@@ -18,7 +18,7 @@ import '../widgets/thumbnail.dart';
 import 'replay_story.dart';
 import '../widgets/spot_controls.dart';
 
-/// "188 minuti" e' un'unita' grezza: sono tre ore e otto.
+/// "188 minutes" is a raw unit: it's three hours and eight minutes.
 String listeningTime(int minutes) {
   if (minutes < 60) return '$minutes min';
   final h = minutes ~/ 60;
@@ -41,12 +41,12 @@ const _months = [
   'Dec',
 ];
 
-/// Le statistiche, con la forma di Replay di Apple Music.
+/// The stats, shaped like Apple Music Replay.
 ///
-/// In cima il tempo ascoltato, grande: e' il numero che si viene a
-/// guardare. Poi la classifica come playlist da ascoltare, gli artisti come
-/// facce, i dischi come copertine. E il periodo si sceglie — settimana,
-/// mese, anno, sempre — invece di un totale unico dal primo giorno.
+/// At the top the listening time, big: it's the number people come to look
+/// at. Then the ranking as a playlist to listen to, artists as faces,
+/// albums as covers. And the period is chosen — week, month, year, all
+/// time — instead of a single total from day one.
 class StatsScreen extends ConsumerStatefulWidget {
   const StatsScreen({super.key});
 
@@ -62,8 +62,8 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final replay = ref.watch(replayProvider(_period));
     final start = _period.start(DateTime.now());
     final since = replay.countingSince;
-    // Il registro dei singoli ascolti e' nato dopo il periodo scelto: il
-    // mese c'e', ma solo in parte, e va detto.
+    // The log of individual plays was born after the chosen period: the
+    // month is there, but only in part, and that must be said.
     final partial = start != null && (since == null || since.isAfter(start));
     final topTracks = [for (final r in replay.tracks) r.track];
 
@@ -112,7 +112,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                   ),
                 )
               else ...[
-                // La classifica e' una playlist, come Replay: si ascolta.
+                // The ranking is a playlist, like Replay: you listen to it.
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.gutter,
@@ -165,9 +165,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
   }
 }
 
-/// Settimana, mese, anno, sempre: quattro parole, quella scelta chiara con
-/// la macchia del colore del brano davanti, le altre spente. Lo stesso
-/// segno della navigazione.
+/// Week, month, year, all time: four words, the chosen one light with the
+/// blob in the track's color in front, the others dimmed. The same mark as
+/// the navigation.
 class _PeriodPicker extends StatelessWidget {
   final ReplayPeriod value;
   final ValueChanged<ReplayPeriod> onChanged;
@@ -184,8 +184,8 @@ class _PeriodPicker extends StatelessWidget {
         AppSpacing.gutter,
         AppSpacing.lg,
       ),
-      // Una riga sola, che si stringe se non ci sta: a capo, su un telefono
-      // stretto, "All Time" finiva da solo sotto le altre tre.
+      // A single row, which shrinks if it doesn't fit: wrapped, on a narrow
+      // phone, "All Time" ended up alone under the other three.
       child: Align(
         alignment: Alignment.centerLeft,
         child: FittedBox(
@@ -251,8 +251,8 @@ class _PeriodPicker extends StatelessWidget {
   }
 }
 
-/// L'ingresso al Replay raccontato: le prime copertine a ventaglio e il
-/// periodo, come la scheda di Replay in Apple Music.
+/// The entry to the narrated Replay: the first covers fanned out and the
+/// period, like the Replay card in Apple Music.
 class _ReplayEntry extends StatelessWidget {
   final ReplayPeriod period;
   final ReplaySummary replay;
@@ -271,8 +271,8 @@ class _ReplayEntry extends StatelessWidget {
         AppSpacing.gutter,
         0,
       ),
-      // Niente riquadro: una riga col ventaglio delle copertine, il nome e
-      // il play nel colore del brano.
+      // No box: a row with the fan of covers, the name and the play button in
+      // the track's color.
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
@@ -291,8 +291,8 @@ class _ReplayEntry extends StatelessWidget {
                         Positioned(
                           left: i * 10.0,
                           top: 0,
-                          // Macchie piccole, quindi poco storte, una sopra
-                          // l'altra come carte.
+                          // Small blobs, so only slightly crooked, one over the other like
+                          // cards.
                           child: Opacity(
                             opacity: 1 - i * 0.2,
                             child: SizedBox.square(
@@ -333,7 +333,7 @@ class _ReplayEntry extends StatelessWidget {
   }
 }
 
-/// Il tempo ascoltato, grande, sul colore della pagina.
+/// The listening time, big, on the page's color.
 class _Hero extends StatelessWidget {
   final ReplaySummary replay;
   final String? note;
@@ -342,8 +342,8 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Il tempo ascoltato e' il numero della pagina: enorme, sul nero, senza
-    // riquadro. Le altre cifre sotto, piccole, nel colore del brano.
+    // The listening time is the page's number: huge, on black, with no box.
+    // The other figures below, small, in the track's color.
     final colors = context.colors;
     final wide = MediaQuery.sizeOf(context).width >= 700;
     return Padding(
@@ -405,8 +405,8 @@ class _SongRow extends ConsumerWidget {
       leading: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Largo abbastanza per due cifre; dalla decima in giu' il numero
-          // si stringe invece di andare a capo una cifra per riga.
+          // Wide enough for two digits; from tenth place down the number
+          // shrinks instead of wrapping one digit per row.
           SizedBox(
             width: 34,
             child: FittedBox(
@@ -415,8 +415,8 @@ class _SongRow extends ConsumerWidget {
                 '$rank',
                 maxLines: 1,
                 textAlign: TextAlign.center,
-                // Il posto in classifica grande e nel colore del brano,
-                // come il numero di una lista di festival.
+                // The ranking position big and in the track's color, like the number
+                // in a festival lineup list.
                 style: context.texts.headlineMedium?.copyWith(
                   color: context.colors.accent,
                   fontWeight: FontWeight.w700,
@@ -426,8 +426,8 @@ class _SongRow extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          // La stessa macchia del brano nelle liste; senza copertina,
-          // l'iniziale dentro una macchia seminata dal titolo.
+          // The same blob as the track in lists; without a cover, the initial
+          // inside a blob seeded by the title.
           SizedBox.square(
             dimension: 44,
             child: t.thumbnailUrl.isEmpty
@@ -461,19 +461,18 @@ class _SongRow extends ConsumerWidget {
           fontFeatures: AppTypography.tabular,
         ),
       ),
-      // Dalla classifica, non da solo: finito questo, continua col
-      // successivo in classifica, come ascoltando la playlist di Replay.
+      // From the ranking, not on its own: when this ends, it continues with
+      // the next one in the ranking, as when listening to the Replay playlist.
       onTap: () =>
           ref.read(playerProvider.notifier).playTrack(t, queue: queue.cast()),
     );
   }
 }
 
-/// Gli artisti come facce in fila, con il loro posto in classifica.
-/// Gli artisti piu' ascoltati come macchie grandi quanto il loro tempo:
-/// il primo e' la macchia piu' grande, gli altri via via piu' piccoli, in
-/// fila sulla stessa linea di base. Si legge la classifica dalla misura
-/// prima ancora che dal numero.
+/// The artists as faces in a row, with their ranking position.
+/// The most listened artists as blobs as big as their time: the first is
+/// the biggest blob, the others progressively smaller, in a row on the
+/// same baseline. The ranking is read from the size before the number.
 class _ArtistRail extends StatelessWidget {
   final List<ReplayArtist> artists;
 
@@ -554,7 +553,8 @@ class _ArtistRail extends StatelessWidget {
   }
 }
 
-/// L'iniziale al posto di una copertina che manca.
+/// The initial in place of a missing cover.
+
 class _Initial extends StatelessWidget {
   final String name;
 

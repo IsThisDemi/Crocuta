@@ -13,13 +13,13 @@ Track _t(String id, {String? albumId, String? album}) => Track(
 );
 
 void main() {
-  test('dal piu recente; i salvati senza data in fondo, dal piu nuovo', () {
+  test('from the most recent; undated saves at the bottom, newest first', () {
     final favs = [_t('vecchio1'), _t('vecchio2'), _t('a'), _t('b')];
     final out = recentlyAdded(favs, {'a': 100, 'b': 200});
     expect(out.map((t) => t.id), ['b', 'a', 'vecchio2', 'vecchio1']);
   });
 
-  test('un disco per album, solo se si sa quale', () {
+  test('one entry per album, only if the album is known', () {
     final albums = albumsOf([
       _t('1', albumId: 'MPRE_A', album: 'ADL'),
       _t('2', albumId: 'MPRE_A', album: 'ADL'),
@@ -28,7 +28,7 @@ void main() {
     ]);
     expect(albums.map((a) => a.title), ['ADL', 'Lyfestyle']);
     expect(albums.first.browseId, 'MPRE_A');
-    // L'artista principale, non la riga col feat.
+    // The main artist, not the row with the feat.
     expect(albums.first.subtitle, 'Yeat');
   });
 
@@ -54,21 +54,21 @@ void _liked() {
   ];
   final added = {'1': 400, '2': 300, '3': 200, '4': 100};
 
-  test('i piaciuti: dal piu recente, per titolo, per artista, per disco', () {
+  test('liked tracks: from the most recent, by title, by artist, by album', () {
     List<String> ids(SongSort s) => [
       for (final t in sortSongs(favs, sort: s, addedAt: added)) t.id,
     ];
     expect(ids(SongSort.added), ['1', '2', '3', '4']);
-    // Una playlist resta nell'ordine in cui l'hai costruita.
+    // A playlist stays in the order in which you built it.
     expect(ids(SongSort.playlist), ['1', '2', '3', '4']);
     expect(ids(SongSort.title), ['4', '3', '2', '1']);
-    // Stesso artista: decide il titolo.
+    // Same artist: the title decides.
     expect(ids(SongSort.artist), ['3', '1', '4', '2']);
-    // Senza disco in fondo, non in cima.
+    // Without an album at the bottom, not at the top.
     expect(ids(SongSort.album), ['1', '4', '2', '3']);
   });
 
-  test('cercare guarda titolo, artisti e disco, senza maiuscole', () {
+  test('searching looks at title, artists and album, ignoring case', () {
     List<String> find(String q) => [
       for (final t in sortSongs(
         favs,
@@ -84,7 +84,7 @@ void _liked() {
     expect(find('niente'), isEmpty);
   });
 
-  test('il riepilogo dice i minuti solo se li sa tutti', () {
+  test('the summary gives the minutes only if it knows them all', () {
     expect(songsSummary([]), '0 songs');
     expect(songsSummary([favs.first]), '1 song');
     expect(
@@ -101,17 +101,14 @@ void _liked() {
       ]),
       '2 songs, 1 hour, 1 minute',
     );
-    expect(
-      songsSummary([_s('a', 'A', 'X', secs: 60), favs.first]),
-      '2 songs',
-    );
+    expect(songsSummary([_s('a', 'A', 'X', secs: 60), favs.first]), '2 songs');
   });
 
-  test('un ordinamento salvato che non esiste piu torna al predefinito', () {
+  test('a saved sort that no longer exists goes back to the default', () {
     expect(SongSort.byName('album', SongSort.liked), SongSort.album);
     expect(SongSort.byName('boh', SongSort.liked), SongSort.added);
     expect(SongSort.byName(null, SongSort.ofPlaylist), SongSort.playlist);
-    // "Recently Added" non e' una voce delle playlist: si torna alla prima.
+    // "Recently Added" is not a playlist entry: it goes back to the first.
     expect(SongSort.byName('added', SongSort.ofPlaylist), SongSort.playlist);
   });
 }

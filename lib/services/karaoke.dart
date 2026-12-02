@@ -6,18 +6,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'stem_service.dart';
 
-/// Il karaoke, visto da fuori: acceso o no, quanta voce resta, e se la base
-/// del brano e' ancora in preparazione.
+/// Karaoke, seen from outside: on or off, how much vocal is left, and
+/// whether the track's backing is still being prepared.
 class KaraokeState {
   final bool enabled;
 
-  /// Quanta voce resta, da 0 (sola base) a 1 (il brano com'e').
+  /// How much vocal is left, from 0 (backing only) to 1 (the track as it
+  /// is).
   final double voice;
 
-  /// Da 0 a 1 mentre si separa la base del brano in corso; null altrimenti.
+  /// From 0 to 1 while the backing of the current track is being
+  /// separated; null otherwise.
   final double? preparing;
 
-  /// Se la base sta suonando davvero, al posto della voce.
+  /// Whether the backing is really playing, in place of the vocal.
   final bool active;
 
   const KaraokeState({
@@ -45,13 +47,13 @@ final karaokeProvider = StateProvider<KaraokeState>(
   (ref) => const KaraokeState(),
 );
 
-/// Le basi separate, una per brano, e la fila di chi le prepara.
+/// The separated backings, one per track, and the queue of whoever
+/// prepares them.
 ///
-/// Una separazione alla volta: sono pesanti, e due insieme ci
-/// metterebbero lo stesso tempo di due in fila, ma consegnando entrambe
-/// tardi. Si tengono le ultime tre basi — il brano, il precedente, il
-/// successivo — e le altre si cancellano: un brano intero in float pesa
-/// qualche decina di MB.
+/// One separation at a time: they're heavy, and two together would take
+/// the same time as two in a row, but would deliver both late. The last
+/// three backings are kept (the track, the previous, the next) and the
+/// others are deleted: a whole track in float weighs a few tens of MB.
 class KaraokeBases {
   final StemService stems;
 
@@ -61,15 +63,15 @@ class KaraokeBases {
   final List<String> _order = [];
   final Map<String, Future<File?>> _jobs = {};
 
-  /// Chi guarda l'avanzamento di ogni lavoro: l'ultimo che l'ha chiesto.
-  /// Una base preparata in anticipo, in silenzio, deve poter mostrare a che
-  /// punto e' appena ci si arriva.
+  /// Who watches the progress of each job: the last one who asked. A
+  /// backing prepared in advance, silently, must be able to show how far
+  /// along it is as soon as it's reached.
   final Map<String, void Function(double)> _watch = {};
   Future<void> _queue = Future.value();
 
   File? readyFor(String audioId) => _ready[audioId];
 
-  /// La base di [audioId]: subito se c'e', altrimenti in fila.
+  /// The backing of [audioId]: immediately if there, otherwise queued.
   Future<File?> baseFor(
     String audioId, {
     void Function(double progress)? onProgress,
@@ -90,7 +92,7 @@ class KaraokeBases {
         if (file != null) _keep(audioId, file);
         completer.complete(file);
       } catch (e) {
-        debugPrint('karaoke: base non separata ($e)');
+        debugPrint('karaoke: backing not separated ($e)');
         completer.complete(null);
       } finally {
         _jobs.remove(audioId);

@@ -23,22 +23,23 @@ import '../widgets/content_width.dart';
 class MediaDetail {
   final String title;
 
-  /// La riga piccola sotto l'artista, unita con " · ": "Album · 2026".
-  /// In Apple li' c'e' il genere; YouTube Music non lo dice, ma dice che
-  /// disco e', che serve di piu'. I nulli si saltano.
+  /// The small line under the artist, joined with " · ": "Album · 2026".
+  /// In Apple Music that spot holds the genre; YouTube Music doesn't give
+  /// it, but it does say what kind of record this is, which is more useful.
+  /// Nulls are skipped.
   final List<String?> meta;
 
-  /// Il riepilogo in fondo ai brani: "21 songs, 48 minutes". Apple lo mette
-  /// li', dove finisce la lista, e non in testa dove si contende lo spazio
-  /// con titolo e artista.
+  /// The summary at the bottom of the tracks: "21 songs, 48 minutes". Apple
+  /// puts it there, where the list ends, and not at the top where it
+  /// competes for space with title and artist.
   final List<String?> footnote;
 
-  /// L'artista, reso cliccabile davanti al resto dei metadati. Va tenuto
-  /// fuori da [meta] proprio per questo: dentro una stringa gia' unita non
-  /// si potrebbe rendere toccabile la sola parte che lo nomina.
+  /// The artist, made clickable in front of the rest of the metadata. It
+  /// is kept out of [meta] for exactly this reason: inside an already
+  /// joined string, only the part that names it couldn't be made tappable.
   final String? artist;
 
-  /// L'id della sua pagina, quando si conosce; senza, si cerca per nome.
+  /// The id of its page, when known; without it, it is searched by name.
   final String? artistId;
 
   final String imageUrl;
@@ -47,28 +48,29 @@ class MediaDetail {
   /// Extra per-row trailing widget, e.g. a remove button.
   final Widget Function(Track track, int index)? trailingBuilder;
 
-  /// Numeri di traccia al posto delle copertine: vale per gli album.
+  /// Track numbers instead of covers: applies to albums.
   ///
-  /// La posizione basta. Il numero che manda YouTube Music coincide sempre
-  /// con lei — verificato anche su un doppio album e su un'edizione deluxe,
-  /// dove ci si aspetterebbero buchi o una numerazione per disco.
+  /// The position is enough. The number YouTube Music sends always matches
+  /// it, verified also on a double album and a deluxe edition, where gaps
+  /// or per-disc numbering would be expected.
   final bool numbered;
 
-  /// Cosa c'e' in fondo alla pagina, dopo i brani.
+  /// What goes at the bottom of the page, after the tracks.
   final Widget? footer;
 
-  /// Una copertina disegnata, al posto dell'immagine di [imageUrl].
+  /// A drawn cover, in place of the image at [imageUrl].
   final Widget? cover;
 
-  /// Fra i due pulsanti e i brani: per la ricerca dentro la raccolta.
+  /// Between the two buttons and the tracks: for searching inside the
+  /// collection.
   final Widget? tools;
 
-  /// Cosa mostrare quando non ci sono brani, al posto del messaggio
-  /// generico — per esempio "nessun risultato" mentre si cerca.
+  /// What to show when there are no tracks, in place of the generic
+  /// message, e.g. "no results" while searching.
   final Widget? empty;
 
-  /// Scorrere a sinistra toglie il brano dalla raccolta, come "Delete"
-  /// nelle liste di Apple, invece di aggiungerlo alla coda.
+  /// Swiping left removes the track from the collection, like "Delete" in
+  /// Apple's lists, instead of adding it to the queue.
   final void Function(Track track)? onSwipeRemove;
 
   const MediaDetail({
@@ -100,9 +102,9 @@ class MediaDetail {
 class MediaDetailPage extends ConsumerWidget {
   final MediaDetail detail;
 
-  /// Quanto rientrare dall'alto. Di norma lo spazio della barra di vetro,
-  /// che galleggia sopra il contenuto; dentro `SubPage`, dove la barra sta
-  /// nel flusso e il contenuto comincia gia' sotto, va passato 0.
+  /// How far to inset from the top. Normally the space of the glass bar,
+  /// which floats above the content; inside `SubPage`, where the bar sits
+  /// in the flow and the content already starts below it, pass 0.
   final double? topInset;
 
   const MediaDetailPage({super.key, required this.detail, this.topInset});
@@ -116,16 +118,16 @@ class MediaDetailPage extends ConsumerWidget {
     // Apple Music does.
     return AccentScope(
       artworkUrl: detail.imageUrl,
-      // Materiale proprio invece di ereditarlo dal chiamante: le righe sono
-      // ListTile, che senza un Material antenato lanciano. Funzionava solo
-      // perche' ogni chiamante lo forniva per conto suo.
+      // Its own Material instead of inheriting it from the caller: the rows
+      // are ListTiles, which throw without an ancestor Material. It only
+      // worked because every caller supplied one on its own.
       child: Material(
         type: MaterialType.transparency,
         child: Stack(
           children: [
-            // La copertina sfocata dietro, come nel player: e' la stessa
-            // pagina dello stesso disco, e qui restava su fondo nero piatto
-            // mentre i pulsanti prendevano gia' il colore dell'album.
+            // The blurred cover behind, as in the player: it is the same
+            // page of the same record, and here it stayed on a flat black
+            // background while the buttons already took the album's colour.
             Positioned.fill(
               child: ArtworkBackdrop(
                 artUrl: detail.imageUrl,
@@ -140,12 +142,12 @@ class MediaDetailPage extends ConsumerWidget {
                 trackId: detail.imageUrl,
               ),
             ),
-            // Una colonna sola: la testa del disco e' una fascia in cima
-            // alla lista e scorre via con lei, la scaletta prende tutta la
-            // larghezza. Era una colonna fissa per la copertina, larga un
-            // terzo della finestra per tutta l'altezza: tanto spazio per
-            // un'immagine sola, e sul telefono la copertina da sola
-            // riempiva lo schermo prima del primo brano.
+            // A single column: the record's head is a band at the top of
+            // the list and scrolls away with it, the tracklist takes the
+            // full width. It used to be a fixed column for the cover, a
+            // third of the window wide for the whole height: a lot of space
+            // for one image, and on the phone the cover alone filled the
+            // screen before the first track.
             ContentWidth(
               maxWidth: ContentWidth.wide,
               child: CollapsingTitleFrame(
@@ -158,9 +160,9 @@ class MediaDetailPage extends ConsumerWidget {
                   ),
                   children: [
                     _Header(detail: detail),
-                    // Fuori dal ramo dei brani: mentre si cerca, un filtro
-                    // senza risultati non deve far sparire il campo in cui
-                    // si sta scrivendo.
+                    // Outside the tracks branch: while searching, a filter
+                    // with no results must not make the field being typed
+                    // into disappear.
                     if (detail.tools case final tools?)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(
@@ -204,11 +206,11 @@ class MediaDetailPage extends ConsumerWidget {
   }
 }
 
-/// La testa del disco: una fascia orizzontale in cima alla lista. A
-/// sinistra la copertina a macchia con i suoi satelliti, a destra il
-/// titolo grande, l'artista, i dati e i comandi. Sul telefono la stessa
-/// fascia, piu' piccola: copertina e titolo affiancati, i comandi sotto
-/// a tutta larghezza.
+/// The record's head: a horizontal band at the top of the list. On the
+/// left the blob cover with its satellites, on the right the large title,
+/// the artist, the data and the controls. On the phone the same band,
+/// smaller: cover and title side by side, the controls below at full
+/// width.
 class _Header extends ConsumerWidget {
   final MediaDetail detail;
 
@@ -232,8 +234,8 @@ class _Header extends ConsumerWidget {
             ? null
             : Row(
                 children: [
-                  // Il play e' la macchia del colore del disco, come nel
-                  // player; il casuale le sta accanto come parola.
+                  // Play is the blob in the record's colour, as in the
+                  // player; shuffle sits next to it as a word.
                   SpotPlayButton(
                     playing: false,
                     size: wide ? 62 : 56,
@@ -259,9 +261,9 @@ class _Header extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // In due righe al massimo: un titolo lungo ("AM I THE DRAMA?
-            // (Beat Edition)") si fa piu' piccolo invece di andare a capo una
-            // terza volta e spingere giu' tutta la testata.
+            // At most two lines: a long title ("AM I THE DRAMA? (Beat
+            // Edition)") gets smaller instead of wrapping a third time and
+            // pushing the whole header down.
             LayoutBuilder(
               builder: (context, box) {
                 final base = context.texts.displayLarge!.copyWith(height: 1.02);
@@ -282,8 +284,8 @@ class _Header extends ConsumerWidget {
                 );
               },
             ),
-            // L'artista nel colore del disco: la seconda cosa che si legge,
-            // e porta alla sua pagina.
+            // The artist in the record's colour: the second thing read, and
+            // it leads to its page.
             if (detail.artist != null && detail.artist!.trim().isNotEmpty) ...[
               const SizedBox(height: AppSpacing.xxs),
               ArtistLinks.names(
@@ -314,16 +316,17 @@ class _Header extends ConsumerWidget {
           ],
         );
 
-        // La copertina con i satelliti: il riquadro tiene conto del terzo
-        // in piu' a destra dove cadono, cosi' non finiscono sul titolo.
+        // The cover with the satellites: the box accounts for the extra
+        // third on the right where they fall, so they don't land on the
+        // title.
         final art = Padding(
           padding: EdgeInsets.only(right: cover * 0.36),
           child: SpotCover(
             url: detail.imageUrl,
             size: cover,
             satellites: 3,
-            // In rilievo solo una copertina vera: un collage di playlist non
-            // ha un soggetto.
+            // Only a real cover is raised: a playlist collage has no
+            // subject.
             liftUrl: detail.cover == null && detail.imageUrl.isNotEmpty
                 ? detail.imageUrl
                 : null,
@@ -363,8 +366,8 @@ class _Header extends ConsumerWidget {
   }
 }
 
-/// Un comando secondario accanto al play: icona e parola, nel colore del
-/// disco spento.
+/// A secondary control next to play: icon and word, in the record's
+/// muted colour.
 class _RoundAction extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -391,7 +394,7 @@ class _RoundAction extends StatelessWidget {
   }
 }
 
-/// Il riepilogo sotto l'ultimo brano.
+/// The summary under the last track.
 class _Footnote extends StatelessWidget {
   final List<String?> parts;
 
@@ -422,7 +425,7 @@ class _Footnote extends StatelessWidget {
   }
 }
 
-/// "Riproduci" and "Casuale", side by side under the title.
+/// Play and shuffle, side by side under the title.
 
 class _Row extends ConsumerWidget {
   final Track track;

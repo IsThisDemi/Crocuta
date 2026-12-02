@@ -3,18 +3,17 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
-/// Il log di Crocuta su file, su Windows e Linux.
+/// Crocuta's log on file, on Windows and Linux.
 ///
-/// Su Mac i messaggi dell'app si leggono dall'uscita del processo; su
-/// Windows un'app con la finestra non ha console, e senza questo i
-/// messaggi (i mix, il ritaglio delle copertine, gli errori) non finivano
-/// da nessuna parte. Qui vanno, con l'ora, in `crocuta.log` nella cartella
-/// dei dati dell'app. Oltre i 4 MB il file diventa `crocuta.old.log` e se
-/// ne comincia uno nuovo.
+/// On Mac the app's messages are read from the process output; on
+/// Windows an app with a window has no console, and without this the
+/// messages (the mixes, the cover cropping, the errors) went nowhere.
+/// Here they go, with the time, to `crocuta.log` in the app's data folder.
+/// Past 4 MB the file becomes `crocuta.old.log` and a new one is started.
 class AppLog {
   static RandomAccessFile? _file;
 
-  /// Dov'e' il log, se c'e'.
+  /// Where the log is, if there is one.
   static String? path;
 
   static Future<void> start() async {
@@ -30,7 +29,7 @@ class AppLog {
       _file = log.openSync(mode: FileMode.append);
       path = log.path;
     } catch (e) {
-      debugPrint('log: niente file ($e)');
+      debugPrint('log: no file ($e)');
       return;
     }
     _write('--- Crocuta avviata (${Platform.operatingSystemVersion})');

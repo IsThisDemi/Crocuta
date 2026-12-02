@@ -1,76 +1,76 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-/// I battiti con una rete neurale: Beat This! (Foscarin, Schlüter e
-/// Widmer, ISMIR 2024, licenza MIT), il riferimento di oggi per battiti e
-/// primi tempi di battuta in ogni genere.
+/// Beats with a neural network: Beat This! (Foscarin, Schlüter and Widmer,
+/// ISMIR 2024, MIT licence), today's reference for beats and downbeats in
+/// every genre.
 ///
-/// Sostituisce il rilevatore classico di [analyzeBeats] per la griglia: su
-/// quaranta brani della libreria quello azzeccava i battiti in dodici e le
-/// battute in nove — tempi letti a 4/3 sulla trap con le terzine, fase
-/// sfasata di mezzo battito, battere spostato di uno — e la sua fiducia non
-/// lo diceva. Con la rete e una griglia locale: trentuno e ventotto, e
-/// [LocalGrid.confidence] separa esattamente i buoni dagli altri.
+/// It replaces the classic detector of [analyzeBeats] for the grid: on
+/// forty tracks of the library that one got the beats right in twelve and
+/// the bars in nine (tempos read at 4/3 on trap with triplets, phase off by
+/// half a beat, downbeat shifted by one) and its confidence did not say so.
+/// With the network and a local grid: thirty-one and twenty-eight, and
+/// [LocalGrid.confidence] separates exactly the good ones from the others.
 ///
-/// Qui c'e' tutto tranne la rete, che sta dietro [BeatLogitsNet]: lo
-/// spettrogramma com'e' in PyTorch, i blocchi da trenta secondi, i picchi,
-/// la griglia.
+/// Everything is here except the network, which sits behind
+/// [BeatLogitsNet]: the spectrogram as in PyTorch, the thirty-second
+/// blocks, the peaks, the grid.
 
-/// La frequenza a cui la rete vuole l'audio.
+/// The rate at which the network wants the audio.
 const int beatNetRate = 22050;
 
-/// Fotogrammi al secondo dello spettrogramma e delle uscite della rete.
+/// Frames per second of the spectrogram and of the network's outputs.
 const int beatNetFps = 50;
 
 const int _nFft = 1024;
 const int _hop = 441; // 22050 / 50
 const int _mels = 128;
 
-/// Quanti fotogrammi entrano nella rete per volta: trenta secondi, come in
-/// addestramento. Fissi, perche' CoreML rifiuta una dimensione libera.
+/// How many frames enter the network at a time: thirty seconds, as in
+/// training. Fixed, because CoreML rejects a free dimension.
 const int beatNetChunk = 1500;
 
-/// Su iPhone quindici secondi: l'attenzione cresce col quadrato della
-/// lunghezza, e un blocco da trenta chiede un gigabyte — col resto
-/// dell'app, iOS la chiudeva per memoria. Da quindici il picco e' 515 MB e
-/// i battiti coincidono con quelli da trenta al 94%.
+/// On iPhone fifteen seconds: attention grows with the square of the
+/// length, and a thirty-second block asks for a gigabyte; along with the
+/// rest of the app, iOS closed it for memory. With fifteen the peak is
+/// 515 MB and the beats match those of thirty in 94% of cases.
 const int beatNetChunkSmall = 750;
 
-/// I fotogrammi scartati a ogni bordo di blocco: la rete li vede senza il
-/// contesto da un lato, e in addestramento non contavano.
+/// The frames discarded at each block edge: the network sees them without
+/// context on one side, and in training they did not count.
 const int _border = 6;
 
-/// La rete: da un blocco di spettrogramma, [frames] x 128, i logit di
-/// battito e battere per fotogramma.
+/// The network: from a spectrogram block, [frames] x 128, the beat and
+/// downbeat logits per frame.
 abstract class BeatLogitsNet {
-  /// Quanti fotogrammi per blocco.
+  /// How many frames per block.
   int get frames => beatNetChunk;
 
   ({Float32List beat, Float32List downbeat}) run(Float32List spect);
 }
 
-/// Lo spettrogramma log-mel di Beat This!, com'e' nel suo `LogMelSpect`:
-/// torchaudio `MelSpectrogram` a 22050 Hz, finestra di Hann da 1024,
-/// passo 441, 128 bande mel "slaney" fra 30 Hz e 11 kHz, ampiezza
-/// divisa per la radice di 1024, poi `log1p(1000 * x)`.
+/// Beat This!'s log-mel spectrogram, as in its `LogMelSpect`:
+/// torchaudio `MelSpectrogram` at 22050 Hz, 1024 Hann window, hop 441,
+/// 128 "slaney" mel bands between 30 Hz and 11 kHz, magnitude divided by
+/// the square root of 1024, then `log1p(1000 * x)`.
 ///
-/// Fotogrammi in fila, 128 valori l'uno.
+/// Frames in a row, 128 values each.
 Float32List beatNetSpectrogram(Float32List mono) {
   final frames = 1 + mono.length ~/ _hop;
   final out = Float32List(frames * _mels);
   if (mono.isEmpty) return out;
 
-  // Hann periodica, come torch.hann_window.
+  // Periodic Hann, like torch.hann_window.
   final window = Float64List(_nFft);
   for (var i = 0; i < _nFft; i++) {
     window[i] = 0.5 - 0.5 * math.cos(2 * math.pi * i / _nFft);
   }
-  // normalized="frame_length" vuol dire torch.stft(normalized=True): diviso
-  // per la radice della lunghezza della finestra, non della sua energia.
+  // normalized="frame_length" means torch.stft(normalized=True): divided
+  // by the square root of the window length, not of its energy.
   final norm = 1 / math.sqrt(_nFft);
   final bank = _MelBank.slaney();
 
-  // center=True con riflessione ai bordi.
+  // center=True with reflection at the edges.
   const pad = _nFft ~/ 2;
   double sample(int i) {
     var j = i - pad;
@@ -111,9 +111,9 @@ Float32List beatNetSpectrogram(Float32List mono) {
 
 double _log1p(double x) => x < 1e-4 ? x - x * x / 2 : math.log(1 + x);
 
-/// Il banco di filtri mel di torchaudio (`melscale_fbanks`, scala
-/// "slaney", senza normalizzazione): per ogni banda, i pesi non nulli e da
-/// quale frequenza partono.
+/// torchaudio's mel filter bank (`melscale_fbanks`, "slaney" scale,
+/// without normalisation): for each band, the non-zero weights and the
+/// frequency they start from.
 class _MelBank {
   final List<Float64List> weights;
   final List<int> from;
@@ -168,7 +168,7 @@ class _MelBank {
   }
 }
 
-/// Battiti e primi tempi di battuta di un brano, in secondi.
+/// Beats and downbeats of a track, in seconds.
 ({List<double> beats, List<double> downbeats}) trackBeats(
   Float32List mono,
   BeatLogitsNet net,
@@ -178,7 +178,7 @@ class _MelBank {
   final (beat, down) = _predict(spect, frames, net);
   final beats = _peaks(beat);
   final downs = _peaks(down);
-  // Il battere va sul battito piu' vicino, come nell'originale.
+  // The downbeat goes on the nearest beat, as in the original.
   final snapped = <double>{};
   for (final d in downs) {
     if (beats.isEmpty) break;
@@ -191,8 +191,8 @@ class _MelBank {
   return (beats: beats, downbeats: snapped.toList()..sort());
 }
 
-/// La rete su tutto il brano, a blocchi che si sovrappongono di
-/// [_border] fotogrammi, come `split_predict_aggregate` con "keep_first".
+/// The network over the whole track, in blocks that overlap by [_border]
+/// frames, like `split_predict_aggregate` with "keep_first".
 (Float32List, Float32List) _predict(
   Float32List spect,
   int frames,
@@ -207,12 +207,12 @@ class _MelBank {
   if (frames > n - 2 * _border) {
     starts[starts.length - 1] = frames - (n - _border);
   }
-  // Al contrario, cosi' i blocchi prima sovrascrivono quelli dopo.
+  // Reversed, so the earlier blocks overwrite the later ones.
   for (final start in starts.reversed) {
     final chunk = Float32List(n * _mels);
     for (var i = 0; i < n; i++) {
       final f = start + i;
-      if (f < 0 || f >= frames) continue; // zeri: il bordo e la coda
+      if (f < 0 || f >= frames) continue; // zeros: the edge and the tail
       chunk.setRange(i * _mels, (i + 1) * _mels, spect, f * _mels);
     }
     final out = net.run(chunk);
@@ -226,8 +226,8 @@ class _MelBank {
   return (beat, down);
 }
 
-/// I picchi dei logit: massimi locali su sette fotogrammi e sopra zero
-/// (probabilita' oltre meta'), con i vicini fusi nella loro media.
+/// The logit peaks: local maxima over seven frames and above zero
+/// (probability over half), with neighbours merged into their mean.
 List<double> _peaks(Float32List logits) {
   final frames = <int>[];
   for (var i = 0; i < logits.length; i++) {
@@ -265,31 +265,31 @@ List<double> _peaks(Float32List logits) {
   return out;
 }
 
-/// Una griglia regolare adattata ai battiti di un tratto del brano.
+/// A regular grid fitted to the beats of a section of the track.
 class LocalGrid {
   final double bpm;
 
-  /// Un battito della griglia; gli altri a multipli di 60/[bpm].
+  /// A beat of the grid; the others at multiples of 60/[bpm].
   final double firstBeat;
 
-  /// Quale battito, contando da [firstBeat], apre la battuta (0-3).
+  /// Which beat, counting from [firstBeat], opens the bar (0-3).
   final int downbeat;
 
-  /// Quanti battiti della rete la griglia prende, e quanti suoi battiti
-  /// la rete conferma (F-measure a 70 ms), nel tratto: sopra 0,8 la
-  /// griglia e' giusta, battute comprese, in 29 casi su 31 misurati.
+  /// How many of the network's beats the grid takes, and how many of its
+  /// beats the network confirms (F-measure at 70 ms), in the section: above
+  /// 0.8 the grid is right, bars included, in 29 cases out of 31 measured.
   final double confidence;
 
   const LocalGrid(this.bpm, this.firstBeat, this.downbeat, this.confidence);
 }
 
-/// La griglia dei battiti fra [from] e [to] secondi.
+/// The beat grid between [from] and [to] seconds.
 ///
-/// Il periodo e' la mediana degli intervalli; ogni battito prende il suo
-/// numero contando i salti uno a uno (un battito saltato vale due), cosi'
-/// un periodo appena sbagliato non fa slittare la numerazione in fondo al
-/// brano. Poi minimi quadrati sui battiti che la griglia spiega, ripetuti.
-/// Il battere e' il voto dei primi tempi della rete, battuta per battuta.
+/// The period is the median of the intervals; each beat takes its number by
+/// counting the jumps one by one (a skipped beat counts two), so that a
+/// slightly wrong period does not make the numbering slip at the end of the
+/// track. Then least squares on the beats the grid explains, repeated.
+/// The downbeat is the vote of the network's downbeats, bar by bar.
 LocalGrid? fitGrid(
   List<double> beats,
   List<double> downbeats, {
@@ -305,11 +305,11 @@ LocalGrid? fitGrid(
   var period = gaps[gaps.length ~/ 2];
   if (period <= 0) return null;
 
-  // Il periodo e la fase che fanno cadere piu' battiti sulla griglia, fra
-  // i periodi entro il 3% della mediana. Nessun conteggio progressivo: un
-  // battito falso a meta' periodo (le parti a tempo doppio, i rullanti
-  // della trap) faceva avanzare la numerazione di uno, e da li' tutta la
-  // griglia usciva sfasata — 77,7 BPM su un brano fermo a 76,9.
+  // The period and phase that make the most beats fall on the grid, among
+  // the periods within 3% of the median. No progressive counting: a false
+  // beat at half period (double-time parts, trap snares) advanced the
+  // numbering by one, and from there the whole grid came out out of phase:
+  // 77.7 BPM on a track steady at 76.9.
   double bestScore = -1, bestPhase = b.first;
   final base = period;
   for (var step = -60; step <= 60; step++) {
@@ -376,7 +376,7 @@ LocalGrid? fitGrid(
     if (votes[i] > votes[down]) down = i;
   }
 
-  // Quanto la griglia e la rete sono d'accordo nel tratto.
+  // How much the grid and the network agree in the section.
   final lo = math.max(from, b.first - period / 2);
   final hi = math.min(to, b.last + period / 2);
   final grid = <double>[];
@@ -391,7 +391,7 @@ LocalGrid? fitGrid(
   return LocalGrid(60 / period, first, down, confidence);
 }
 
-/// F-measure fra due elenchi di istanti ordinati, con tolleranza [tol].
+/// F-measure between two lists of sorted instants, with tolerance [tol].
 double _fMeasure(List<double> est, List<double> ref, double tol) {
   if (est.isEmpty || ref.isEmpty) return 0;
   var hits = 0;
@@ -409,7 +409,7 @@ double _fMeasure(List<double> est, List<double> ref, double tol) {
   return p + rc == 0 ? 0 : 2 * p * rc / (p + rc);
 }
 
-/// FFT radix-2 sul posto.
+/// In-place radix-2 FFT.
 void _fft(Float64List re, Float64List im) {
   final n = re.length;
   for (var i = 1, j = 0; i < n; i++) {

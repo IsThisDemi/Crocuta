@@ -15,25 +15,25 @@ import 'library_screen.dart';
 import 'queue_screen.dart';
 import 'search_screen.dart';
 
-/// La shell: quattro sezioni, ognuna col suo navigator, e il brano in
-/// ascolto sempre a portata.
+/// The shell: four sections, each with its own navigator, and the track
+/// being listened to always within reach.
 ///
-/// Due forme, secondo la larghezza:
+/// Two shapes, depending on the width:
 ///
-/// * Larga (il Mac, l'iPad orizzontale): la "tana" a sinistra, con le
-///   sezioni come parole grandi e in fondo il brano in ascolto con i suoi
-///   comandi. Il contenuto occupa il resto.
-/// * Stretta (il telefono): le stesse parole in basso, con sopra il mini
-///   player, su un nero che sfuma verso l'alto.
+/// * Wide (the Mac, the iPad in landscape): the "den" on the left, with
+///   the sections as big words and at the bottom the track being listened
+///   to with its controls. The content takes the rest.
+/// * Narrow (the phone): the same words at the bottom, with the mini
+///   player above, on a black that fades upwards.
 ///
-/// Niente vetro: in Macchia la chrome e' nero pieno e il colore lo porta il
-/// brano — la macchia accanto alla parola attiva, il tasto play, la
-/// copertina. Ogni sezione tiene la sua pila di pagine, e ritoccare la
-/// sezione attiva torna alla sua pagina iniziale, come su iOS.
+/// No glass: in Macchia the chrome is solid black and the colour is
+/// brought by the track: the blob next to the active word, the play
+/// button, the cover. Each section keeps its own stack of pages, and
+/// tapping the active section again returns to its initial page, as on iOS.
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
 
-  /// Da questa larghezza in su la navigazione sta nella tana a sinistra.
+  /// From this width up the navigation sits in the den on the left.
   static const double railBreakpoint = 860;
 
   @override
@@ -50,8 +50,8 @@ class _AppShellState extends ConsumerState<AppShell> {
     DenDestination('Queue', Icons.queue_music_rounded),
   ];
 
-  /// Le chiavi stanno in navigation.dart: servono anche a chi apre una
-  /// pagina da fuori la shell, per esempio il player.
+  /// The keys live in navigation.dart: they are also needed by whoever
+  /// opens a page from outside the shell, for example the player.
   List<GlobalKey<NavigatorState>> get _navKeys => tabNavigatorKeys;
 
   @override
@@ -68,8 +68,8 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   void _onTabSelected(int i) {
     if (i == ref.read(navTabProvider)) {
-      // Ritoccare la sezione su cui sei la riporta alla sua pagina
-      // iniziale, come su iOS; se ci sei gia', la porta in cima.
+      // Tapping again on the section you are on takes it back to its
+      // initial page, as on iOS; if you are already there, it scrolls to the top.
       final nav = _navKeys[i].currentState;
       if (nav != null && nav.canPop()) {
         nav.popUntil((r) => r.isFirst);
@@ -91,7 +91,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   Widget build(BuildContext context) {
     final index = ref.watch(navTabProvider);
-    // Chi apre una pagina da fuori deve sapere in quale scheda metterla.
+    // Whoever opens a page from outside must know which tab to put it in.
     activeTab = index;
     final artwork = ref.watch(
       playerProvider.select((s) => s.current?.thumbnailUrl ?? ''),
@@ -114,9 +114,9 @@ class _AppShellState extends ConsumerState<AppShell> {
       ),
     );
 
-    // La chrome segue il brano IN ASCOLTO, non la pagina che stai
-    // guardando. Album e artista hanno un loro AccentScope piu' in basso
-    // nell'albero, quindi il loro colore vince per il proprio contenuto.
+    // The chrome follows the track BEING LISTENED TO, not the page you are
+    // looking at. Album and artist have their own AccentScope further down
+    // the tree, so their colour wins for their own content.
     return AccentScope(
       artworkUrl: artwork,
       child: PopScope(
@@ -130,8 +130,8 @@ class _AppShellState extends ConsumerState<AppShell> {
             ref.read(navTabProvider.notifier).select(NavTabController.home);
           }
         },
-        // Un Material sotto tutto: senza, ogni Text prende lo stile d'errore
-        // di Flutter e gli InkWell non hanno dove disegnare.
+        // A Material under everything: without it, every Text takes
+        // Flutter's error style and the InkWells have nowhere to draw.
         child: Material(
           color: AppColors.ink900,
           child: LayoutBuilder(
@@ -162,9 +162,9 @@ class _AppShellState extends ConsumerState<AppShell> {
           onSelected: _onTabSelected,
         ),
         Expanded(
-          // Le pagine misurano la finestra per scegliere le colonne: devono
-          // vedere lo spazio che hanno davvero, non quello della tana
-          // compresa.
+          // The pages measure the window to choose the columns: they must
+          // see the space they really have, not the one with the den
+          // included.
           child: MediaQuery(
             data: mq.copyWith(
               size: Size(box.maxWidth - DenRail.width, mq.size.height),
@@ -206,9 +206,9 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 }
 
-/// Il cambio di sezione: una dissolvenza veloce. Le pagine dentro si aprono
-/// a macchia; passare da una sezione all'altra e' un gesto diverso, piu'
-/// leggero, e qui basta che la sezione nuova compaia senza scatto.
+/// The section change: a quick fade. The pages inside open as a blob;
+/// going from one section to another is a different gesture, lighter, and
+/// here it is enough for the new section to appear without a jolt.
 class _SectionFade extends StatefulWidget {
   final int index;
   final Widget child;

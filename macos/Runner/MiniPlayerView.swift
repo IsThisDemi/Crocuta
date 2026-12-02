@@ -1,12 +1,12 @@
 import Cocoa
 import SwiftUI
 
-/// Misure del mini player. La finestra e' quadrata piu' una striscia fissa
-/// sotto la copertina, e `MiniPlayerController` ne ricava l'altezza dalla
-/// larghezza: per questo stanno qui, condivise fra finestra e vista.
+/// Mini player measurements. The window is a square plus a fixed strip
+/// below the cover, and `MiniPlayerController` derives its height from the
+/// width: that is why they live here, shared by the window and the view.
 enum MiniPlayerLayout {
-  /// Il margine fra il bordo della finestra e la macchia: lascia posto
-  /// all'ombra, che segue la forma.
+  /// The margin between the window edge and the blob: leaves room
+  /// for the shadow, which follows the shape.
   static let inset: CGFloat = 0.04
   static let cornerRadius: CGFloat = 26
 
@@ -14,14 +14,14 @@ enum MiniPlayerLayout {
   static let minWidth: CGFloat = 170
   static let maxWidth: CGFloat = 440
 
-  /// La finestra e' quadrata: la macchia ci sta dentro intera.
+  /// The window is square: the blob fits entirely inside it.
   static func height(forWidth width: CGFloat) -> CGFloat { width }
 }
 
-/// La musica in un istante, per la macchia: e' `SpotMusic` di
-/// lib/design/spot.dart. Tutti 0-2 (lo slider delle Impostazioni arriva al
-/// doppio): [pulse] i colpi di basso, [snap] quelli di rullante, [energy]
-/// quanto e' pieno il tratto.
+/// The music at one instant, for the blob: it is `SpotMusic` in
+/// lib/design/spot.dart. All 0-2 (the Settings slider goes up to
+/// double): [pulse] the bass hits, [snap] the snare hits, [energy]
+/// how full the sustained passage is.
 struct SpotMusic {
   var pulse: Double = 0
   var snap: Double = 0
@@ -29,8 +29,8 @@ struct SpotMusic {
   static let silent = SpotMusic()
 }
 
-/// La musica di tutto il brano, come la manda Dart (MiniPlayerWindow.setMusic):
-/// [rate] valori al secondo dal secondo zero.
+/// The music of the whole track, as Dart sends it (MiniPlayerWindow.setMusic):
+/// [rate] values per second from second zero.
 struct SpotMusicTrack {
   let rate: Double
   let pulse: [Float]
@@ -53,7 +53,7 @@ enum MiniPlayerAction {
   case seek(Double)
 }
 
-/// Lo stato che la vista mostra, scritto da `MiniPlayerController`.
+/// The state the view shows, written by `MiniPlayerController`.
 final class MiniPlayerModel: ObservableObject {
   @Published private(set) var title = ""
   @Published private(set) var artist = ""
@@ -61,31 +61,31 @@ final class MiniPlayerModel: ObservableObject {
   @Published private(set) var duration: Double = 0
   @Published private(set) var hasTrack = false
   @Published private(set) var artwork: NSImage?
-  /// Cambia a ogni copertina: fa da identita' per la dissolvenza.
+  /// Changes with every cover: acts as the identity for the crossfade.
   @Published private(set) var artworkID = 0
-  /// Il colore del brano e un secondo colore della copertina (Macchia).
+  /// The track color and a second color from the cover (Blob).
   @Published private(set) var accent = Color(nsColor: MacchiaColors.fallback)
   @Published private(set) var second: Color?
-  /// L'indirizzo della copertina: il seme della macchia, lo stesso che usa
-  /// l'app per lo stesso brano.
+  /// The cover address: the blob seed, the same the app uses
+  /// for the same track.
   @Published private(set) var spotSeed = ""
   @Published var hovering = false
-  /// Fuori schermo il TimelineView della barra si ferma.
+  /// When off screen the bar's TimelineView stops.
   @Published var visible = false
 
-  // La posizione arriva ogni ~2 s: la si ancora a un istante e in mezzo la
-  // si fa avanzare col tempo, come fa il Centro di Controllo con
+  // The position arrives every ~2 s: it is anchored to an instant and in
+  // between it is advanced with time, as the Control Center does with
   // elapsedPlaybackTime + rate.
   @Published private(set) var anchorPosition: Double = 0
   @Published private(set) var anchorDate = Date()
 
-  /// La musica del brano in ascolto, e quanto conta (lo slider delle
-  /// Impostazioni). Niente @Published: la legge la vista a ogni
-  /// fotogramma, non serve ridisegnare quando arriva.
+  /// The music of the playing track, and how much it counts (the Settings
+  /// slider). No @Published: the view reads it on every
+  /// frame, no need to redraw when it arrives.
   var music: SpotMusicTrack?
   var musicIntensity: Double = 1
 
-  /// La musica alla posizione del brano adesso: niente in pausa.
+  /// The music at the track's current position: none when paused.
   func music(at date: Date) -> SpotMusic {
     guard playing, musicIntensity > 0, let music else { return .silent }
     let m = music.at(position(at: date))
@@ -93,7 +93,7 @@ final class MiniPlayerModel: ObservableObject {
     return SpotMusic(pulse: m.pulse * k, snap: m.snap * k, energy: m.energy * k)
   }
 
-  /// C'e' musica da seguire: la macchia va a sessanta fotogrammi.
+  /// There is music to follow: the blob runs at sixty frames.
   var followsMusic: Bool { playing && musicIntensity > 0 && music != nil }
 
   var perform: (MiniPlayerAction) -> Void = { _ in }
@@ -143,8 +143,8 @@ final class MiniPlayerModel: ObservableObject {
     duration > 0 ? min(max(position(at: date) / duration, 0), 1) : 0
   }
 
-  /// La barra si sposta subito: l'aggiornamento di Dart che lo conferma
-  /// arriva fino a 2 s dopo, e nel frattempo tornerebbe indietro.
+  /// The bar moves immediately: the Dart update that confirms it
+  /// arrives up to 2 s later, and in the meantime it would jump back.
   func seek(toFraction fraction: Double) {
     guard duration > 0 else { return }
     let seconds = fraction * duration
@@ -154,10 +154,10 @@ final class MiniPlayerModel: ObservableObject {
   }
 }
 
-/// Il mini player e' una macchia: la finestra non ha un rettangolo, ha la
-/// forma della copertina del brano (la stessa macchia che ha nell'app), e
-/// galleggia sulla scrivania. Titolo e artista stanno centrati in basso, su
-/// un velo scuro dentro la macchia; col mouse sopra compaiono i comandi.
+/// The mini player is a blob: the window has no rectangle, it has the
+/// shape of the track's cover (the same blob it has in the app), and
+/// floats on the desktop. Title and artist are centered at the bottom, on
+/// a dark scrim inside the blob; the controls appear on mouse hover.
 struct MiniPlayerView: View {
   @ObservedObject var model: MiniPlayerModel
   let menu: () -> NSMenu?
@@ -166,8 +166,8 @@ struct MiniPlayerView: View {
     NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
   }
 
-  /// I secondi passati col mini player in vista: nascosto si ferma, e la
-  /// macchia riparte dalla posa in cui era invece di saltare.
+  /// The seconds elapsed with the mini player in view: when hidden it stops, and
+  /// the blob resumes from the pose it was in instead of jumping.
   private func liveTime(at date: Date, speed: Double) -> Double {
     MiniPlayerClock.shared.time(
       at: date, running: model.visible && !reduceMotion, speed: speed)
@@ -178,13 +178,13 @@ struct MiniPlayerView: View {
       let side = min(geo.size.width, geo.size.height)
       let inset = side * MiniPlayerLayout.inset
       let spot = side - inset * 2
-      // La macchia respira sempre, come tutte quelle dell'app: un
-      // fotogramma ogni 1/30 di secondo basta a un movimento cosi' lento, e
-      // nascosta o col movimento ridotto l'orologio si ferma dov'e'.
-      // Con la musica come nell'app (SpotMotionHost): i colpi di basso la
-      // fanno crescere, il tratto pieno corre l'orologio fino a quattro
-      // volte; e sessanta fotogrammi, perche' un colpo dura un decimo di
-      // secondo.
+      // The blob always breathes, like all those in the app: one
+      // frame every 1/30 of a second is enough for such slow movement, and
+      // when hidden or with reduced motion the clock stops where it is.
+      // With music as in the app (SpotMotionHost): bass hits
+      // make it grow, the sustained passage runs the clock up to four
+      // times; and sixty frames, because a hit lasts a tenth of a
+      // second.
       TimelineView(
         .animation(
           minimumInterval: model.followsMusic ? 1.0 / 60 : 1.0 / 30,
@@ -195,13 +195,13 @@ struct MiniPlayerView: View {
         seed: model.spotSeed.isEmpty ? "crocuta" : model.spotSeed,
         time: liveTime(at: context.date, speed: 1 + 3 * music.energy),
         music: music)
-      // Crescere fino al margine della finestra e non oltre: fuori dalla
-      // finestra la macchia si taglierebbe.
+      // Grow up to the window margin and no further: outside the
+      // window the blob would be cut off.
       let swell = min(1 + 0.075 * min(music.pulse, 2), 1 / (1 - 2 * MiniPlayerLayout.inset))
       ZStack {
-        // Sotto a tutto, larga quanto la finestra: dove non c'e' un comando
-        // si trascina. Dentro la macchia ritagliata la vista AppKit non
-        // riceveva i clic, e la finestra non si spostava.
+        // Underneath everything, as wide as the window: where there is no control
+        // it drags. Inside the clipped blob the AppKit view did not
+        // receive clicks, and the window did not move.
         WindowDragHandle(menu: menu)
           .frame(width: side, height: side)
           .position(x: side / 2, y: side / 2)
@@ -212,7 +212,7 @@ struct MiniPlayerView: View {
             .transition(.opacity.animation(.easeInOut(duration: 0.3)))
             .allowsHitTesting(false)
 
-          // Il velo per il testo: dal centro in giu', sempre piu' scuro.
+          // The scrim for the text: from the center down, ever darker.
           LinearGradient(
             stops: [
               .init(color: .clear, location: 0.38),
@@ -267,7 +267,7 @@ struct MiniPlayerView: View {
     }
   }
 
-  /// Indietro, play, avanti: al centro della macchia.
+  /// Back, play, forward: at the center of the blob.
   private func controls(size: CGFloat) -> some View {
     HStack(spacing: size * 0.06) {
       TransportButton(symbol: "backward.fill", size: max(16, size * 0.085)) {
@@ -283,8 +283,8 @@ struct MiniPlayerView: View {
     .offset(y: -size * 0.06)
   }
 
-  /// Chiudi e torna all'app grande: in alto al centro, dove la macchia e'
-  /// piena (gli angoli della finestra sono vuoti).
+  /// Close and return to the big app: top center, where the blob is
+  /// full (the window corners are empty).
   private var corners: some View {
     VStack {
       HStack(spacing: 8) {
@@ -303,8 +303,8 @@ struct MiniPlayerView: View {
     }
   }
 
-  /// Titolo e artista centrati in basso, e sotto un filo di avanzamento
-  /// corto: la macchia in basso si stringe, un filo largo uscirebbe.
+  /// Title and artist centered at the bottom, and below a short progress
+  /// line: the blob narrows at the bottom, a wide line would stick out.
   private func info(width: CGFloat) -> some View {
     TimelineView(
       .animation(minimumInterval: 0.5, paused: !model.playing || !model.visible)
@@ -352,7 +352,7 @@ struct MiniPlayerView: View {
   }
 }
 
-/// Barra sottile, piu' spessa col mouse; trascinandola si cerca nel brano.
+/// Thin bar, thicker on hover; dragging it seeks within the track.
 private struct ProgressBar: View {
   let accent: Color
   let fraction: Double
@@ -394,8 +394,8 @@ private struct ProgressBar: View {
   }
 }
 
-/// Indietro / play / avanti sopra la copertina: simboli pieni, bianchi,
-/// senza fondo, come in Apple Music.
+/// Back / play / forward over the cover: filled, white symbols,
+/// no background, as in Apple Music.
 private struct TransportButton: View {
   let symbol: String
   let size: CGFloat
@@ -415,8 +415,8 @@ private struct TransportButton: View {
   }
 }
 
-/// I pulsantini negli angoli: chiudi e torna all'app grande. Fanno le veci
-/// dei semafori, che in una finestra senza barra del titolo non ci sono.
+/// The little buttons in the corners: close and return to the big app. They stand in
+/// for the traffic lights, which don't exist in a window without a title bar.
 private struct CornerButton: View {
   let symbol: String
   let help: String
@@ -445,10 +445,10 @@ private struct PressStyle: ButtonStyle {
   }
 }
 
-/// Una vista AppKit vera sotto al contenuto, che sposta la finestra quando
-/// la si trascina e apre il menu col clic destro. Serve una vista apposta
-/// perche' il pannello non ha barra del titolo, e il trascinamento "da
-/// sfondo" di AppKit prenderebbe anche la barra di avanzamento.
+/// A real AppKit view under the content, which moves the window when
+/// dragged and opens the menu on right click. A dedicated view is needed
+/// because the panel has no title bar, and AppKit's "background" dragging
+/// would also grab the progress bar.
 private struct WindowDragHandle: NSViewRepresentable {
   let menu: () -> NSMenu?
 
@@ -476,9 +476,9 @@ private struct WindowDragHandle: NSViewRepresentable {
 }
 
 
-/// Lo sfondo del mini player in Macchia: nero, con la luce del colore del
-/// brano che sale da in alto a sinistra e un secondo colore della copertina
-/// in basso a destra. E' `AccentGlow` dell'app.
+/// The mini player background in Blob: black, with the light of the track
+/// color rising from the top left and a second cover color
+/// at the bottom right. It is the app's `AccentGlow`.
 struct MiniPlayerBackdrop: View {
   let accent: Color
   let second: Color?
@@ -499,8 +499,8 @@ struct MiniPlayerBackdrop: View {
   }
 }
 
-/// Il tasto play: una macchia piena del colore del brano col simbolo nero,
-/// come in ogni pagina dell'app. Sempre la stessa forma.
+/// The play button: a filled blob in the track color with a black symbol,
+/// as on every page of the app. Always the same shape.
 private struct SpotPlayButton: View {
   let playing: Bool
   let accent: Color
@@ -523,12 +523,12 @@ private struct SpotPlayButton: View {
   }
 }
 
-// MARK: - Macchia
+// MARK: - Blob
 
-/// Il generatore della macchia: lo stesso mulberry32 di `SpotRandom` in
-/// lib/design/spot.dart, con lo stesso seme (FNV-1a dell'indirizzo della
-/// copertina). Solo cosi' la copertina ha la stessa forma nel mini player e
-/// nell'app.
+/// The blob generator: the same mulberry32 as `SpotRandom` in
+/// lib/design/spot.dart, with the same seed (FNV-1a of the cover
+/// address). Only this way does the cover have the same shape in the mini player and
+/// in the app.
 struct SpotRandom {
   private var a: UInt32
 
@@ -554,18 +554,18 @@ struct SpotRandom {
   mutating func nextInt(_ max: Int) -> Int { Int(nextDouble() * Double(max)) }
 }
 
-/// La macchia: sei-otto punti attorno al centro, uniti da una curva chiusa
-/// e stirati fino a toccare i lati. E' `spotPath` di lib/design/spot.dart.
+/// The blob: six to eight points around the center, joined by a closed curve
+/// and stretched until they touch the sides. It is `spotPath` in lib/design/spot.dart.
 struct SpotShape: Shape {
   let seed: String
   var wobble: Double = 1
-  /// L'istante, in secondi, per una macchia viva: ogni punto ondeggia col
-  /// suo ritmo, come `spotPath(time:)` in lib/design/spot.dart. Senza, la
-  /// forma e' ferma.
+  /// The instant, in seconds, for a live blob: each point sways at its
+  /// own rhythm, like `spotPath(time:)` in lib/design/spot.dart. Without it, the
+  /// shape is still.
   var time: Double? = nil
-  /// La musica in ascolto, come `spotPath(music:)`: i colpi di basso e di
-  /// rullante deformano lobi diversi, il tratto pieno allarga il respiro.
-  /// Gli stessi numeri, tirati nello stesso ordine.
+  /// The music playing, like `spotPath(music:)`: bass and snare hits
+  /// deform different lobes, the sustained passage widens the breathing.
+  /// The same numbers, drawn in the same order.
   var music: SpotMusic = .silent
 
   func path(in rect: CGRect) -> Path {
@@ -622,8 +622,8 @@ struct SpotShape: Shape {
   }
 }
 
-/// Outfit, il carattere dei titoli dell'app, preso dagli asset di Flutter
-/// dentro il bundle: cosi' il mini player non ne porta una copia sua.
+/// Outfit, the app's heading typeface, taken from Flutter's assets
+/// inside the bundle: so the mini player doesn't carry its own copy.
 enum MacchiaFont {
   private static let registered: Bool = {
     let url = Bundle.main.bundleURL
@@ -648,9 +648,9 @@ enum MacchiaFont {
   }
 }
 
-/// I colori del brano per il mini player: lo stesso conto di
-/// `toneMapAccent` (lib/design/accent.dart) sul colore piu' vivo della
-/// copertina, e un secondo colore diverso per la luce in basso.
+/// The track colors for the mini player: the same calculation as
+/// `toneMapAccent` (lib/design/accent.dart) on the most vivid cover color,
+/// and a second, different color for the light at the bottom.
 enum MacchiaColors {
   static let fallback = NSColor(srgbRed: 0.62, green: 0.55, blue: 1.0, alpha: 1)
 
@@ -693,12 +693,12 @@ enum MacchiaColors {
 
   static let neutral = NSColor(srgbRed: 0xD5 / 255.0, green: 0xD5 / 255.0, blue: 0xDE / 255.0, alpha: 1)
 
-  /// Satura e schiarisce finche' si legge sul nero, come toneMapAccent.
+  /// Saturate and lighten until it reads on black, like toneMapAccent.
   static func toneMap(_ c: NSColor) -> NSColor {
     guard let rgb = c.usingColorSpace(.sRGB) else { return neutral }
     var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
     rgb.getHue(&h, saturation: &s, brightness: &b, alpha: &a)
-    // Da HSB a HSL per fare lo stesso conto dell'app.
+    // From HSB to HSL to do the same calculation as the app.
     var l = b * (1 - s / 2)
     var sl = (l == 0 || l == 1) ? 0 : (b - l) / min(l, 1 - l)
     if sl < 0.15 { return neutral }
@@ -732,16 +732,16 @@ enum MacchiaColors {
 }
 
 
-/// L'orologio delle macchie vive del mini player: avanza solo mentre si
-/// suona, e riparte da dove si era fermato.
+/// The clock of the mini player's live blobs: advances only while
+/// playing, and resumes from where it stopped.
 final class MiniPlayerClock {
   static let shared = MiniPlayerClock()
   private var accumulated: Double = 0
   private var runningSince: Date?
 
-  /// [speed] e' quanto corre adesso: fino a quattro volte nei tratti
-  /// pieni. Si somma passo per passo, cosi' cambiare velocita' non fa
-  /// saltare la macchia.
+  /// [speed] is how fast it runs now: up to four times in the
+  /// sustained passages. It is summed step by step, so changing speed doesn't
+  /// make the blob jump.
   func time(at date: Date, running: Bool, speed: Double = 1) -> Double {
     if running {
       if let since = runningSince {

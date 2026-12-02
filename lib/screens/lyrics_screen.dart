@@ -27,8 +27,8 @@ class LyricsScreen extends ConsumerWidget {
     final art = track?.thumbnailUrl ?? '';
     final backdrop = ref.watch(backdropColorProvider(art));
     return AccentScope(
-      // Stessa tinta del player: sono due facciate dello stesso brano, e
-      // una delle due era rimasta su fondo nero piatto.
+      // Same tint as the player: they are two faces of the same track, and
+      // one of the two had been left on a flat black background.
       artworkUrl: art,
       child: GlassScaffold(
         background: ArtworkBackdrop(
@@ -50,26 +50,25 @@ class LyricsScreen extends ConsumerWidget {
   }
 }
 
-/// Il testo sincronizzato, senza pagina attorno: il verso in corso al
-/// centro, gli altri sfumati, tocca un verso per saltarci.
+/// The synced text, without a page around it: the current line in the
+/// center, the others faded, tap a line to jump to it.
 ///
-/// Sta da solo perche' il brano in riproduzione lo mostra al posto della
-/// copertina, come Apple Music, invece di aprire una pagina a parte.
+/// It stands alone because the playing track shows it in place of the
+/// cover, like Apple Music, instead of opening a separate page.
 class LyricsView extends ConsumerStatefulWidget {
   final String title;
   final String artist;
 
-  /// Lo spazio sopra il primo verso. Di norma quello della barra di vetro;
-  /// dentro il player la barra non c'e' e basta un filo.
+  /// The space above the first line. Normally the glass bar's; inside the
+  /// player there is no bar and a hairline is enough.
   final double? topInset;
 
-  /// Il corpo dei versi. 26 punti in una colonna da telefono; nel player
-  /// a due colonne, su una finestra larga, il testo ha meta' finestra e
-  /// lo si legge da piu' lontano: li' va piu' grande, come Apple Music sul
-  /// Mac.
+  /// The size of the lines. 26 points in a phone column; in the two-column
+  /// player, on a wide window, the text has half the window and is read from
+  /// farther away: there it goes bigger, like Apple Music on the Mac.
   final double fontSize;
 
-  /// Quanto puo' essere larga la colonna dei versi.
+  /// How wide the column of lines can be.
   final double maxWidth;
 
   const LyricsView({
@@ -86,19 +85,19 @@ class LyricsView extends ConsumerStatefulWidget {
 }
 
 class _LyricsViewState extends ConsumerState<LyricsView> {
-  /// Una chiave per verso, per poterlo centrare chiedendolo al framework
-  /// invece di calcolarne la posizione a mano.
+  /// A key per line, so it can be centered by asking the framework
+  /// instead of computing its position by hand.
   final _keys = <int, GlobalKey>{};
 
   int _activeIndex = -1;
   List<LyricsLine> _lines = const [];
 
-  /// Stai scorrendo tu il testo.
+  /// You are scrolling the text.
   ///
-  /// Come in Apple: finche' scorri, i versi tornano tutti nitidi e il
-  /// testo smette di inseguire il brano — altrimenti ti strapperebbe via
-  /// dal verso che stai cercando. Tre secondi dopo che ti sei fermato,
-  /// riprende a seguire.
+  /// Like Apple: while you scroll, the lines all come back sharp and the
+  /// text stops chasing the track — otherwise it would tear you away
+  /// from the line you are looking for. Three seconds after you stop,
+  /// it resumes following.
   bool _browsing = false;
   Timer? _resume;
 
@@ -126,7 +125,7 @@ class _LyricsViewState extends ConsumerState<LyricsView> {
     return false;
   }
 
-  /// Il verso in corso: l'ultimo il cui istante e' gia' passato.
+  /// The current line: the last one whose moment has already passed.
   int _indexAt(Duration position) {
     var current = -1;
     for (var i = 0; i < _lines.length; i++) {
@@ -139,26 +138,27 @@ class _LyricsViewState extends ConsumerState<LyricsView> {
     final next = _indexAt(position);
     if (next == _activeIndex) return;
     setState(() => _activeIndex = next);
-    // Dopo il fotogramma, non dentro: cambiando verso attivo cambiano corpo
-    // e numero di righe, quindi calcolare subito lo scorrimento lo calcola
-    // sulla geometria vecchia e il verso finisce fuori centro.
+    // After the frame, not inside it: changing the active line changes size
+    // and number of rows, so computing the scroll right away computes it on
+    // the old geometry and the line ends up off center.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !_browsing) _centre(next);
     });
   }
 
-  /// Porta il verso attivo al centro della parte leggibile.
+  /// Brings the active line to the center of the readable part.
   ///
-  /// `ensureVisible` con alignment 0.5 lo mette al centro del viewport; il
-  /// viewport pero' passa anche sotto la barra in alto, quindi senza
-  /// scomputarla il verso finirebbe piu' in basso del centro che si vede.
+  /// `ensureVisible` with alignment 0.5 puts it in the center of the
+  /// viewport; the viewport however also passes under the top bar, so
+  /// without discounting it the line would end up lower than the visible
+  /// center.
   void _centre(int index) {
     final key = _keys[index];
     final ctx = key?.currentContext;
-    // Nessun ScrollController: `ensureVisible` risale da sola allo
-    // Scrollable che contiene il verso. Tenerne uno significava poterlo
-    // lasciare scollegato — ed e' successo: la guardia `hasClients` era
-    // sempre falsa e il testo smetteva di seguire il brano, in silenzio.
+    // No ScrollController: `ensureVisible` finds the Scrollable containing
+    // the line by itself. Keeping one meant it could be left detached — and
+    // it happened: the `hasClients` guard was always false and the text
+    // stopped following the track, silently.
     if (ctx == null) return;
     Scrollable.ensureVisible(
       ctx,
@@ -174,9 +174,9 @@ class _LyricsViewState extends ConsumerState<LyricsView> {
     final lyrics = ref.watch(
       lyricsProvider('${widget.title}|${widget.artist}'),
     );
-    // Fuori da build: aggiornare l'indice mentre si costruisce significava
-    // chiamare setState dentro build, cosa che Flutter vieta e che qui
-    // reggeva solo per fortuna.
+    // Outside build: updating the index while building meant calling
+    // setState inside build, which Flutter forbids and which here only
+    // worked by luck.
     ref.listen<Duration>(
       playerProvider.select((s) => s.position),
       (_, p) => _syncTo(p),
@@ -192,8 +192,8 @@ class _LyricsViewState extends ConsumerState<LyricsView> {
         if (!identical(_lines, data.lines)) {
           _lines = data.lines;
           _keys.clear();
-          // Al primo caricamento il verso in corso puo' essere a meta'
-          // brano: va portato al centro subito, non al verso dopo.
+          // On first load the current line can be halfway through the
+          // track: it must be centered right away, not the next line.
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) _syncTo(ref.read(playerProvider).position);
           });
@@ -209,8 +209,8 @@ class _LyricsViewState extends ConsumerState<LyricsView> {
             fontSize: widget.fontSize,
             maxWidth: widget.maxWidth,
             onTapLine: (i) {
-              // Toccare un verso e' anche smettere di cercare: si torna
-              // a seguire subito, da li'.
+              // Tapping a line also means stopping the search: it goes back
+              // to following right away, from there.
               _resume?.cancel();
               setState(() => _browsing = false);
               ref.read(playerProvider.notifier).seek(data.lines[i].time);
@@ -245,19 +245,19 @@ class _LyricsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Una Column dentro uno scroll, non una ListView ad altezza fissa: i
-    // versi vanno a capo, e con `itemExtent` quelli lunghi venivano tagliati.
-    // Un testo sta in un centinaio di righe, costruirle tutte non pesa — e
-    // in cambio `ensureVisible` funziona anche su un verso lontano, che con
-    // una lista pigra non sarebbe ancora stato costruito.
-    // Piu' stretta delle liste, non piu' larga: una riga di testo lunga
-    // due monitor e' illeggibile, e questa pagina e' solo testo.
+    // A Column inside a scroll, not a fixed-height ListView: the lines wrap,
+    // and with `itemExtent` the long ones got cut. A text fits in about a
+    // hundred rows, building them all isn't heavy — and in exchange
+    // `ensureVisible` works even on a distant line, which with a lazy list
+    // wouldn't have been built yet.
+    // Narrower than the lists, not wider: a line of text two monitors long
+    // is unreadable, and this page is only text.
     return ContentWidth(
       maxWidth: maxWidth,
       child: SingleChildScrollView(
-        // In cima lo spazio della barra di vetro, che galleggia sul testo: con
-        // meno, i primi versi restavano dietro. In fondo abbastanza perche'
-        // anche l'ultimo verso possa arrivare al centro.
+        // At the top the glass bar's space, which floats over the text: with
+        // less, the first lines stayed behind. At the bottom enough for
+        // the last line to reach the center too.
         padding: EdgeInsets.fromLTRB(
           AppSpacing.lg,
           topInset,
@@ -273,8 +273,8 @@ class _LyricsList extends StatelessWidget {
                 text: lines[i].text,
                 active: i == activeIndex,
                 fontSize: fontSize,
-                // Quanto e' lontano dal verso in corso: piu' e' lontano,
-                // piu' e' sfocato. Da fermi, non mentre scorri tu.
+                // How far it is from the current line: the farther, the
+                // blurrier. When still, not while you scroll.
                 distance: browsing || activeIndex < 0
                     ? 0
                     : (i - activeIndex).abs(),
@@ -305,10 +305,10 @@ class _Line extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Tutti i versi allo stesso corpo, come in Apple. Prima il verso in
-    // corso passava da 17 a 26 punti: cambiava il numero di righe, tutto il
-    // testo sotto si spostava, e la pagina scattava a ogni verso. Ora cambia
-    // solo quanto si vede, non quanto spazio prende.
+    // All lines at the same size, like Apple. Before, the current line went
+    // from 17 to 26 points: it changed the number of rows, all the text
+    // below shifted, and the page jumped at every line. Now only how much
+    // is seen changes, not how much space it takes.
     final blur = distance == 0 ? 0.0 : (distance.clamp(1, 4) * 1.1);
     return GestureDetector(
       onTap: onTap,
@@ -336,9 +336,9 @@ class _Line extends StatelessWidget {
                 height: 1.18,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.2,
-                // Il verso in corso nel colore del brano, gli altri spenti:
-                // sul fondo nero di Macchia l'accento si legge, e lega il
-                // testo alla copertina e al tasto play.
+                // The current line in the track's color, the others dimmed:
+                // on Blob's black background the accent reads well, and ties
+                // the text to the cover and the play button.
                 color: active
                     ? context.colors.accent
                     : Colors.white.withValues(alpha: 0.30),

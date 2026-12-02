@@ -27,31 +27,31 @@ import '../widgets/spot_controls.dart';
 import '../widgets/spot_slider.dart';
 import '../widgets/thumbnail.dart';
 
-/// Il videoclip, a tutto schermo.
+/// The music video, full screen.
 ///
-/// Il video riempie lo schermo intero, com'e', senza ritagli. Sopra, gli
-/// stessi comandi del player — il titolo grande, gli interpreti nel colore
-/// del brano, la barra, i glifi e il play a macchia, la fila di
-/// macchioline — che spariscono da soli mentre il video va e tornano col
-/// mouse o con un tocco. Prima che il video arrivi, e quando un brano non
-/// ce l'ha, la pagina e' il player: la luce del brano sul nero e la
-/// copertina a macchia coi suoi satelliti.
+/// The video fills the whole screen, as it is, with no cropping. On top,
+/// the same controls as the player: the big title, the performers in the
+/// track's colour, the bar, the glyphs and the blob play button, the row of
+/// small blobs, which disappear by themselves while the video plays and
+/// come back with the mouse or a tap. Before the video arrives, and when a
+/// track does not have one, the page is the player: the track's light on
+/// black and the blob cover with its satellites.
 ///
-/// Si va avanti nella coda: alla fine del video compare il prossimo che ha
-/// un videoclip, con un conto alla rovescia, e si continua a guardare. La
-/// musica resta ferma intanto, ma la coda la segue: chiuso il video, si
-/// riprende dal brano di cui si stava guardando il video.
+/// You move forward in the queue: at the end of the video the next one that
+/// has a music video appears, with a countdown, and you keep watching. The
+/// music stays stopped meanwhile, but the queue follows it: once the video
+/// is closed, it resumes from the track whose video was being watched.
 ///
-/// Il videoclip non e' lo stesso audio del brano — ha intro, scene
-/// parlate, a volte un finale diverso —, quindi lo suona un player suo,
-/// fuori da AutoMix.
+/// The music video is not the same audio as the track (it has an intro,
+/// spoken scenes, sometimes a different ending), so a player of its own
+/// plays it, outside AutoMix.
 class VideoScreen extends ConsumerStatefulWidget {
   final Track track;
 
   const VideoScreen({super.key, required this.track});
 
-  /// Per le prove automatiche (lib/dev/readme_shots.dart): sposta il
-  /// video aperto, per arrivare alla fine senza aspettarla.
+  /// For the automatic tests (lib/dev/readme_shots.dart): moves the open
+  /// video, to reach the end without waiting for it.
   static Future<void> Function(Duration to)? debugSeek;
 
   static Future<void> open(BuildContext context, Track track) =>
@@ -75,7 +75,7 @@ class VideoScreen extends ConsumerStatefulWidget {
 
 enum _Phase { loading, playing, missing, ended }
 
-/// Il prossimo brano della coda che ha un videoclip.
+/// The next track in the queue that has a music video.
 typedef _Next = ({int index, Track track, String videoId});
 
 class _VideoScreenState extends ConsumerState<VideoScreen> {
@@ -83,38 +83,38 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
   late final VideoController _controller = VideoController(_player);
   final List<StreamSubscription<Object?>> _subs = [];
 
-  /// Preso subito: in dispose `ref` non si puo' piu' usare, e la musica
-  /// alla chiusura non ripartiva.
+  /// Taken right away: in dispose `ref` can no longer be used, and the
+  /// music did not restart on close.
   late final _music = ref.read(playerProvider.notifier);
 
-  /// Il brano stava suonando: alla chiusura riparte.
+  /// The track was playing: on close it restarts.
   bool _resume = false;
 
   late Track _track = widget.track;
 
-  /// Dove sta [_track] nella coda del player, se ci sta: solo allora si
-  /// puo' andare avanti nella coda.
+  /// Where [_track] sits in the player's queue, if it does: only then can
+  /// we move forward in the queue.
   int? _index;
 
   _Phase _phase = _Phase.loading;
   _Next? _next;
 
-  /// Ogni brano aperto ne prende uno nuovo: le risposte lente di quello di
-  /// prima non devono finire sullo schermo di questo.
+  /// Every track opened takes a new one: the slow answers of the previous
+  /// one must not end up on this one's screen.
   int _loadToken = 0;
 
-  /// I comandi in vista. Spariscono da soli dopo qualche secondo mentre il
-  /// video va; in pausa restano.
+  /// The controls in view. They disappear by themselves after a few seconds
+  /// while the video plays; when paused they stay.
   final ValueNotifier<bool> _chrome = ValueNotifier(true);
   Timer? _hideTimer;
 
-  /// Il conto alla rovescia per il prossimo video, a fine video.
+  /// The countdown to the next video, at the end of the video.
   final ValueNotifier<int> _countdown = ValueNotifier(0);
   Timer? _countTimer;
   static const int _countFrom = 6;
 
-  /// La finestra l'abbiamo messa noi a tutto schermo: alla chiusura si
-  /// rimette com'era.
+  /// We put the window full screen ourselves: on close it is put back as it
+  /// was.
   bool _wentFullScreen = false;
   bool _fullScreen = false;
 
@@ -127,7 +127,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
     _resume = player.isPlaying;
     if (_resume) unawaited(_music.toggle());
     if (player.current?.id == _track.id) _index = player.currentIndex;
-    // Le prove automatiche girano su un Mac dove qualcuno lavora: muto.
+    // The automatic tests run on a Mac where someone is working: muted.
     if (readmeShotsEnabled) unawaited(_player.setVolume(0));
     if (kDebugMode) VideoScreen.debugSeek = (d) => _player.seek(d);
     unawaited(
@@ -154,7 +154,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
   }
 
   // ---------------------------------------------------------------------
-  // Caricare
+  // Loading
   // ---------------------------------------------------------------------
 
   Future<void> _load(Track track) async {
@@ -172,8 +172,8 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
       debugPrint('video: ${track.id} -> $videoId');
       if (token != _loadToken || !mounted) return;
       if (videoId == null || !await _open(videoId, token)) {
-        // Niente video, o uno che non si apre (un limite d'eta' senza
-        // l'accesso a YouTube): resta la copertina, come nel player.
+        // No video, or one that does not open (an age limit without a
+        // YouTube login): the cover stays, as in the player.
         if (token == _loadToken && mounted) {
           setState(() => _phase = _Phase.missing);
           unawaited(_findNext(token));
@@ -185,17 +185,17 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
       _scheduleHide();
       unawaited(_findNext(token));
     } catch (e) {
-      debugPrint('video: non aperto ($e)');
+      debugPrint('video: not opened ($e)');
       if (token == _loadToken && mounted) {
         setState(() => _phase = _Phase.missing);
       }
     }
   }
 
-  /// Apre il video [videoId]: l'immagine fino al 1080 e il suo audio, due
-  /// stream che mpv suona insieme — YouTube li unisce in un solo file solo
-  /// fino al 360, troppo poco a tutto schermo. Senza l'audio separato, il
-  /// 360.
+  /// Opens the video [videoId]: the picture up to 1080 and its audio, two
+  /// streams that mpv plays together; YouTube merges them into a single
+  /// file only up to 360, too little at full screen. Without the separate
+  /// audio, the 360.
   Future<bool> _open(String videoId, int token) async {
     final service = ref.read(youtubeServiceProvider);
     final proxy = ref.read(streamProxyProvider);
@@ -220,15 +220,15 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
     );
     final sound = picture == null ? null : await service.resolveAudio(videoId);
     debugPrint(
-      'video: $videoId immagine ${picture != null}, audio ${sound != null}',
+      'video: $videoId picture ${picture != null}, audio ${sound != null}',
     );
     if (token != _loadToken || !mounted) return false;
     final native = _player.platform;
     if (picture != null && sound != null) {
       if (native is mk.NativePlayer) {
-        // Come elemento solo: impostata intera, la lista si spezza sui ":"
-        // e "http://127.0.0.1:porta" non e' piu' un indirizzo — il video
-        // restava muto.
+        // As a single element: set whole, the list splits on ":" and
+        // "http://127.0.0.1:port" is no longer an address, and the video
+        // stayed mute.
         await native.command(['change-list', 'audio-files', 'clr', '']);
         await native.command([
           'change-list',
@@ -241,7 +241,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
       return true;
     }
     final muxed = await service.resolveVideo(videoId, kind: StreamKind.muxed);
-    debugPrint('video: $videoId unico ${muxed != null}');
+    debugPrint('video: $videoId merged ${muxed != null}');
     if (token != _loadToken || !mounted || muxed == null) return false;
     if (native is mk.NativePlayer) {
       await native.command(['change-list', 'audio-files', 'clr', '']);
@@ -250,8 +250,8 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
     return true;
   }
 
-  /// Il prossimo brano della coda con un videoclip, fra i cinque dopo
-  /// questo: chi non ce l'ha si salta.
+  /// The next track in the queue with a music video, among the five after
+  /// this one: whoever does not have one is skipped.
   Future<void> _findNext(int token) async {
     final from = _index;
     if (from == null) return;
@@ -268,7 +268,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
   }
 
   // ---------------------------------------------------------------------
-  // Andare avanti
+  // Moving forward
   // ---------------------------------------------------------------------
 
   void _onEnded() {
@@ -292,7 +292,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
     _jumpTo(next.index, next.track);
   }
 
-  /// Passa al video del brano [index] della coda, e la coda lo segue.
+  /// Goes to the video of track [index] in the queue, and the queue follows it.
   void _jumpTo(int index, Track track) {
     _countTimer?.cancel();
     _music.cueAt(index);
@@ -301,8 +301,8 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
     unawaited(_load(track));
   }
 
-  /// Il glifo "precedente": all'inizio del video se ne e' gia' visto un
-  /// pezzo, se no il video del brano prima nella coda.
+  /// The "previous" glyph: at the start of the video, if a bit of it has
+  /// already been seen, otherwise the video of the previous track in the queue.
   void _previous() {
     final from = _index;
     if (_hasVideo && _player.state.position > const Duration(seconds: 3)) {
@@ -327,7 +327,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
   }
 
   // ---------------------------------------------------------------------
-  // Comandi
+  // Controls
   // ---------------------------------------------------------------------
 
   void _showChrome({bool hold = false}) {
@@ -348,8 +348,8 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
     });
   }
 
-  /// Un tocco sullo schermo: se i comandi sono nascosti li mostra, se no
-  /// mette in pausa o riparte — come sulla TV.
+  /// A tap on the screen: if the controls are hidden it shows them,
+  /// otherwise it pauses or resumes, as on TV.
   void _tapScreen() {
     if (!_chrome.value) {
       _showChrome();
@@ -372,7 +372,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
     }
   }
 
-  /// Torna al brano: chiude il video e lo fa suonare.
+  /// Back to the track: closes the video and makes it play.
   void _listenToSong() {
     if (_index != null) {
       _resume = true;
@@ -417,7 +417,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
     _showChrome();
   }
 
-  /// Esc: prima esce dal tutto schermo, poi chiude.
+  /// Esc: first leaves full screen, then closes.
   void _escape() {
     if (_fullScreen && _wentFullScreen) {
       unawaited(_toggleFullScreen());
@@ -441,7 +441,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
     if (_wentFullScreen) unawaited(AppWindow.setFullScreen(false));
     unawaited(_player.dispose());
     if (_resume) {
-      // Dopo il fotogramma: durante la chiusura i provider non si toccano.
+      // After the frame: during closing the providers must not be touched.
       final music = _music;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         unawaited(music.toggle());
@@ -451,7 +451,7 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
   }
 
   // ---------------------------------------------------------------------
-  // Disegno
+  // Drawing
   // ---------------------------------------------------------------------
 
   @override
@@ -478,8 +478,8 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
       },
       child: Focus(
         autofocus: true,
-        // Come il player: sul telefono si tira giu' e si chiude, dalla
-        // barretta o da un punto qualunque dello schermo.
+        // Like the player: on the phone you pull down and it closes, from
+        // the handle or from any point of the screen.
         child: DrawerDismiss(
           child: AccentScope(
             artworkUrl: _track.thumbnailUrl,
@@ -490,8 +490,8 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    // Prima del video, e senza: la luce del brano sul nero,
-                    // come nel player.
+                    // Before the video, and without one: the track's light
+                    // on black, as in the player.
                     AnimatedOpacity(
                       opacity: _hasVideo ? 0 : 1,
                       duration: const Duration(milliseconds: 600),
@@ -502,9 +502,9 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
                         ),
                       ),
                     ),
-                    // Il video, a tutto schermo e intero. Sul telefono in
-                    // verticale, dove sopra e sotto avanza nero, sta sopra i
-                    // comandi invece che dietro.
+                    // The video, full screen and whole. On the phone in
+                    // portrait, where black is left over above and below, it
+                    // sits above the controls instead of behind them.
                     AnimatedOpacity(
                       opacity: _hasVideo ? 1 : 0,
                       duration: const Duration(milliseconds: 600),
@@ -574,11 +574,11 @@ class _VideoScreenState extends ConsumerState<VideoScreen> {
 }
 
 // -------------------------------------------------------------------------
-// Pezzi
+// Pieces
 // -------------------------------------------------------------------------
 
-/// Senza video: la copertina a macchia coi suoi satelliti, come nel player,
-/// nello spazio sopra i comandi.
+/// Without video: the blob cover with its satellites, as in the player, in
+/// the space above the controls.
 class _CoverStage extends StatelessWidget {
   final Track track;
 
@@ -616,10 +616,11 @@ class _CoverStage extends StatelessWidget {
   }
 }
 
-/// I comandi sopra il video, gli stessi del player: in alto la barretta
-/// per chiudere, in basso titolo e interpreti, la barra, i glifi col play
-/// a macchia e la fila di macchioline. Sopra il video una sfumatura nera
-/// dal basso, perche' si leggano su qualunque immagine.
+/// The controls above the video, the same as the player's: at the top the
+/// handle to close, at the bottom title and performers, the bar, the
+/// glyphs with the blob play button and the row of small blobs. Above the
+/// video a black gradient from the bottom, so they can be read over any
+/// image.
 class _Chrome extends StatelessWidget {
   final Track track;
   final mk.Player player;
@@ -653,18 +654,18 @@ class _Chrome extends StatelessWidget {
     required this.onFullScreen,
   });
 
-  /// Quanto spazio prendono i comandi in basso: la copertina sta sopra.
+  /// How much space the controls take at the bottom: the cover sits above.
   static double heightFor(BuildContext context) =>
       MediaQuery.sizeOf(context).width >= 700 ? 300 : 330;
 
-  /// Il telefono in verticale: lo schermo e' piu' alto che largo.
+  /// The phone in portrait: the screen is taller than it is wide.
   static bool portrait(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     return size.width < 700 && size.height > size.width;
   }
 
-  /// Dove sta il video: tutto lo schermo, o sul telefono in verticale lo
-  /// spazio fra la barretta e i comandi.
+  /// Where the video sits: the whole screen, or on the phone in portrait
+  /// the space between the handle and the controls.
   static EdgeInsets videoInset(BuildContext context) {
     if (!portrait(context)) return EdgeInsets.zero;
     final safe = MediaQuery.paddingOf(context);
@@ -791,7 +792,7 @@ class _Chrome extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         if (overVideo && !portrait(context))
-          // Solo in basso e solo quanto serve: il video resta il video.
+          // Only at the bottom and only as much as needed: the video stays the video.
           Align(
             alignment: Alignment.bottomCenter,
             child: IgnorePointer(
@@ -828,7 +829,7 @@ class _Chrome extends StatelessWidget {
   }
 }
 
-/// La barretta in cima, come nel player: si clicca per chiudere.
+/// The handle at the top, as in the player: click to close.
 class _Grabber extends StatefulWidget {
   final VoidCallback onTap;
 
@@ -873,8 +874,8 @@ class _GrabberState extends State<_Grabber> {
   }
 }
 
-/// La barra del player (widgets/seek_bar.dart) sul tempo del video: lo
-/// stesso filo nel colore del brano, il tempo passato e quello che manca.
+/// The player's bar (widgets/seek_bar.dart) on the video's time: the same
+/// thread in the track's colour, the time elapsed and the time remaining.
 class _VideoSeekBar extends ConsumerStatefulWidget {
   final mk.Player player;
   final Track track;
@@ -903,9 +904,9 @@ class _VideoSeekBarState extends ConsumerState<_VideoSeekBar> {
   @override
   Widget build(BuildContext context) {
     final p = widget.player;
-    // L'onda c'e' solo se il video e' il brano stesso (un video della
-    // ricerca): un videoclip ha il suo audio, con intro e scene in piu', e
-    // l'onda della canzone non ci cadrebbe sopra.
+    // The wave is there only if the video is the track itself (a video from
+    // the search): a music video has its own audio, with an intro and extra
+    // scenes, and the song's wave would not fit over it.
     final shown = ref.watch(waveformProvider);
     final wave = widget.track.isVideo && shown?.trackId == widget.track.id
         ? shown!.levels
@@ -974,10 +975,10 @@ class _VideoSeekBarState extends ConsumerState<_VideoSeekBar> {
   }
 }
 
-/// A fine video, il prossimo: la sua copertina a macchia al centro, con
-/// attorno un filo nel colore del brano che segue la macchia e si chiude
-/// mentre conta i secondi. Toccandola parte subito; la macchiolina con la
-/// X lo ferma.
+/// At the end of the video, the next one: its blob cover in the centre,
+/// with around it a thread in the track's colour that follows the blob and
+/// closes while it counts the seconds. Tapping it starts at once; the
+/// small blob with the X stops it.
 class _UpNext extends StatelessWidget {
   final _Next next;
   final ValueListenable<int> countdown;
@@ -996,8 +997,8 @@ class _UpNext extends StatelessWidget {
     final url = next.track.thumbnailUrl;
     final accent = context.colors.accent;
     final safe = MediaQuery.paddingOf(context);
-    // Nello spazio sopra i comandi, che restano in vista: titolo e barra
-    // del video appena finito non devono finirgli sotto.
+    // In the space above the controls, which stay in view: the title and
+    // bar of the video that just ended must not end up under it.
     return ColoredBox(
       color: Colors.black.withValues(alpha: 0.72),
       child: Padding(
@@ -1084,9 +1085,8 @@ class _UpNext extends StatelessWidget {
   }
 }
 
-/// Il conto alla rovescia attorno alla copertina: un filo che segue la
-/// macchia, come l'avanzamento attorno alla copertina nella barra delle
-/// schede del telefono.
+/// The countdown around the cover: a thread that follows the blob, like
+/// the progress around the cover in the phone's tab bar.
 class _SpotRing extends CustomPainter {
   final String seed;
   final double? time;

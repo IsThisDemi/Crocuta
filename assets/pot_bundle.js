@@ -466,7 +466,7 @@
           if (chDom) return chDom;
         }
         if (!location.host.includes("youtube.com")) {
-          throw new Error("origine errata: " + location.host + " (consent?)");
+          throw new Error("wrong origin: " + location.host + " (consent?)");
         }
         const pageResp = await fetch("https://www.youtube.com/", {
           credentials: "include"
@@ -528,7 +528,7 @@
           throw new Error("stage=challenge: " + (e?.message ?? e));
         }
         if (!ch?.program || !ch?.interpreterUrl) {
-          throw new Error("stage=challenge: challenge incompleto");
+          throw new Error("stage=challenge: incomplete challenge");
         }
         const wrapped = ch.interpreterUrl.privateDoNotAccessOrElseTrustedResourceUrlWrappedValue;
         try {
@@ -540,8 +540,8 @@
         const bgClient = await BotGuardClient.create({
           program: ch.program,
           globalName: ch.globalName,
-          // NB: globalThis, non window: l'interpreter dichiara la variabile
-          // globale nel realm corrente e deve coincidere con l'oggetto passato.
+          // NB: globalThis, not window: the interpreter declares the global
+          // variable in the current realm and it must match the object passed.
           globalObject: globalThis
         });
         const botguardResponse = await bgClient.snapshot({ webPoSignalOutput }).catch(
@@ -555,10 +555,10 @@
           body: JSON.stringify([REQUEST_KEY, botguardResponse])
         })).json();
         const [integrityToken, estimatedTtlSecs, mintRefreshThreshold, websafeFallbackToken] = (() => {
-          if (!Array.isArray(itArr)) throw new Error("stage=generateIT: risposta non valida");
+          if (!Array.isArray(itArr)) throw new Error("stage=generateIT: invalid response");
           return itArr;
         })();
-        if (!integrityToken) throw new Error("GenerateIT vuoto");
+        if (!integrityToken) throw new Error("GenerateIT empty");
         let minter;
         try {
           minter = await WebPoMinter.create(
@@ -575,7 +575,7 @@
       window.__bgGenPot = async function(binding) {
         const mint = await ensureMinter();
         const token = await mint(binding);
-        if (!token) throw new Error("POT vuoto");
+        if (!token) throw new Error("POT empty");
         return token;
       };
       window.__bgVisitorData = function() {

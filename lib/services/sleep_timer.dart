@@ -4,19 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
 
-/// Il timer di spegnimento attivo, se c'e'.
+/// The active sleep timer, if any.
 class SleepTimer {
-  /// Quando scatta. Nullo se si ferma a fine brano.
+  /// When it fires. Null if it stops at the end of the song.
   final DateTime? endsAt;
 
-  /// Si ferma alla fine del brano in corso invece che a un'ora precisa.
+  /// Stops at the end of the current song instead of at a precise time.
   final bool endOfTrack;
 
   const SleepTimer.at(DateTime this.endsAt) : endOfTrack = false;
   const SleepTimer.endOfTrack() : endsAt = null, endOfTrack = true;
 
-  /// Quanto manca, arrotondato per eccesso al minuto: "1 min" fino
-  /// all'ultimo secondo, mai "0 min" con la musica ancora accesa.
+  /// How much is left, rounded up to the minute: "1 min" until
+  /// the last second, never "0 min" with the music still on.
   int? minutesLeft(DateTime now) {
     final end = endsAt;
     if (end == null) return null;
@@ -25,12 +25,12 @@ class SleepTimer {
   }
 }
 
-/// Il timer di spegnimento.
+/// The sleep timer.
 ///
-/// Due modi, come nelle app che lo hanno: fra N minuti, o alla fine del
-/// brano. Il primo abbassa piano prima di fermarsi; il secondo lo fa il
-/// player, perche' e' l'unico che sa quando un brano finisce davvero prima
-/// che parta il successivo.
+/// Two modes, as in the apps that have one: in N minutes, or at the end
+/// of the song. The first lowers the volume slowly before stopping; the
+/// second is done by the player, because it's the only one that knows
+/// when a song really ends before the next one starts.
 class SleepTimerController extends Notifier<SleepTimer?> {
   Timer? _timer;
 

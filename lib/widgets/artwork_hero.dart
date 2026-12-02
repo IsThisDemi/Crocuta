@@ -4,18 +4,19 @@ import '../design/spot.dart';
 
 import 'thumbnail.dart';
 
-/// Il tag della copertina che vola fra mini player e player.
+/// The tag of the cover that flies between mini player and player.
 ///
-/// Uno solo: c'e' un solo brano in riproduzione, e la copertina e' sempre
-/// la sua.
+/// Only one: there is only one track playing, and the cover is always
+/// its own.
 const nowPlayingArtworkTag = 'now-playing-artwork';
 
-/// La copertina del brano in riproduzione, pronta a volare.
+/// The cover of the track being played, ready to fly.
 ///
-/// [enabled] esiste per un caso preciso: con la barra compressa i mini
-/// player sono due — quello nella capsula che si ritira e quello dentro la
-/// barra — e due Hero con lo stesso tag nella stessa route fanno scattare
-/// un'asserzione al primo volo. Il tag lo porta solo quello che si vede.
+/// [enabled] exists for a specific case: with the bar collapsed there are
+/// two mini players — the one in the capsule that retracts and the one
+/// inside the bar — and two Heroes with the same tag in the same route
+/// trigger an assertion on the first flight. The tag is carried only by the
+/// one that is visible.
 class ArtworkHero extends StatelessWidget {
   final String url;
   final double radius;
@@ -42,17 +43,17 @@ class ArtworkHero extends StatelessWidget {
   }
 }
 
-/// Cosa si vede durante il volo.
+/// What is seen during the flight.
 ///
-/// La miniatura, non la copertina in alta risoluzione: quella del player
-/// all'apertura spesso non e' ancora arrivata, e il volo mostrerebbe il
-/// segnaposto grigio per tutta la sua durata. La miniatura e' gia' in
-/// memoria — il mini player l'ha appena disegnata — e a volo finito la
-/// grande prende il suo posto.
+/// The thumbnail, not the high-resolution cover: the player's one is often
+/// not there yet on opening, and the flight would show the grey
+/// placeholder for its whole duration. The thumbnail is already in
+/// memory — the mini player has just drawn it — and when the flight ends
+/// the big one takes its place.
 ///
-/// Gli angoli passano da quelli del mini player (8) a quelli del player
-/// (28): l'animazione va da 0 a 1 all'andata e da 1 a 0 al ritorno, quindi
-/// lo stesso conto vale nei due versi.
+/// The corners go from the mini player's (8) to the player's
+/// (28): the animation goes from 0 to 1 on the way there and from 1 to 0 on the
+/// way back, so the same computation works in both directions.
 class _Flight extends StatelessWidget {
   final String url;
   final Animation<double> animation;
@@ -61,9 +62,9 @@ class _Flight extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // La macchia e' la stessa a ogni misura (stesso seme, la copertina):
-    // durante il volo cresce soltanto, e il mini player e il player
-    // mostrano davvero la stessa forma.
+    // The blob is the same at every size (same seed, the cover):
+    // during the flight it only grows, and the mini player and the player
+    // really show the same shape.
     return Spot(
       seed: url,
       still: true,

@@ -31,7 +31,7 @@ const _to = Track(
   thumbnailUrl: _toArt,
 );
 
-/// Una copertina finta di un colore solo: il mix si giudica dai colori.
+/// A fake single-colour cover: the mix is judged by the colours.
 Future<void> _seed(WidgetTester tester, String url, Color color) async {
   await tester.runAsync(() async {
     final recorder = PictureRecorder();
@@ -84,7 +84,7 @@ void main() {
     await _seed(tester, _toArt, const Color(0xFF2C8FD8));
   }
 
-  testWidgets('cattura: mini player a meta\' mix', (tester) async {
+  testWidgets('capture: mini player halfway through a mix', (tester) async {
     await seedBoth(tester);
     await capture(
       tester,
@@ -95,7 +95,7 @@ void main() {
     );
   });
 
-  testWidgets('cattura: player a meta\' mix', (tester) async {
+  testWidgets('capture: player halfway through a mix', (tester) async {
     await seedBoth(tester);
     await capture(
       tester,
@@ -103,7 +103,7 @@ void main() {
       name: 'mix_player',
       overrides: _overrides,
     );
-    // Solo "AutoMix": il titolo di chi arriva non si mostra.
+    // Only "AutoMix": the incoming track's title is not shown.
     expect(find.text('Vento di Terra'), findsNothing);
   });
 }

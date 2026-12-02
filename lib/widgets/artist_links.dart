@@ -8,23 +8,24 @@ import '../navigation.dart';
 import '../providers.dart';
 import 'toast.dart';
 
-/// Il campo "artista" di un brano, con ogni nome cliccabile per conto suo.
+/// A track's "artist" field, with each name clickable on its own.
 ///
-/// Un brano in feat porta piu' artisti in un'unica stringa, ma il modello ha
-/// un solo `artistId` — quello dell'interprete principale. Qui la stringa
-/// viene divisa e, per i nomi senza id, l'artista si risolve cercandolo:
-/// meglio una ricerca che un nome morto su cui si clicca invano.
+/// A track with a feat carries several artists in a single string, but the
+/// model has only one `artistId` — the main performer's. Here the string
+/// is split and, for names without an id, the artist is resolved by
+/// searching for it: better a search than a dead name you click in vain.
 class ArtistLinks extends ConsumerWidget {
-  /// I nomi da rendere cliccabili, nell'ordine in cui si leggono.
+  /// The names to make clickable, in the order they are read.
   final List<String> names;
 
-  /// L'id del primo nome, quando si conosce: senza, per aprirlo si cerca.
+  /// The id of the first name, when known: without it, opening it means a
+  /// search.
   final String? primaryId;
 
   final TextStyle? style;
   final TextAlign align;
 
-  /// Dagli artisti di un brano: campo artista piu' gli ospiti nel titolo.
+  /// From a track's artists: artist field plus the guests in the title.
   ArtistLinks({
     super.key,
     required Track track,
@@ -33,8 +34,8 @@ class ArtistLinks extends ConsumerWidget {
   }) : names = allArtists(track).isEmpty ? [track.author] : allArtists(track),
        primaryId = track.artistId;
 
-  /// Da un elenco gia' pronto: lo usa la pagina dell'album, che ha il nome
-  /// dell'artista del disco ma non un brano da cui ricavarlo.
+  /// From a ready-made list: used by the album page, which has the name
+  /// of the record's artist but not a track to derive it from.
   const ArtistLinks.names({
     super.key,
     required this.names,
@@ -43,19 +44,19 @@ class ArtistLinks extends ConsumerWidget {
     this.align = TextAlign.center,
   });
 
-  /// Delegano al file puro: la lettura dei nomi serve anche al servizio,
-  /// che non puo' importare un widget. Restano esposte qui perche' sono il
-  /// punto di ingresso naturale per chi lavora sulla UI.
+  /// They delegate to the pure file: reading the names is also needed by the
+  /// service, which cannot import a widget. They stay exposed here because they
+  /// are the natural entry point for whoever works on the UI.
   static List<String> splitArtists(String author) =>
       ArtistNames.splitArtists(author);
 
   static List<String> featuredFromTitle(String title) =>
       ArtistNames.featuredFromTitle(title);
 
-  /// Tutti gli artisti del brano, senza ripetizioni.
+  /// All the track's artists, without repetitions.
   ///
-  /// Lo stesso nome puo' comparire sia nel campo artista sia nel titolo, e
-  /// il titolo stesso puo' ripetere lo stesso gruppo due volte.
+  /// The same name can appear both in the artist field and in the title, and
+  /// the title itself can repeat the same group twice.
   static List<String> allArtists(Track track) {
     final seen = <String>{};
     final out = <String>[];
@@ -74,7 +75,7 @@ class ArtistLinks extends ConsumerWidget {
     String name,
     bool isPrimary,
   ) async {
-    // L'interprete principale ha gia' il suo id: nessuna ricerca da fare.
+    // The main performer already has their id: no search to do.
     if (isPrimary && primaryId != null) {
       openArtist(context, primaryId!, name);
       return;
@@ -159,8 +160,8 @@ class _LinkTextState extends State<_LinkText> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: widget.style?.copyWith(
-            // Sottolineatura solo al passaggio: un testo sempre sottolineato
-            // in mezzo ai comandi del player sarebbe rumore.
+            // Underline only on hover: always-underlined text
+            // among the player controls would be noise.
             decoration: _hover ? TextDecoration.underline : null,
             decorationColor: widget.style?.color,
           ),

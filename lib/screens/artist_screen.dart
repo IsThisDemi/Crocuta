@@ -31,23 +31,23 @@ class ArtistScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final page = ref.watch(artistPageProvider(browseId));
-    // Nota: letto fuori dal .when, cosi sfondo e accento sono gia' quelli
-    // giusti mentre il resto della pagina si sta ancora caricando.
+    // Note: read outside the .when, so background and accent are already the
+    // right ones while the rest of the page is still loading.
     final artwork = page.valueOrNull?.thumbnailUrl ?? '';
 
     return AccentScope(
       artworkUrl: artwork,
       child: GlassScaffold(
-        // Sfondo sobrio, non la foto sfocata a tutta pagina: qui
-        // l'intestazione e' gia' un'immagine grande, e ripeterla dietro al
-        // contenuto toglieva stacco proprio a lei.
+        // Sober background, not the blurred photo across the whole page: here
+        // the header is already a large image, and repeating it behind the
+        // content took away its contrast.
         background: AppBackground(artworkUrl: artwork.isEmpty ? null : artwork),
         statusBarStyle: GlassStatusBarStyle.light,
-        // Nessuna barra in cima. Una barra, anche di vetro, e' una riga
-        // opaca stesa sulla parte piu' alta della foto: proprio dove la
-        // foto dovrebbe uscire dallo schermo. Al suo posto galleggia il
-        // solo tasto indietro, e il titolo "Artista" sparisce — lo diceva
-        // gia' la faccia larga mezzo schermo.
+        // No bar at the top. A bar, even a glass one, is an opaque
+        // strip laid over the highest part of the photo: exactly where the
+        // photo should bleed off the screen. In its place only the back
+        // button floats, and the "Artist" title is gone — the face
+        // half a screen wide already said it.
         topEdgeFade: false,
         bodyOverlays: [
           Positioned(
@@ -128,15 +128,15 @@ class _ArtistBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // 'Artist' e' il ripiego che il servizio mette quando la pagina non
-    // dichiara un nome: in quel caso vale di piu' quello con cui ci siamo
-    // arrivati.
+    // 'Artist' is the fallback the service uses when the page doesn't
+    // declare a name: in that case the one we arrived with
+    // counts for more.
     final name = artist.name == 'Artist' ? fallbackName : artist.name;
 
-    // La lista e' larga tutta la finestra: la foto arriva ai bordi e i
-    // caroselli ci scorrono fino. Il testo invece sta nella colonna
-    // centrata, come prima: su una finestra larga le righe correvano da
-    // bordo a bordo con meta' schermo vuoto.
+    // The list is as wide as the whole window: the photo reaches the edges and the
+    // carousels scroll all the way to them. The text instead sits in the centered
+    // column, as before: on a wide window the lines ran from
+    // edge to edge with half the screen empty.
     return BleedListFrame(
       builder: (context, column) => ListView(
         padding: EdgeInsets.only(bottom: listBottomPadding(context, ref)),
@@ -176,8 +176,8 @@ class _ArtistBody extends ConsumerWidget {
               cards: artist.playlists,
               onTap: (c) => onPlaylistTap(c.browseId, c.title),
             ),
-          // In fondo, dove si arriva dopo aver visto cos'ha fatto questo:
-          // e' il punto in cui ha senso chiedersi chi altro somiglia.
+          // At the bottom, where you arrive after seeing what this one did:
+          // it's the point where it makes sense to ask who else is similar.
           if (artist.similar.isNotEmpty)
             _Carousel(
               title: 'Similar artists',
@@ -191,22 +191,21 @@ class _ArtistBody extends ConsumerWidget {
   }
 }
 
-/// L'intestazione dell'artista, in Macchia.
+/// The artist header, in Macchia.
 ///
-/// La foto non e' piu' un rettangolo a tutta finestra che sfuma (Apple
-/// Music): e' una grande macchia, come le copertine, con attorno le macchie
-/// dei suoi colori. Il nome le sta accanto in grande, stretto e pesante — e'
-/// il titolo della pagina — e sotto i comandi: il play e' la macchia del
-/// colore dell'artista, come in ogni altra pagina.
+/// The photo is no longer a full-window rectangle that fades (Apple
+/// Music): it's a big blob, like the covers, with the blobs of its colors
+/// around it. The name sits beside it, large, tight and heavy — it's
+/// the page title — and below the controls: play is the blob in the
+/// artist's color, as on every other page.
 ///
-/// Sul telefono la macchia sta sopra e il nome sotto, entrambi allineati a
-/// sinistra.
+/// On the phone the blob sits on top and the name below, both left-aligned.
 class _Header extends ConsumerWidget {
   final String name;
   final String? thumb;
 
-  /// Serve al pulsante "Segui": seguendo si segnano come gia' viste le
-  /// uscite di oggi, e per farlo serve la pagina intera, non il solo nome.
+  /// Needed by the "Follow" button: following marks today's releases
+  /// as already seen, and for that the whole page is needed, not just the name.
   final ArtistPage page;
   final List<Track> tracks;
 
@@ -246,7 +245,7 @@ class _Header extends ConsumerWidget {
                 ? (box.maxWidth * 0.34).clamp(220.0, 360.0)
                 : (box.maxWidth * 0.62).clamp(180.0, 300.0);
             final photo = Padding(
-              // Il posto per i satelliti, che escono a destra.
+              // The place for the satellites, which go out to the right.
               padding: EdgeInsets.only(right: side * 0.22),
               child: SpotCover(
                 url: thumb!,
@@ -287,7 +286,7 @@ class _Header extends ConsumerWidget {
   }
 }
 
-/// Il nome grande, gli ascoltatori nel colore dell'artista, i comandi.
+/// The big name, the listeners in the artist's color, the controls.
 class _Titles extends StatelessWidget {
   final String name;
   final ArtistPage page;
@@ -337,12 +336,12 @@ class _Titles extends StatelessWidget {
   }
 }
 
-/// Riproduci · Casuale · Segui.
+/// Play · Shuffle · Follow.
 ///
-/// Il play e' la macchia del colore dell'artista, come nel player e negli
-/// album; casuale e segui sono parole con la loro icona, accanto. "Segui"
-/// e' una stella, non una campanella: seguire un artista e' tenerselo
-/// vicino, non chiedere di essere avvisati a ogni cosa che fa.
+/// Play is the blob in the artist's color, as in the player and in
+/// albums; shuffle and follow are words with their icon, beside it. "Follow"
+/// is a star, not a bell: following an artist is keeping them
+/// close, not asking to be notified of everything they do.
 class _Actions extends ConsumerWidget {
   final ArtistPage page;
   final List<Track> tracks;
@@ -378,8 +377,8 @@ class _Actions extends ConsumerWidget {
       spacing: AppSpacing.xs,
       runSpacing: AppSpacing.xs,
       children: [
-        // Sempre il triangolo: vuol dire "parti da capo con questo
-        // artista", non "metti in pausa".
+        // Always the triangle: it means "start over with this
+        // artist", not "pause".
         SpotPlayButton(
           playing: false,
           size: 64,
@@ -431,10 +430,10 @@ class _TopSongs extends StatelessWidget {
           title: 'Top songs',
           onTitleTap: more == null ? null : () => openSection(context, more!),
         ),
-        // Su una finestra larga in colonne, come Apple Music su Mac: in una
-        // sola, il titolo stava a sinistra e le riproduzioni a mille pixel
-        // di distanza, con il vuoto in mezzo. Le colonne si riempiono
-        // dall'alto in basso, cosi' l'ordine si legge come in una lista.
+        // On a wide window in columns, like Apple Music on Mac: in a
+        // single one, the title sat on the left and the play counts a thousand pixels
+        // away, with emptiness in between. The columns fill
+        // top to bottom, so the order reads as in a list.
         LayoutBuilder(
           builder: (context, box) {
             final columns = topSongColumns(box.maxWidth, tracks.length);
@@ -480,8 +479,8 @@ class _SongRow extends ConsumerWidget {
   final Track track;
   final String name;
 
-  /// I brani della sezione: toccarne uno li mette in coda tutti, da li'.
-  /// Prima la coda era il brano solo, e subito dopo partiva la radio.
+  /// The section's tracks: tapping one queues them all, from there.
+  /// Before, the queue was the single track, and right after the radio started.
   final List<Track> section;
 
   const _SongRow({
@@ -501,9 +500,9 @@ class _SongRow extends ConsumerWidget {
       onTap: () =>
           ref.read(playerProvider.notifier).playTrack(track, queue: section),
       onArtistTap: null,
-      // Niente icona in coda: copriva le riproduzioni, e diceva una cosa
-      // che la riga dice gia' — il brano in corso ha il titolo in accento e
-      // le barrette animate sulla copertina.
+      // No icon in the queue: it covered the play counts, and said something
+      // the row already says — the current track has its title in accent and
+      // the animated bars on the cover.
     );
   }
 }
@@ -513,14 +512,14 @@ class _Carousel extends StatelessWidget {
   final List<AlbumCard> cards;
   final void Function(AlbumCard card) onTap;
 
-  /// La sezione completa, quando YouTube Music ne dichiara una. Non sempre:
-  /// certi artisti hanno gia' tutti gli album nel carosello, e li' una
-  /// freccia porterebbe a una copia della stessa fila.
+  /// The full section, when YouTube Music declares one. Not always:
+  /// some artists already have all their albums in the carousel, and there an
+  /// arrow would lead to a copy of the same row.
   final SectionLink? more;
 
-  /// Una fila di artisti. Prima erano cerchi contro i quadrati dei dischi;
-  /// ora tutto e' macchia, e a distinguerli restano i nomi centrati sotto
-  /// la foto, come nelle schede d'artista di `MediaCard`.
+  /// A row of artists. Before they were circles against the squares of the albums;
+  /// now everything is a blob, and what tells them apart are the names centered below
+  /// the photo, as in the artist cards of `MediaCard`.
   final bool circle;
 
   const _Carousel({
@@ -536,8 +535,8 @@ class _Carousel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Il titolo nella colonna, il carosello no: parte allineato al
-        // titolo ma corre fino al bordo della finestra.
+        // The title in the column, the carousel not: it starts aligned with the
+        // title but runs to the window's edge.
         ContentWidth(
           maxWidth: ContentWidth.wide,
           child: SizedBox(
@@ -554,8 +553,8 @@ class _Carousel extends StatelessWidget {
           height: 196,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
-            // Allineato al titolo della sezione, e fino al bordo della
-            // finestra quando la pagina e' larga.
+            // Aligned with the section title, and to the edge of the
+            // window when the page is wide.
             padding: EdgeInsets.symmetric(
               horizontal: AppSpacing.gutter + RailBleed.of(context),
             ),
@@ -573,9 +572,9 @@ class _Carousel extends StatelessWidget {
                           ? CrossAxisAlignment.center
                           : CrossAxisAlignment.start,
                       children: [
-                        // Dischi e artisti simili sono macchie, senza la
-                        // lastra di vetro attorno: un riquadro arrotondato
-                        // dietro una macchia ne disegnerebbe gli angoli.
+                        // Albums and similar artists are blobs, without the
+                        // glass slab around them: a rounded box
+                        // behind a blob would draw its corners.
                         AspectRatio(
                           aspectRatio: 1,
                           child: SpotThumbnail(url: card.thumbnailUrl),
@@ -612,11 +611,11 @@ class _Carousel extends StatelessWidget {
   }
 }
 
-/// In quante colonne mettere i brani piu' ascoltati, data la larghezza.
+/// How many columns to put the most-played tracks in, given the width.
 ///
-/// Una colonna sotto i 760 px (telefono, finestra stretta); due o tre sopra,
-/// ma almeno due brani per colonna: i cinque brani tipici vanno su due
-/// colonne da tre e due, non su tre con l'ultima da un brano solo.
+/// One column under 760 px (phone, narrow window); two or three above,
+/// but at least two tracks per column: the typical five tracks go on two
+/// columns of three and two, not on three with the last holding a single track.
 @visibleForTesting
 int topSongColumns(double width, int count) {
   final byWidth = width >= 1040 ? 3 : (width >= 760 ? 2 : 1);

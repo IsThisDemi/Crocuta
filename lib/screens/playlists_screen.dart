@@ -25,9 +25,9 @@ import '../widgets/toast.dart';
 /// User playlists screen: shows all user-created playlists and allows
 /// creating, viewing, renaming and deleting them.
 ///
-/// Le tue playlist si ordinano come in Apple: dalla piu' recente, per
-/// ultima modifica o per nome. Le intelligenti in cima restano come sono,
-/// perche' l'ordine lo decide chi le fa.
+/// Your playlists are sorted as in Apple's: from the most recent, by last
+/// modification or by name. The smart ones at the top stay as they are,
+/// because their order is decided by whoever makes them.
 class PlaylistsScreen extends ConsumerStatefulWidget {
   const PlaylistsScreen({super.key});
 
@@ -52,8 +52,8 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
   @override
   Widget build(BuildContext context) {
     final playlists = ref.watch(playlistsProvider);
-    // Il controller ricarica la lista a ogni modifica: una lista nuova e'
-    // il segnale che date e nomi possono essere cambiati.
+    // The controller reloads the list on every change: a new list is the
+    // signal that dates and names may have changed.
     final sorted = _sorted((playlists, _view), () {
       final storage = ref.read(storageServiceProvider);
       return sortPlaylists(
@@ -79,8 +79,8 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
           onPressed: () => _showCreateDialog(context, ref),
         ),
       ],
-      // In cima le playlist intelligenti, che si fanno da sole; sotto le
-      // tue. Un'unica lista, cosi' scorrono insieme.
+      // At the top the smart playlists, which make themselves; below, yours.
+      // A single list, so they scroll together.
       child: ListView.builder(
         padding: EdgeInsets.only(bottom: listBottomPadding(context, ref)),
         itemCount: sorted.length + 1,
@@ -108,8 +108,8 @@ class _PlaylistsScreenState extends ConsumerState<PlaylistsScreen> {
               ],
             );
           }
-          // La posizione vera, non quella a schermo: aprire, rinominare e
-          // cancellare indirizzano la playlist per posizione.
+          // The real position, not the on-screen one: opening, renaming and
+          // deleting address the playlist by position.
           final (i, pl) = sorted[row - 1];
           return _PlaylistTile(
             playlist: pl,
@@ -191,8 +191,8 @@ class _PlaylistTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      // La macchia del primo brano, la stessa del mosaico nella pagina
-      // della playlist; vuota, una macchia scura seminata dal nome.
+      // The first track's blob, the same as the mosaic on the playlist's
+      // page; empty, a dark blob seeded by the name.
       leading: SizedBox.square(
         dimension: 52,
         child: playlist.tracks.isNotEmpty
@@ -248,9 +248,9 @@ class _PlaylistTile extends StatelessWidget {
   }
 }
 
-/// Una playlist tua, con la stessa pagina dei brani piaciuti: copertina a
-/// mosaico, ordinamento, ricerca, e i brani si tolgono scorrendo a
-/// sinistra con "Annulla" invece che con un pulsante su ogni riga.
+/// One of your playlists, with the same page as the liked tracks: mosaic
+/// cover, sorting, search, and tracks are removed by swiping left with
+/// "Undo" instead of a button on every row.
 class _PlaylistDetailScreen extends ConsumerStatefulWidget {
   final int index;
   const _PlaylistDetailScreen({required this.index});
@@ -264,8 +264,8 @@ class _PlaylistDetailScreenState extends ConsumerState<_PlaylistDetailScreen> {
   final _search = TextEditingController();
   String _query = '';
 
-  /// Dove si ricorda l'ordinamento: l'id della playlist, che non cambia se
-  /// la rinomini o se un'altra davanti a lei viene cancellata.
+  /// Where the sort is remembered: the playlist's id, which does not change
+  /// if you rename it or if another one in front of it is deleted.
   late final String? _sortKey = ref
       .read(storageServiceProvider)
       .playlistId(widget.index);
@@ -290,13 +290,13 @@ class _PlaylistDetailScreenState extends ConsumerState<_PlaylistDetailScreen> {
     _store.save(view);
   }
 
-  /// Riordina la playlist per tempo e tonalita', perche' con AutoMix ogni
-  /// passaggio scorra. Salva il nuovo ordine, e l'"Annulla" rimette il
-  /// vecchio.
+  /// Reorders the playlist by tempo and key, so that with AutoMix every
+  /// transition flows. It saves the new order, and "Undo" puts the old one
+  /// back.
   Future<void> _applyReorder(List<Track> tracks, List<Track> ordered) async {
     final playlists = ref.read(playlistsProvider.notifier);
     await playlists.setTracks(widget.index, ordered);
-    // Il nuovo ordine e' l'ordine della playlist: e' quello da vedere.
+    // The new order is the playlist's order: it is what should be shown.
     _setView(LibraryView.initial(SortKey.ofPlaylist));
     showToast(
       'Reordered for Smooth Transitions',
@@ -346,9 +346,9 @@ class _PlaylistDetailScreenState extends ConsumerState<_PlaylistDetailScreen> {
     return DetailScaffold(
       actions: [
         if (pl.tracks.length > 2)
-          // Si riempie del colore del brano mentre analizza: i brani non
-          // sul dispositivo vanno scaricati, e su una playlist lunga ci
-          // vuole qualche minuto. Premuto di nuovo, annulla.
+          // It fills with the track's colour while it analyses: tracks not
+          // on the device must be downloaded, and on a long playlist it
+          // takes a few minutes. Pressed again, it cancels.
           FillJobButton<List<Track>>(
             job: (onProgress, cancelled) => ref
                 .read(playerProvider.notifier)
@@ -382,13 +382,13 @@ class _PlaylistDetailScreenState extends ConsumerState<_PlaylistDetailScreen> {
       body: MediaDetailPage(
         detail: MediaDetail(
           title: pl.name,
-          // Il colore della pagina dal primo brano, come prima; la faccia
-          // invece e' il mosaico dei primi quattro dischi.
+          // The page's colour from the first track, as before; the face
+          // instead is the mosaic of the first four albums.
           imageUrl: pl.tracks.isEmpty ? '' : pl.tracks.first.thumbnailUrl,
           cover: PlaylistMosaic(tracks: pl.tracks),
           tracks: tracks,
           meta: const ['Playlist'],
-          // Di tutta la playlist anche mentre si cerca.
+          // Of the whole playlist even while searching.
           footnote: [songsSummary(pl.tracks)],
           onSwipeRemove: (track) => _remove(pl.name, track),
           tools: pl.tracks.length < SongFindField.minTracks

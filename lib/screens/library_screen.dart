@@ -24,9 +24,9 @@ import 'stats_screen.dart';
 import 'settings_screen.dart';
 import '../widgets/toast.dart';
 
-/// The "Libreria" tab: one entry point for everything the user owns.
+/// The "Library" tab: one entry point for everything the user owns.
 ///
-/// Replaces four separate bottom tabs (Preferiti, Playlist, Stats — plus the
+/// Replaces four separate bottom tabs (Favorites, Playlists, Stats — plus the
 /// recents that were stranded on Home). The shape follows Apple Music: a
 /// short list of destination rows first, then the recently played below,
 /// rather than a grid of equally-weighted cards.
@@ -42,24 +42,24 @@ class LibraryScreen extends ConsumerWidget {
     final added = ref.watch(recentlyAddedProvider);
     final albums = ref.watch(libraryAlbumsProvider);
 
-    // Non si avvolge piu' qui: ogni pagina si porta il proprio titolo
-    // nella barra di vetro, perche' solo lei sa cosa scriverci accanto —
-    // il numero di brani, il pulsante per creare una playlist.
+    // It is no longer wrapped here: each page carries its own title
+    // in the glass bar, because only it knows what to write next to it —
+    // the track count, the button to create a playlist.
     void push(Widget page) {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
     }
 
     final lastSync = ref.watch(lastSyncProvider);
 
-    // La cornice sta fuori dalla SafeArea: deve vedere l'area sicura vera
-    // per mettere il titolo piccolo sotto l'orologio, e dentro la SafeArea
-    // quel margine risulterebbe gia' consumato.
+    // The frame sits outside the SafeArea: it must see the real safe area
+    // to put the small title under the clock, and inside the SafeArea
+    // that margin would already be used up.
     return CollapsingTitleFrame(
       title: 'Library',
       child: SafeArea(
         bottom: false,
-        // Colonna centrata: su una finestra larga il contenuto si stirava
-        // da bordo a bordo, con meta' schermo vuoto a destra.
+        // Centered column: on a wide window the content stretched
+        // edge to edge, with half the screen empty on the right.
         child: ContentWidth(
           maxWidth: ContentWidth.wide,
           child: ListView(
@@ -68,11 +68,11 @@ class LibraryScreen extends ConsumerWidget {
               bottom: listBottomPadding(context, ref),
             ),
             children: [
-              // Il titolo con l'azione accanto, non dentro l'elenco: la
-              // sincronizzazione e' una cosa che si fa, non un posto dove si
-              // va, e messa per prima fra le destinazioni rompeva il ritmo
-              // della lista proprio alla prima riga — due righe di testo dove
-              // le altre ne hanno una, senza conteggio ne' freccia.
+              // The title with the action beside it, not inside the list: the
+              // synchronization is something you do, not a place you
+              // go, and put first among the destinations it broke the rhythm
+              // of the list right at the first row — two lines of text where
+              // the others have one, with no count or arrow.
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.gutter,
@@ -92,14 +92,14 @@ class LibraryScreen extends ConsumerWidget {
                             )
                           : const SizedBox.shrink(),
                     ),
-                    // Statistiche e impostazioni accanto al titolo, non fra
-                    // le righe: non sono cose che hai salvato, e in mezzo a
-                    // Brani, Album e Artisti si leggevano come una
-                    // categoria della libreria. In Apple Music stanno
-                    // dietro l'icona in alto a destra.
-                    // `native: false` perche' stanno dentro una lista che
-                    // scorre: un vetro di sistema per tasto, spostato a ogni
-                    // fotogramma, su iPhone costa.
+                    // Statistics and settings next to the title, not among
+                    // the rows: they are not things you saved, and in between
+                    // Songs, Albums and Artists they read like a
+                    // library category. In Apple Music they sit
+                    // behind the icon at the top right.
+                    // `native: false` because they are inside a scrolling
+                    // list: one system glass per button, moved on every
+                    // frame, costs on iPhone.
                     const SizedBox(width: AppSpacing.xs),
                     GlassCircleIconButton(
                       icon: Icons.bar_chart_rounded,
@@ -118,9 +118,9 @@ class LibraryScreen extends ConsumerWidget {
                 ),
               ),
 
-              // Le raccolte come parole grandi, ognuna col suo conto e un
-              // grappolo delle sue copertine: si riconosce da lontano dove
-              // stanno i preferiti e dove gli album, senza icone.
+              // The collections as big words, each with its count and a
+              // cluster of its covers: you can tell from afar where
+              // the favorites are and where the albums, without icons.
               _WordRow(
                 label: 'Liked songs',
                 count: favorites.length,
@@ -157,7 +157,7 @@ class LibraryScreen extends ConsumerWidget {
                 onTap: () => push(const DownloadsScreen()),
               ),
 
-              // Gli ultimi aggiunti a manto, come "Listen again" in Home.
+              // The latest additions as a spread, like "Listen again" in Home.
               if (added.isNotEmpty) ...[
                 const SectionHeader(title: 'Recently added'),
                 SpotCoat(
@@ -210,7 +210,7 @@ class RecentsScreen extends ConsumerWidget {
                 ),
                 title: Text(tracks[i].title, maxLines: 1),
                 subtitle: Text(tracks[i].author, maxLines: 1),
-                // Tutta la lista in coda, come le altre sezioni.
+                // The whole list queued, like the other sections.
                 onTap: () => ref
                     .read(playerProvider.notifier)
                     .playTrack(tracks[i], queue: tracks),
@@ -223,13 +223,13 @@ class RecentsScreen extends ConsumerWidget {
   }
 }
 
-/// Il pulsante della sincronizzazione, accanto al titolo.
+/// The synchronization button, next to the title.
 ///
-/// Sta qui e non fra le destinazioni perche' e' un'azione: l'elenco sotto
-/// dice dove puoi andare, questo dice cosa puoi fare. Quando e' riuscita
-/// l'ultima volta lo racconta il suggerimento, invece di occupare una
-/// seconda riga sempre visibile per un dato che si guarda una volta ogni
-/// tanto.
+/// It lives here and not among the destinations because it is an action: the list below
+/// says where you can go, this says what you can do. When it last succeeded
+/// is told by the tooltip, instead of taking up a
+/// second, always-visible row for a datum you look at once in a
+/// while.
 class _SyncButton extends StatefulWidget {
   final DateTime? lastSync;
   final Future<SyncOutcome> Function() onTap;
@@ -267,12 +267,12 @@ class _SyncButtonState extends State<_SyncButton> {
 
   @override
   Widget build(BuildContext context) {
-    // Lo stato scritto, non solo nel suggerimento: un'icona da sola non
-    // diceva ne' cosa fosse ne' se avesse funzionato, e il suggerimento su
-    // un telefono non si vede mai.
-    // Una macchia con la nuvola, come statistiche e impostazioni accanto:
-    // lo stato (quando, se sta sincronizzando) sta nel suggerimento, e la
-    // nuvola dice da sola se e' andata.
+    // The state written out, not just in the tooltip: an icon alone said
+    // neither what it was nor whether it worked, and the tooltip on
+    // a phone is never seen.
+    // A blob with the cloud, like statistics and settings beside it:
+    // the state (when, whether it is syncing) is in the tooltip, and the
+    // cloud alone says whether it went through.
     return Stack(
       alignment: Alignment.center,
       children: [
@@ -296,8 +296,8 @@ class _SyncButtonState extends State<_SyncButton> {
   }
 }
 
-/// Una raccolta della libreria: la parola grande, il conto piccolo accanto
-/// e un grappolo delle sue copertine a destra.
+/// A library collection: the big word, the small count beside it
+/// and a cluster of its covers on the right.
 class _WordRow extends StatefulWidget {
   final String label;
   final int count;
@@ -318,9 +318,9 @@ class _WordRow extends StatefulWidget {
 class _WordRowState extends State<_WordRow> {
   bool _hover = false;
 
-  /// Le copertine senza doppioni (tre brani dello stesso album sono una
-  /// copertina sola); se non ce n'e' nessuna, tre macchie del colore del
-  /// brano, cosi' la colonna resta allineata.
+  /// The covers without duplicates (three tracks from the same album are one
+  /// cover); if there are none, three blobs in the track
+  /// color, so the column stays aligned.
   Widget _covers(BuildContext context, double size) {
     final seen = <String>{};
     final urls = [
@@ -377,9 +377,9 @@ class _WordRowState extends State<_WordRow> {
           ),
           child: Row(
             children: [
-              // Il grappolo prima della parola, come l'icona di una voce:
-              // a destra, staccato da tutta la larghezza della pagina,
-              // non si capiva di quale parola fosse.
+              // The cluster before the word, like a row's icon:
+              // on the right, detached from the whole page width,
+              // it wasn't clear which word it belonged to.
               AnimatedScale(
                 scale: _hover ? 1.06 : 1,
                 duration: AppMotion.fast,
@@ -424,8 +424,8 @@ class _WordRowState extends State<_WordRow> {
   }
 }
 
-/// Un brano per copertina: tre brani dello stesso album aggiunti insieme
-/// non devono riempire il manto della stessa immagine.
+/// One track per cover: three tracks from the same album added together
+/// must not fill the spread with the same image.
 List<Track> _distinctCovers(List<Track> tracks) {
   final seen = <String>{};
   return [

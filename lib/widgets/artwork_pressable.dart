@@ -3,20 +3,19 @@ import 'package:flutter/material.dart';
 import '../design/spot.dart';
 import '../design/tokens.dart';
 
-/// Una scheda con copertina che reagisce al mouse e al tocco sulla sola
-/// copertina, non su un riquadro attorno a tutto.
+/// A card with a cover that reacts to the mouse and to touch on the cover
+/// alone, not on a box around everything.
 ///
-/// Prima le schede usavano `InkWell`: al passaggio del mouse si accendeva
-/// un rettangolo arrotondato grande quanto copertina e titolo insieme. Sotto
-/// una foto tonda d'artista si vedeva un quadrato grigio che con il cerchio
-/// non c'entrava niente, e sotto una copertina il riquadro sbordava attorno
-/// alle scritte. Apple Music su Mac fa reagire la copertina e basta: un
-/// filo piu' grande e piu' luminosa al passaggio, un filo piu' piccola alla
-/// pressione.
+/// Before, cards used `InkWell`: on mouse hover a rounded rectangle lit up
+/// as big as cover and title together. Under a round artist photo a gray
+/// square showed that had nothing to do with the circle, and under a cover the box
+/// spilled around the text. Apple Music on Mac makes only the cover react: a
+/// touch bigger and brighter on hover, a touch smaller on
+/// press.
 ///
-/// [builder] riceve lo stato e decide lui come disegnarlo, perche' solo chi
-/// disegna la copertina conosce la sua forma; il resto della scheda resta
-/// fermo.
+/// [builder] receives the state and decides how to draw it, because only
+/// whoever draws the cover knows its shape; the rest of the card stays
+/// still.
 class ArtworkPressable extends StatefulWidget {
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
@@ -33,7 +32,7 @@ class ArtworkPressable extends StatefulWidget {
   State<ArtworkPressable> createState() => _ArtworkPressableState();
 }
 
-/// Cosa sta succedendo alla scheda.
+/// What is happening to the card.
 @immutable
 class ArtworkPressState {
   final bool hovered;
@@ -41,11 +40,11 @@ class ArtworkPressState {
 
   const ArtworkPressState({required this.hovered, required this.pressed});
 
-  /// La scala da dare alla copertina.
+  /// The scale to give the cover.
   double get scale => pressed ? 0.97 : (hovered ? 1.025 : 1.0);
 
-  /// Il velo chiaro da stendere sopra la copertina, ritagliato sulla sua
-  /// forma.
+  /// The light veil to lay over the cover, clipped to its
+  /// shape.
   double get highlight => hovered && !pressed ? 0.08 : 0.0;
 }
 
@@ -83,16 +82,16 @@ class _ArtworkPressableState extends State<ArtworkPressable> {
   }
 }
 
-/// La copertina dentro una [ArtworkPressable]: scala e velo animati, sulla
-/// forma che le si passa.
+/// The cover inside an [ArtworkPressable]: scale and veil animated, on the
+/// shape passed to it.
 class PressableArtwork extends StatelessWidget {
   final ArtworkPressState state;
 
-  /// La forma della copertina, di solito una [SpotBorder] con lo stesso
-  /// seme della macchia: il velo chiaro del passaggio del mouse deve
-  /// coprire la macchia e basta. Con un raggio d'angolo, come prima, si
-  /// accendeva un quadrato arrotondato attorno a una forma che quadrata
-  /// non e'.
+  /// The cover's shape, usually a [SpotBorder] with the same
+  /// seed as the blob: the light hover veil must
+  /// cover the blob and nothing else. With a corner radius, as before, a
+  /// rounded square lit up around a shape that isn't
+  /// square.
   final ShapeBorder shape;
   final Widget child;
 

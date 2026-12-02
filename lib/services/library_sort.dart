@@ -6,20 +6,20 @@ import '../providers.dart';
 import 'follows_controller.dart';
 import 'library_views.dart';
 
-/// Ordinamento e filtri delle pagine della libreria: brani piaciuti,
-/// scaricati, dischi, artisti e playlist.
+/// Sorting and filters for the library pages: liked songs, downloaded,
+/// albums, artists and playlists.
 ///
-/// Tutto qui e' puro, senza widget e senza disco: le pagine passano le
-/// liste e le date che hanno gia', e ricevono la lista da mostrare. Cosi'
-/// si prova senza un'app intorno, e la pagina ordina una volta per
-/// cambiamento (vedi [Memo]) invece che a ogni ricostruzione.
+/// Everything here is pure, with no widgets and no disk: the pages pass the
+/// lists and dates they already have, and get back the list to show. That
+/// way it can be tested without an app around it, and the page sorts once
+/// per change (see [Memo]) instead of on every rebuild.
 
-/// Le voci di "Sort By", per tutte le pagine.
+/// The "Sort By" entries, for all pages.
 ///
-/// Ognuna ha un verso naturale — quello che si sceglie toccandola la prima
-/// volta, come le intestazioni di colonna di Musica sul Mac — e le parole
-/// che lo dicono nel menu: "dalla A alla Z" si capisce, "crescente" su una
-/// data no.
+/// Each has a natural direction — the one you pick by tapping it the first
+/// time, like the column headers of Music on the Mac — and the words that
+/// say it in the menu: "from A to Z" makes sense, "ascending" on a date
+/// doesn't.
 enum SortKey {
   added('Recently Added', 'Newest First', 'Oldest First'),
   updated('Recently Updated', 'Newest First', 'Oldest First'),
@@ -39,7 +39,7 @@ enum SortKey {
 
   const SortKey(this.label, this.natural, this.inverse);
 
-  /// Le voci di ogni pagina; la prima e' quella di serie.
+  /// The entries of each page; the first is the default.
   static const liked = [added, title, artist, album, plays, duration];
   static const downloads = [added, title, artist, album, plays, duration];
   static const ofPlaylist = [playlist, title, artist, album, plays, duration];
@@ -48,7 +48,7 @@ enum SortKey {
   static const playlists = [added, updated, name];
 }
 
-/// I filtri delle raccolte di brani.
+/// The filters of the song collections.
 enum SongFilter {
   downloaded('Downloaded Only'),
   clean('Hide Explicit');
@@ -58,12 +58,12 @@ enum SongFilter {
   const SongFilter(this.label);
 }
 
-/// Come una pagina e' ordinata e filtrata: la voce, il verso, i filtri.
+/// How a page is sorted and filtered: the entry, the direction, the filters.
 @immutable
 class LibraryView {
   final SortKey sort;
 
-  /// Il verso opposto a quello naturale di [sort].
+  /// The direction opposite to the natural one of [sort].
   final bool reversed;
   final Set<SongFilter> filters;
 
@@ -73,16 +73,16 @@ class LibraryView {
     this.filters = const {},
   });
 
-  /// La vista di serie di una pagina: la prima voce, nel suo verso.
+  /// The default view of a page: the first entry, in its direction.
   factory LibraryView.initial(List<SortKey> options) =>
       LibraryView(options.first);
 
-  /// Rilegge quello che [encodeSort] e [encodeFilters] hanno salvato.
+  /// Reads back what [encodeSort] and [encodeFilters] saved.
   ///
-  /// Una voce che la pagina non offre piu' — o il nome di una versione
-  /// vecchia — torna a quella di serie, non a un errore. "title" senza
-  /// suffisso e' anche quello che salvava l'ordinamento di prima, che cosi'
-  /// sopravvive all'aggiornamento.
+  /// An entry the page no longer offers — or the name from an old version —
+  /// goes back to the default one, not to an error. "title" without suffix
+  /// is also what the previous sort saved, which this way survives the
+  /// update.
   factory LibraryView.decode(
     String? sort,
     Iterable<String> filters, {
@@ -110,17 +110,18 @@ class LibraryView {
 
   Set<String> get encodeFilters => {for (final f in filters) f.name};
 
-  /// Le parole del verso attuale: "A to Z", "Newest First".
+  /// The words of the current direction: "A to Z", "Newest First".
   String get direction => reversed ? sort.inverse : sort.natural;
 
-  /// Diversa da quella di serie: il pulsante si colora, perche' una lista
-  /// filtrata o in un ordine insolito non sembri una lista a cui manca
-  /// qualcosa.
+  /// Different from the default: the button is tinted, so that a filtered
+  /// list or one in an unusual order doesn't look like a list with something
+  /// missing.
   bool isCustom(List<SortKey> options) =>
       sort != options.first || reversed || filters.isNotEmpty;
 
-  /// Toccare una voce: se e' gia' quella attiva si gira il verso, come le
-  /// colonne di Musica; altrimenti si passa a lei nel suo verso naturale.
+  /// Tapping an entry: if it is already the active one the direction flips,
+  /// like the columns of Music; otherwise it switches to it in its natural
+  /// direction.
   LibraryView pick(SortKey key) => key == sort
       ? LibraryView(sort, reversed: !reversed, filters: filters)
       : LibraryView(key, filters: filters);
@@ -150,13 +151,12 @@ class LibraryView {
   String toString() => 'LibraryView($encodeSort, $encodeFilters)';
 }
 
-/// Ricorda l'ultimo risultato finche' gli ingressi non cambiano.
+/// Remembers the last result until the inputs change.
 ///
-/// Ordinare 842 brani a ogni ricostruzione — e la pagina dei piaciuti si
-/// ricostruisce a ogni cambio di brano, per il colore — e' lavoro buttato.
-/// La chiave e' un record degli ingressi: le liste dei provider si
-/// confrontano per identita', e un provider ne fa una nuova solo quando
-/// cambia davvero.
+/// Sorting 842 songs on every rebuild — and the liked page rebuilds on
+/// every track change, for the color — is wasted work. The key is a record
+/// of the inputs: the providers' lists are compared by identity, and a
+/// provider makes a new one only when it really changes.
 class Memo<T> {
   Object? _key;
   late T _value;
@@ -171,7 +171,7 @@ class Memo<T> {
   }
 }
 
-// --- Confronto dei testi ---
+// --- Text comparison ---
 
 const _fold = {
   'à': 'a',
@@ -224,12 +224,12 @@ const _fold = {
   'œ': 'oe',
 };
 
-/// Il testo come lo ordina un elenco: senza maiuscole e senza accenti.
+/// The text as a list sorts it: case- and accent-insensitive.
 ///
-/// Dart non ha una collazione per lingua, e un confronto per codice mette
-/// "Écoute" dopo la Z e "beta" dopo "Zeta". Togliere gli accenti delle
-/// lingue latine basta per la libreria di chiunque scriva in alfabeto
-/// latino; gli altri alfabeti restano nel loro ordine, dopo.
+/// Dart has no per-language collation, and a code comparison puts
+/// "Écoute" after Z and "beta" after "Zeta". Stripping the accents of the
+/// Latin languages is enough for the library of anyone writing in the Latin
+/// alphabet; other alphabets stay in their own order, afterwards.
 String foldForSort(String s) {
   final lower = s.trim().toLowerCase();
   if (lower.codeUnits.every((c) => c < 0x80)) return lower;
@@ -240,10 +240,10 @@ String foldForSort(String s) {
   return out.toString();
 }
 
-/// Il nome di un artista come lo ordina Musica: senza "The " davanti.
+/// An artist name as Music sorts it: without a leading "The ".
 ///
-/// "The Weeknd" sta alla W. Solo se dopo c'e' altro: un gruppo che si
-/// chiama "The" resta alla T.
+/// "The Weeknd" goes under W. Only if something follows: a band called
+/// "The" stays under T.
 String artistSortKey(String name) {
   final f = foldForSort(name);
   return f.startsWith('the ') && f.length > 4 ? f.substring(4).trimLeft() : f;
@@ -251,8 +251,8 @@ String artistSortKey(String name) {
 
 bool _isDigit(int c) => c >= 0x30 && c <= 0x39;
 
-/// Confronto "naturale" di due chiavi gia' ripiegate: "Track 2" prima di
-/// "Track 10", come nel Finder e in Musica.
+/// "Natural" comparison of two already folded keys: "Track 2" before
+/// "Track 10", like in the Finder and in Music.
 int naturalCompare(String a, String b) {
   var i = 0, j = 0;
   while (i < a.length && j < b.length) {
@@ -280,8 +280,8 @@ int naturalCompare(String a, String b) {
   return (a.length - i).compareTo(b.length - j);
 }
 
-/// Due testi a confronto, senza maiuscole ne' accenti; a parita' decide la
-/// grafia originale, cosi' l'ordine non dipende dall'ordine d'ingresso.
+/// Two texts compared, case- and accent-insensitive; on a tie the original
+/// spelling decides, so the order doesn't depend on the input order.
 int compareText(String a, String b) {
   final byFold = naturalCompare(foldForSort(a), foldForSort(b));
   return byFold != 0 ? byFold : a.compareTo(b);
@@ -292,16 +292,15 @@ int compareArtists(String a, String b) {
   return byKey != 0 ? byKey : a.compareTo(b);
 }
 
-// --- L'ordinamento comune ---
+// --- The common sort ---
 
-/// Ordina in modo stabile: [primary] decide, girato se [reversed]; a
-/// parita' decide [tie], sempre nello stesso verso; poi la posizione di
-/// partenza.
+/// Sorts stably: [primary] decides, flipped if [reversed]; on a tie [tie]
+/// decides, always in the same direction; then the starting position.
 ///
-/// `List.sort` di Dart non e' stabile, quindi la posizione entra nel
-/// confronto. Le voci [missing] — senza disco, senza durata, senza anno —
-/// vanno in fondo in tutti e due i versi: in cima, girando la lista,
-/// sembrerebbero il dato piu' importante.
+/// Dart's `List.sort` isn't stable, so the position enters the comparison.
+/// The [missing] entries — without album, duration, year — go to the bottom
+/// in both directions: at the top, when flipping the list, they would look
+/// like the most important data.
 List<T> _sortStable<T>(
   List<T> items, {
   required int Function(T a, T b) primary,
@@ -338,16 +337,15 @@ List<T> _sortStable<T>(
   ];
 }
 
-// --- Brani ---
+// --- Songs ---
 
-/// Una raccolta di brani filtrata, cercata e ordinata, come la mostra la
-/// pagina.
+/// A filtered, searched and sorted song collection, as the page shows it.
 ///
-/// - [query]: "Find in…", su titolo, artisti e disco, senza maiuscole.
-/// - [addedAt]: le date di aggiunta per [SortKey.added]. Senza, conta la
-///   posizione: la lista cresce in coda, quindi l'ultimo e' il piu' nuovo.
-/// - [plays]: gli ascolti per id, per [SortKey.plays].
-/// - [downloaded]: gli id scaricati, per [SongFilter.downloaded].
+/// - [query]: "Find in…", on title, artists and album, case-insensitive.
+/// - [addedAt]: the added dates for [SortKey.added]. Without them the
+///   position counts: the list grows at the tail, so the last is the newest.
+/// - [plays]: the play counts by id, for [SortKey.plays].
+/// - [downloaded]: the downloaded ids, for [SongFilter.downloaded].
 List<Track> sortTracks(
   List<Track> tracks,
   LibraryView view, {
@@ -394,7 +392,7 @@ List<Track> sortTracks(
         tie: (a, b) => byArtist(a, b),
       );
     case SortKey.artist:
-      // Come Musica: dentro un artista i dischi, dentro un disco i titoli.
+      // Like Music: albums inside an artist, titles inside an album.
       return _sortStable(
         shown,
         primary: byArtist,
@@ -410,7 +408,7 @@ List<Track> sortTracks(
         missing: (t) => (t.albumName ?? '').trim().isEmpty,
       );
     case SortKey.plays:
-      // Il piu' ascoltato in cima: il verso naturale qui e' decrescente.
+      // Most played at the top: the natural direction here is descending.
       return _sortStable(
         shown,
         primary: (a, b) => (plays[b.id] ?? 0).compareTo(plays[a.id] ?? 0),
@@ -430,15 +428,15 @@ List<Track> sortTracks(
         SortKey.followed ||
         SortKey.name ||
         SortKey.year:
-      // L'ordine in cui l'hai costruita; le altre voci non sono dei brani.
+      // The order you built it in; the other entries aren't for songs.
       return view.reversed ? shown.reversed.toList() : shown;
   }
 }
 
-// --- Dischi ---
+// --- Albums ---
 
-/// I dischi della libreria. [albums] arriva gia' dal piu' recente, che e'
-/// l'ordine di serie; [years] e' l'anno d'uscita dove si conosce.
+/// The library albums. [albums] already arrives newest first, which is the
+/// default order; [years] is the release year where known.
 List<AlbumCard> sortAlbums(
   List<AlbumCard> albums,
   LibraryView view, {
@@ -468,7 +466,7 @@ List<AlbumCard> sortAlbums(
         albums,
         primary: (a, b) => years[b.browseId]!.compareTo(years[a.browseId]!),
         reversed: view.reversed,
-        // Nello stesso anno, per artista e poi per titolo.
+        // In the same year, by artist and then by title.
         tie: (a, b) {
           final r = byArtist(a, b);
           return r != 0 ? r : byTitle(a, b);
@@ -480,23 +478,24 @@ List<AlbumCard> sortAlbums(
   }
 }
 
-/// Se offrire "Year": solo se si conosce l'anno di almeno meta' dei dischi.
+/// Whether to offer "Year": only if the year of at least half the albums is
+/// known.
 ///
-/// YouTube Music non lo manda con i brani, e l'app lo conosce solo per i
-/// dischi di cui ha gia' cercato la data. Un "per anno" con tre dischi
-/// datati su settecento sarebbe un ordine che non ordina niente, con
-/// un'aria sicura.
+/// YouTube Music doesn't send it with the songs, and the app only knows it
+/// for the albums whose date it has already looked up. A "by year" with
+/// three dated albums out of seven hundred would be an order that orders
+/// nothing, with a confident air.
 bool yearsCoverEnough(List<AlbumCard> albums, Map<String, int> years) {
   if (albums.isEmpty) return false;
   final known = albums.where((a) => years.containsKey(a.browseId)).length;
   return known * 2 >= albums.length;
 }
 
-// --- Artisti ---
+// --- Artists ---
 
-/// Gli artisti che segui. [followedAt] e' quando hai cominciato a seguirli;
-/// chi e' stato seguito prima che la data si registrasse sta in fondo, dal
-/// piu' nuovo, come i piaciuti senza data.
+/// The artists you follow. [followedAt] is when you started following them;
+/// those followed before the date was recorded go at the bottom, newest
+/// first, like liked songs without a date.
 List<FollowedArtist> sortArtists(
   List<FollowedArtist> artists,
   LibraryView view, {
@@ -509,8 +508,8 @@ List<FollowedArtist> sortArtists(
           final byDate = (followedAt[b.$2.browseId] ?? 0).compareTo(
             followedAt[a.$2.browseId] ?? 0,
           );
-          // A parita' di data — tutti senza — il piu' nuovo e' l'ultimo
-          // della lista, che cresce in coda.
+          // On a tie of date — all without one — the newest is the last
+          // of the list, which grows at the tail.
           return byDate != 0 ? byDate : b.$1.compareTo(a.$1);
         });
       final out = [for (final (_, a) in indexed) a];
@@ -524,14 +523,14 @@ List<FollowedArtist> sortArtists(
   }
 }
 
-// --- Playlist ---
+// --- Playlists ---
 
-/// Le tue playlist ordinate, ognuna con la sua posizione di partenza: le
-/// playlist si indirizzano per posizione, e aprirne una dopo averle
-/// riordinate deve aprire quella toccata.
+/// Your playlists sorted, each with its starting position: playlists are
+/// addressed by position, and opening one after reordering them must open
+/// the one tapped.
 ///
-/// [ids] sono gli id stabili per posizione e [updatedAt] l'ultima modifica
-/// per id; [SortKey.added] guarda la data di creazione.
+/// [ids] are the stable ids by position and [updatedAt] the last edit by
+/// id; [SortKey.added] looks at the creation date.
 List<(int, UserPlaylist)> sortPlaylists(
   List<UserPlaylist> playlists,
   LibraryView view, {
@@ -553,7 +552,7 @@ List<(int, UserPlaylist)> sortPlaylists(
       indexed,
       primary: (a, b) => at(b).compareTo(at(a)),
       reversed: false,
-      // Senza data, l'ultima creata e' la piu' nuova: si aggiungono in coda.
+      // Without a date, the last created is the newest: they are appended.
       tie: (a, b) => b.$1.compareTo(a.$1),
     );
     return view.reversed ? out.reversed.toList() : out;

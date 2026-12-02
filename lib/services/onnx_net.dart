@@ -12,16 +12,16 @@ import 'package:onnxruntime/src/bindings/onnxruntime_bindings_generated.dart'
 import 'beat_net.dart';
 import 'stem_separator.dart';
 
-/// Il modello di separazione su ONNX Runtime.
+/// The separation model on ONNX Runtime.
 ///
-/// I tensori si scrivono e si leggono direttamente in memoria nativa. Il
-/// pacchetto li converte in liste Dart annidate, una per dimensione: con
-/// tre milioni di valori a blocco la conversione costava piu' della rete,
-/// e un Float32List piatto veniva perfino preso per double.
+/// Tensors are written and read directly in native memory. The package
+/// converts them into nested Dart lists, one per dimension: with three
+/// million values per block the conversion cost more than the network, and
+/// a flat Float32List was even mistaken for a double.
 ///
-/// Da usare in un isolate: ONNX Runtime va inizializzato in quello in cui
-/// gira, e un blocco richiede qualche centinaio di millisecondi di calcolo
-/// che sul thread dell'interfaccia sarebbero scatti.
+/// To be used in an isolate: ONNX Runtime must be initialised in the one
+/// it runs in, and a block takes a few hundred milliseconds of computation
+/// that on the UI thread would be jank.
 class OnnxSpectrogramNet implements SpectrogramNet {
   final OrtSession _session;
   final MdxConfig cfg;
@@ -30,7 +30,7 @@ class OnnxSpectrogramNet implements SpectrogramNet {
   OnnxSpectrogramNet._(this._session, this.cfg)
     : _input = _session.inputNames.first;
 
-  /// Carica il modello dai suoi byte.
+  /// Loads the model from its bytes.
   factory OnnxSpectrogramNet.fromBytes(
     Uint8List model, [
     MdxConfig cfg = MdxConfig.vocFt,
@@ -39,21 +39,21 @@ class OnnxSpectrogramNet implements SpectrogramNet {
   ]) {
     OrtEnv.instance.init();
     final options = OrtSessionOptions()
-      // Circa meta' dei core, per quello che CoreML lascia alla CPU e per
-      // Windows, dove la rete gira tutta li': il brano intanto suona e
-      // l'interfaccia si muove.
+      // About half the cores, for what CoreML leaves to the CPU and for
+      // Windows, where the network runs entirely there: the track plays
+      // meanwhile and the UI keeps moving.
       ..setIntraOpNumThreads(
         threads ?? (Platform.numberOfProcessors ~/ 2).clamp(2, 8),
       )
-      // Un blocco alla volta, sempre: con la dimensione lasciata libera
-      // CoreML rifiutava il modello ("unbounded dimension") e la
-      // separazione girava tutta sulla CPU, spesso troppo tardi per il mix.
+      // One block at a time, always: with the dimension left free CoreML
+      // rejected the model ("unbounded dimension") and the separation ran
+      // entirely on the CPU, often too late for the mix.
       ..addFreeDimensionOverrideByName('batch_size', 1);
-    // Su Mac e iPhone il modello gira con CoreML, sulla GPU: con ONNX
-    // Runtime 1.30 e' quattro-cinque volte piu' veloce della CPU (M5 Pro,
-    // 30 s di audio: 2,1 s invece di 9,9), con la stessa identica voce. Il
-    // Neural Engine da solo, per questo modello, e' lento quanto la CPU:
-    // "ALL" lascia a CoreML la scelta, e sceglie la GPU.
+    // On Mac and iPhone the model runs with CoreML, on the GPU: with ONNX
+    // Runtime 1.30 it is four to five times faster than the CPU (M5 Pro,
+    // 30 s of audio: 2.1 s instead of 9.9), with the exact same vocals. The
+    // Neural Engine alone, for this model, is as slow as the CPU: "ALL"
+    // leaves the choice to CoreML, and it picks the GPU.
     final units =
         coremlUnits ?? (Platform.isMacOS || Platform.isIOS ? 'ALL' : null);
     if (units != null) {
@@ -63,8 +63,8 @@ class OnnxSpectrogramNet implements SpectrogramNet {
           'MLComputeUnits': units,
         });
       } catch (e) {
-        // Un sistema senza CoreML adatto: la stessa separazione, sulla CPU.
-        debugPrint('stem: CoreML non disponibile ($e), uso la CPU');
+        // A system without suitable CoreML: the same separation, on the CPU.
+        debugPrint('stem: CoreML not available ($e), using the CPU');
       }
     }
     return OnnxSpectrogramNet._(OrtSession.fromBuffer(model, options), cfg);
@@ -103,7 +103,7 @@ class OnnxSpectrogramNet implements SpectrogramNet {
       }
     } finally {
       runOptions.release();
-      // Rilascia anche [data]: il tensore la possiede.
+      // It also releases [data]: the tensor owns it.
       input.release();
     }
   }
@@ -157,12 +157,12 @@ class OnnxSpectrogramNet implements SpectrogramNet {
   void release() => _session.release();
 }
 
-/// Beat This! su ONNX Runtime: un blocco di spettrogramma alla volta.
+/// Beat This! on ONNX Runtime: one spectrogram block at a time.
 ///
-/// La dimensione dei fotogrammi e' fissata a [frames]: nel modello e'
-/// libera, e CoreML un ingresso senza limite lo rifiuta. Sul Mac gira con
-/// CoreML; altrove, e se CoreML non va, sulla CPU — un blocco da trenta
-/// secondi in circa tre decimi di secondo.
+/// The frames dimension is fixed at [frames]: in the model it is free, and
+/// CoreML rejects an input with no limit. On the Mac it runs with CoreML;
+/// elsewhere, and if CoreML does not work, on the CPU: a thirty-second
+/// block in about three tenths of a second.
 class OnnxBeatNet implements BeatLogitsNet {
   final OrtSession _session;
 
@@ -171,9 +171,9 @@ class OnnxBeatNet implements BeatLogitsNet {
 
   OnnxBeatNet._(this._session, this.frames);
 
-  /// [coreml] falso su iPhone: la compilazione per CoreML di questo modello
-  /// ha un picco di memoria che, sommato al resto dell'app, faceva chiudere
-  /// Crocuta da iOS. Sulla CPU un brano costa qualche secondo.
+  /// [coreml] false on iPhone: compiling this model for CoreML has a memory
+  /// peak that, added to the rest of the app, made iOS close Crocuta. On
+  /// the CPU a track costs a few seconds.
   factory OnnxBeatNet.fromBytes(
     Uint8List model, {
     int frames = beatNetChunk,
@@ -190,7 +190,7 @@ class OnnxBeatNet implements BeatLogitsNet {
           'MLComputeUnits': 'ALL',
         });
       } catch (e) {
-        debugPrint('battiti: CoreML non disponibile ($e), uso la CPU');
+        debugPrint('beats: CoreML not available ($e), using the CPU');
       }
     }
     return OnnxBeatNet._(OrtSession.fromBuffer(model, options), frames);
@@ -242,10 +242,10 @@ class OnnxBeatNet implements BeatLogitsNet {
   void release() => _session.release();
 }
 
-/// La rete che stacca il soggetto di una copertina (IS-Net, vedi
-/// subject_net.dart), dove il sistema non lo fa: Windows. Sulla CPU, con
-/// pochi thread: una copertina alla volta, e una volta sola, mentre la
-/// musica suona.
+/// The network that cuts out a cover's subject (IS-Net, see
+/// subject_net.dart), where the system does not do it: Windows. On the CPU,
+/// with few threads: one cover at a time, and only once, while the music
+/// plays.
 class OnnxSubjectNet {
   final OrtSession _session;
   final String _input;
@@ -256,17 +256,17 @@ class OnnxSubjectNet {
     OrtEnv.instance.init();
     final options = OrtSessionOptions()
       ..setIntraOpNumThreads((Platform.numberOfProcessors ~/ 2).clamp(2, 4));
-    // Dai byte e non dal percorso: il pacchetto lo passa a ONNX Runtime in
-    // UTF-8, e su Windows ONNX Runtime lo vuole in UTF-16. Il percorso
-    // arrivava storpiato, "File doesn't exist", e nessuna copertina si
-    // staccava.
+    // From the bytes and not from the path: the package passes it to ONNX
+    // Runtime in UTF-8, and on Windows ONNX Runtime wants it in UTF-16. The
+    // path arrived mangled, "File doesn't exist", and no cover was cut
+    // out.
     return OnnxSubjectNet._(
       OrtSession.fromBuffer(File(path).readAsBytesSync(), options),
     );
   }
 
-  /// Da subjectNetInput a quanto e' soggetto ogni pixel, [side] al
-  /// quadrato.
+  /// From subjectNetInput to how much each pixel is subject, [side]
+  /// squared.
   Float32List run(Float32List input, int side) {
     final count = input.length;
     final data = calloc<ffi.Float>(count);

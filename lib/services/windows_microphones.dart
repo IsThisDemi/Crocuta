@@ -5,16 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
 
-/// Un microfono come lo vede il riconoscimento vocale di Windows (SAPI):
-/// l'id del suo token, il nome, e se e' quello di sistema.
+/// A microphone as Windows speech recognition (SAPI) sees it: the id of
+/// its token, the name, and whether it's the system one.
 typedef Microphone = ({String id, String name, bool isDefault});
 
-/// I microfoni per l'assistente vocale su Windows, e quale usare.
+/// The microphones for the voice assistant on Windows, and which to use.
 ///
-/// Il riconoscimento di Windows ascoltava sempre l'ingresso di sistema, e
-/// con un microfono sbagliato non sentiva niente. La scelta passa dalla
-/// copia del plugin in third_party/speech_to_text_windows (vedi
-/// CROCUTA.md), sul suo stesso canale.
+/// Windows recognition always listened to the system input, and with the
+/// wrong microphone it heard nothing. The choice goes through the copy of
+/// the plugin in third_party/speech_to_text_windows (see CROCUTA.md), on
+/// its own channel.
 class WindowsMicrophones {
   static const _channel = MethodChannel('speech_to_text_windows');
 
@@ -33,12 +33,12 @@ class WindowsMicrophones {
     ];
   }
 
-  /// Il microfono da usare; null per quello di sistema.
+  /// The microphone to use; null for the system one.
   static Future<void> use(String? id) =>
       _channel.invokeMethod('setAudioInput', {'id': id ?? ''});
 }
 
-/// Il microfono scelto nelle Impostazioni: null quello di sistema.
+/// The microphone chosen in Settings: null for the system one.
 typedef MicrophoneChoice = ({String? id, String? name});
 
 final voiceMicrophoneProvider =

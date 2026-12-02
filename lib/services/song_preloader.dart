@@ -20,20 +20,20 @@ class PreloadedSong {
   const PreloadedSong(this.file, this.fromCache, this.elapsed);
 }
 
-/// Scarica un brano INTERO in un file locale, ricucendo le finestre di
-/// distribuzione di Google (ogni URL appena emesso serve circa il suo primo
-/// MiB, e un URL nuovo riparte dal proprio byte zero).
+/// Downloads a WHOLE song to a local file, stitching together Google's
+/// distribution windows (each freshly issued URL serves about its first
+/// MiB, and a new URL restarts from its own byte zero).
 ///
-/// I file stanno in due cartelle, e la differenza conta:
+/// Files live in two folders, and the difference matters:
 ///
-/// - `songcache/` e' la scorta opportunistica, riempita mandando avanti il
-///   brano successivo e sfrattata quando supera il tetto. Serve a far
-///   partire il brano dopo senza attesa.
-/// - `downloads/` sono i brani che hai scelto tu. Non vengono mai sfrattati
-///   e restano disponibili senza rete.
+/// - `songcache/` is the opportunistic stock, filled by prefetching the
+///   next song and evicted when it exceeds the cap. It lets the next song
+///   start without waiting.
+/// - `downloads/` are the songs you chose yourself. They are never evicted
+///   and stay available offline.
 ///
-/// Entrambe le cartelle vengono lette prima di andare in rete. Fino a ieri
-/// non lo erano: si scaricavano gigabyte che nessuno riapriva mai.
+/// Both folders are read before going to the network. Until yesterday they
+/// weren't: gigabytes were downloaded that nobody ever reopened.
 class SongPreloader {
   final StreamResolver resolver;
   final http.Client _http = http.Client();
@@ -60,18 +60,18 @@ class SongPreloader {
     return dir;
   }
 
-  /// Tetto della scorta opportunistica.
+  /// Cap of the opportunistic stock.
   ///
-  /// Era 2 GB, da quando nessuno rileggeva quei file: una libreria intera
-  /// accumulata per niente. Ora che serve solo a mandare avanti il brano
-  /// successivo, mezzo giga e' gia' abbondante — e cio' che vuoi tenere
-  /// davvero lo scarichi, e finisce nell'altra cartella.
+  /// It was 2 GB, back when nobody reread those files: a whole library
+  /// piled up for nothing. Now that it only serves to prefetch the next
+  /// song, half a gig is already plenty — and what you really want to keep
+  /// you download, and it ends up in the other folder.
   static const int maxCacheBytes = 512 * 1024 * 1024;
 
-  /// Il file locale di un brano, se c'e' ed e' integro.
+  /// A song's local file, if it exists and is intact.
   ///
-  /// Prima i download scelti da te, poi la scorta. E' il metodo che il
-  /// player chiama prima di rivolgersi alla rete.
+  /// Downloads you chose first, then the stock. It's the method the player
+  /// calls before turning to the network.
   Future<File?> fileFor(String videoId) async {
     for (final permanent in [true, false]) {
       final dir = await _dir(permanent: permanent);
@@ -81,16 +81,16 @@ class SongPreloader {
     return null;
   }
 
-  /// Un file vale solo se il `.len` accanto dichiara la sua stessa
-  /// dimensione: le versioni vecchie potevano lasciare troncature (~1 MiB,
-  /// il famigerato taglio a 1:04) e venivano riusate all'infinito.
+  /// A file counts only if the `.len` next to it declares its same size:
+  /// old versions could leave truncations (~1 MiB, the infamous cut at
+  /// 1:04) and they were reused forever.
   bool _isComplete(File audio, File len) {
     if (!audio.existsSync() || !len.existsSync()) return false;
     if (audio.lengthSync() <= 4096) return false;
     return int.tryParse(len.readAsStringSync().trim()) == audio.lengthSync();
   }
 
-  /// Gli id dei brani scaricati apposta.
+  /// The ids of the songs downloaded on purpose.
   Future<Set<String>> downloadedIds() async {
     final dir = await _dir(permanent: true);
     return {
@@ -100,8 +100,8 @@ class SongPreloader {
     };
   }
 
-  /// Cancella un download scelto. La scorta non si tocca: quella si sfratta
-  /// da sola.
+  /// Deletes a chosen download. The stock is left alone: it evicts
+  /// itself.
   Future<void> removeDownload(String videoId) async {
     final dir = await _dir(permanent: true);
     for (final ext in ['.audio', '.len']) {
@@ -177,16 +177,16 @@ class SongPreloader {
     String videoId, {
     void Function(double progress)? onProgress,
 
-    /// true lo mette fra i download scelti, che non vengono mai sfrattati.
+    /// true puts it among the chosen downloads, which are never evicted.
     bool permanent = false,
   }) async {
     final dir = await _dir(permanent: permanent);
     final dest = File(dir.path + '/' + videoId + '.audio');
     final lenFile = File(dir.path + '/' + videoId + '.len');
 
-    // Cache hit SOLO se il lato file corrisponde alla dimensione attesa:
-    // le vecchie versioni potevano salvare file parziali (~1 MiB = il
-    // famigerato taglio a 1:04) e venivano riusati all'infinito.
+    // Cache hit ONLY if the file side matches the expected size: old
+    // versions could save partial files (~1 MiB = the infamous cut at
+    // 1:04) and they were reused forever.
     if (_isComplete(dest, lenFile)) {
       // Mark it as freshly used: prune() evicts by modification time, and
       // without this touch the cache would be FIFO by download date, quietly
@@ -197,7 +197,7 @@ class SongPreloader {
       } catch (_) {}
       return PreloadedSong(dest, true, Duration.zero);
     }
-    // Cache priva di metadati o corrotta: elimina e riscarica.
+    // Cache without metadata or corrupted: delete and download again.
     if (dest.existsSync()) {
       try {
         dest.deleteSync();
@@ -215,8 +215,8 @@ class SongPreloader {
       } catch (_) {}
     }
 
-    // Se il brano e' gia' nella scorta, un download scelto e' solo uno
-    // spostamento: scaricarlo di nuovo sarebbe banda buttata.
+    // If the song is already in the stock, a chosen download is just a
+    // move: downloading it again would be wasted bandwidth.
     if (permanent) {
       final cached = await _dir();
       final from = File(cached.path + '/' + videoId + '.audio');
@@ -248,20 +248,20 @@ class SongPreloader {
   ) async {
     final sw = Stopwatch()..start();
     var attempt = 0;
-    // HLS first: i segmenti sono immuni al taglio progressivo da ~1 MiB,
-    // quindi il file in cache è sempre completo. Ripiega sul progressivo
-    // solo se l'HLS non è offerto/non scaricabile.
+    // HLS first: the segments are immune to the progressive cut at ~1 MiB,
+    // so the file in cache is always complete. Fall back to progressive
+    // only if HLS isn't offered/downloadable.
     var rs = await resolver.resolve(videoId, attempt: attempt, preferHls: true);
     rs ??= await resolver.resolve(
       videoId,
       attempt: ++attempt,
       preferHls: false,
     );
-    if (rs == null) debugPrint('PRELOAD: resolve NULL per ' + videoId);
-    if (rs != null && rs.isHls) debugPrint('PRELOAD: solo HLS, non gestito');
+    if (rs == null) debugPrint('PRELOAD: resolve NULL for ' + videoId);
+    if (rs != null && rs.isHls) debugPrint('PRELOAD: HLS only, not handled');
     if (rs == null || rs.isHls) return null;
     debugPrint(
-      'PRELOAD inizio: ' +
+      'PRELOAD start: ' +
           videoId +
           ' via ' +
           rs.clientName +
@@ -272,8 +272,8 @@ class SongPreloader {
     final tmp = File(dest.path + '.part');
     final dir = dest.parent;
     final sink = tmp.openWrite();
-    var pos = 0; // offset ASSOLUTO nel file: mai ri-partire da 0 con un URL
-    // fresco, altrimenti si scaricherebbe di nuovo l'inizio.
+    var pos = 0; // ABSOLUTE offset in the file: never restart from 0 with a
+    // fresh URL, otherwise the beginning would be downloaded again.
     int? total;
     var refreshes = 0;
     const maxChunk = 2097152;
@@ -291,10 +291,10 @@ class SongPreloader {
         if (res.total != null && res.total! > 0) total = res.total;
 
         if (res.body.isEmpty) {
-          // Finestra/URL esaurito: risolvi un URL FRESH e riprova allo
-          // STESSO offset assoluto. Se anche il nuovo rifiuta il range,
-          // la sessione è limitata: abort pulito (null), niente file
-          // corrotti con l'inizio duplicato.
+          // Window/URL exhausted: resolve a FRESH URL and retry at the
+          // SAME absolute offset. If the new one also refuses the range,
+          // the session is limited: clean abort (null), no corrupted
+          // files with the beginning duplicated.
           refreshes++;
           attempt++;
           final r2 = await resolver.resolve(
@@ -303,7 +303,7 @@ class SongPreloader {
             preferHls: false,
           );
           if (r2 == null || r2.isHls) {
-            if (refreshes >= 3 && pos < 4096) break; // niente dati: abort
+            if (refreshes >= 3 && pos < 4096) break; // no data: abort
             continue;
           }
           cur = r2;
@@ -318,33 +318,33 @@ class SongPreloader {
       await sink.flush();
       await sink.close();
     } catch (e) {
-      debugPrint('PRELOAD errore: ' + e.toString());
+      debugPrint('PRELOAD error: ' + e.toString());
       await sink.close().catchError((_) {});
       if (tmp.existsSync()) tmp.deleteSync();
       rethrow;
     }
 
-    // Completeness check: se conosciamo il totale e mancano byte, il file
-    // NON va in cache (si fermerebbe a meta' durante la riproduzione).
+    // Completeness check: if we know the total and bytes are missing, the
+    // file does NOT go in the cache (it would stop halfway during playback).
     if (total != null && pos < total) {
       debugPrint(
-        'PRELOAD incompleto: ' +
+        'PRELOAD incomplete: ' +
             pos.toString() +
             '/' +
             total.toString() +
-            'B, scarto',
+            'B, discarding',
       );
       if (tmp.existsSync()) tmp.deleteSync();
       return null;
     }
 
     if (pos < 4096) {
-      debugPrint('PRELOAD: troppo poco dati (' + pos.toString() + 'B), null');
+      debugPrint('PRELOAD: too little data (' + pos.toString() + 'B), null');
       if (tmp.existsSync()) tmp.deleteSync();
       return null;
     }
     if (tmp.existsSync()) tmp.renameSync(dest.path);
-    // NB: percorso coerente con la lettura (<id>.len, NON .audio.len)
+    // NB: path consistent with the read side (<id>.len, NOT .audio.len)
     File(dir.path + '/' + videoId + '.len').writeAsStringSync(pos.toString());
     sw.stop();
     debugPrint(

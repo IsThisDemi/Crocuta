@@ -10,19 +10,19 @@ import 'package:onnxruntime/src/bindings/onnxruntime_bindings_generated.dart'
 
 import 'whisper.dart';
 
-/// Whisper su ONNX Runtime: l'encoder e il decoder con la memoria dei passi
-/// gia' fatti (il modello "merged" di onnx-community).
+/// Whisper on ONNX Runtime: the encoder and the decoder with the memory of
+/// the steps already done (onnx-community's "merged" model).
 ///
-/// Da usare in un isolate, come le altre reti: una frase sono qualche
-/// decimo di secondo di calcolo pieno.
+/// To be used in an isolate, like the other nets: a sentence is a few
+/// tenths of a second of full compute.
 class WhisperNet {
   final OrtSession _encoder;
   final OrtSession _decoder;
   final WhisperTokenizer tokenizer;
   final WhisperConfig config;
 
-  /// Le misure di Whisper "small": 80 filtri mel, 12 teste di attenzione
-  /// da 64. Un altro modello (le "large" ne hanno 128 e 20) le cambierebbe.
+  /// The measures of Whisper "small": 80 mel filters, 12 attention heads
+  /// of 64. Another model (the "large" ones have 128 and 20) would change them.
   static const _mels = 80, _heads = 12, _headDim = 64;
 
   WhisperNet._(this._encoder, this._decoder, this.tokenizer, this.config);
@@ -32,8 +32,8 @@ class WhisperNet {
     final sep = Platform.pathSeparator;
     OrtSessionOptions options() => OrtSessionOptions()
       ..setIntraOpNumThreads((Platform.numberOfProcessors ~/ 2).clamp(2, 8));
-    // Dai byte e non dal percorso: su Windows il pacchetto lo passa a ONNX
-    // Runtime nella codifica sbagliata (vedi OnnxSubjectNet).
+    // From bytes and not from the path: on Windows the package passes it to ONNX
+    // Runtime in the wrong encoding (see OnnxSubjectNet).
     final encoder = OrtSession.fromBuffer(
       File('$dir${sep}encoder.onnx').readAsBytesSync(),
       options(),
@@ -54,7 +54,7 @@ class WhisperNet {
     );
   }
 
-  /// La frase in [audio] (mono, 16 kHz).
+  /// The sentence in [audio] (mono, 16 kHz).
   String transcribe(Float32List audio, {String? language, String prompt = ''}) {
     final feats = whisperLogMel(audio, mels: _mels);
     final input = _tensor(feats, [1, _mels, feats.length ~/ _mels]);
@@ -90,8 +90,8 @@ class WhisperNet {
   }
 }
 
-/// I passi del decoder su una frase: tiene la memoria (le chiavi e i
-/// valori dell'attenzione) da un passo al successivo, senza copiarla.
+/// The decoder steps over a sentence: it keeps the memory (the attention
+/// keys and values) from one step to the next, without copying it.
 class _DecoderSession {
   final OrtSession _decoder;
   final OrtValue _hidden;
@@ -100,7 +100,7 @@ class _DecoderSession {
   bool _first = true;
 
   _DecoderSession(this._decoder, this._hidden) {
-    // Prima del primo passo la memoria e' vuota: lunghezza zero.
+    // Before the first step the memory is empty: length zero.
     for (final name in _decoder.inputNames) {
       if (name.startsWith('past_key_values.')) {
         _past[name] = _tensor(Float32List(0), [
@@ -138,8 +138,8 @@ class _DecoderSession {
         final name = names[i];
         if (!name.startsWith('present.')) continue;
         final past = name.replaceFirst('present.', 'past_key_values.');
-        // La memoria dell'audio si calcola al primo passo e poi resta: nei
-        // passi dopo il decoder la ridà uguale, e si butta.
+        // The audio memory is computed at the first step and then stays: in the
+        // later steps the decoder returns it unchanged, and it is thrown away.
         if (!_first && name.contains('.encoder.')) {
           outputs[i]?.release();
           outputs[i] = null;
@@ -217,8 +217,8 @@ int _elementCount(OrtValue value) {
 }
 
 OrtValueTensor _tensor(Float32List values, List<int> shape) {
-  // Almeno un elemento di memoria, anche per la memoria vuota del primo
-  // passo.
+  // At least one memory element, even for the empty memory of the first
+  // step.
   final data = calloc<ffi.Float>(values.isEmpty ? 1 : values.length);
   data.asTypedList(values.length).setAll(0, values);
   return _wrap(
@@ -244,7 +244,7 @@ OrtValueTensor _boolTensor(bool value) {
   return _wrap(data.cast(), 1, [1], ONNXTensorElementDataType.bool);
 }
 
-/// Un tensore sopra [data], che passa a lui: lo libera il suo release.
+/// A tensor over [data], which is handed to it: its release frees it.
 OrtValueTensor _wrap(
   ffi.Pointer<ffi.Void> data,
   int bytes,

@@ -10,8 +10,8 @@ import '../widgets/library_sort_button.dart';
 import '../widgets/sub_page.dart';
 import 'section_screen.dart';
 
-/// I dischi dei brani che hai salvato, dal piu' recente; o per titolo,
-/// artista e — se si conosce — anno.
+/// The albums of the tracks you saved, most recent first; or by title,
+/// artist and — if known — year.
 class AlbumsScreen extends ConsumerStatefulWidget {
   const AlbumsScreen({super.key});
 
@@ -27,7 +27,7 @@ class _AlbumsScreenState extends ConsumerState<AlbumsScreen> {
   );
   late LibraryView _view = _store.load();
 
-  /// Gli anni noti, rifatti solo quando cambiano i dischi.
+  /// The known years, recomputed only when the albums change.
   final _years = Memo<Map<String, int>>();
   final _sorted = Memo<List<AlbumCard>>();
 
@@ -46,8 +46,8 @@ class _AlbumsScreenState extends ConsumerState<AlbumsScreen> {
           if (storage.releaseDate(a.browseId) case final d?) a.browseId: d.year,
       };
     });
-    // "Year" solo se l'anno si conosce per buona parte dei dischi; una
-    // scelta salvata che non vale piu' torna a quella di serie.
+    // "Year" only if the year is known for a good part of the albums; a
+    // saved choice that no longer applies goes back to the default.
     final options = [
       for (final k in SortKey.albums)
         if (k != SortKey.year || yearsCoverEnough(albums, years)) k,

@@ -79,23 +79,23 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   Widget build(BuildContext context) {
     final search = ref.watch(searchProvider);
 
-    // Il titolo grande e il campo scorrono con la pagina, come nelle altre
-    // schede: "Search" si stringe nel titolo piccolo in cima. Una sola
-    // lista di sliver e non il campo fisso sopra una lista: col campo
-    // fermo il titolo non avrebbe niente con cui scorrere.
+    // The big title and the field scroll with the page, as in the other
+    // tabs: "Search" shrinks into the small title at the top. A single
+    // list of slivers and not a fixed field above a list: with a still
+    // field the title would have nothing to scroll with.
     //
-    // Il campo sta in uno sliver singolo, che resta costruito anche quando
-    // e' scorso fuori dallo schermo — un elenco pigro lo butterebbe via —
-    // cosi' ⌘F trova sempre il suo nodo, e il campo che riceve il fuoco si
-    // riporta in vista da solo.
+    // The field sits in a single sliver, which stays built even when
+    // it has scrolled off screen — a lazy list would throw it away —
+    // so ⌘F always finds its node, and the field that receives focus
+    // scrolls itself back into view.
     //
-    // La cornice sta fuori dalla SafeArea: deve vedere l'area sicura vera
-    // per mettere il titolo piccolo sotto l'orologio.
+    // The frame sits outside the SafeArea: it must see the real safe area
+    // to put the small title under the clock.
     return CollapsingTitleFrame(
       title: 'Search',
       child: SafeArea(
         bottom: false,
-        // Colonna centrata: i risultati si stiravano su tutta la finestra.
+        // Centered column: results used to stretch across the whole window.
         child: ContentWidth(
           maxWidth: ContentWidth.wide,
           child: CustomScrollView(
@@ -115,9 +115,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         ),
                         child: LargeTitle('Search'),
                       ),
-                      // Lo stesso margine del contenuto sotto: il campo
-                      // stava a 16 e titoli e tessere a 20, e il bordo
-                      // sinistro non tornava per quattro pixel.
+                      // The same margin as the content below: the field
+                      // was at 16 and titles and tiles at 20, and the left
+                      // edge was off by four pixels.
                       Padding(
                         padding: const EdgeInsets.fromLTRB(
                           AppSpacing.gutter,
@@ -145,9 +145,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   Widget _field() {
-    // Il campo e' una riga grande col carattere dei titoli: in Macchia
-    // cercare e' scrivere sul nero, non riempire una capsula. La linea
-    // sotto si accende del colore del brano quando ci sei dentro.
+    // The field is a large row in the titles typeface: in Blob
+    // searching is writing on black, not filling a capsule. The line
+    // below lights up in the track color when you are in it.
     final big = context.texts.headlineMedium?.copyWith(fontSize: 34);
     return SearchFieldShortcuts(
       child: SizedBox(
@@ -165,8 +165,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           style: big,
           cursorColor: context.colors.accent,
           decoration: InputDecoration(
-            // Cosa si puo' cercare, e non da dove arriva: "su YouTube"
-            // parlava del motore, non della musica.
+            // What can be searched, not where it comes from: "on YouTube"
+            // talked about the engine, not about the music.
             hintText: 'Artists, songs, lyrics…',
             hintStyle: big?.copyWith(color: context.colors.textFaint),
             prefixIcon: Icon(
@@ -218,9 +218,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 
-  /// Il corpo sotto il campo, come sliver della stessa lista.
+  /// The body below the field, as a sliver of the same list.
   List<Widget> _buildBody(SearchResult search) {
-    // Un messaggio a meta' dello spazio che resta, non in cima.
+    // A message in the middle of the remaining space, not at the top.
     List<Widget> centered(Widget child) => [
       SliverFillRemaining(hasScrollBody: false, child: Center(child: child)),
     ];
@@ -252,9 +252,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         ),
       );
     }
-    // Finche' non si e' scritto niente, la pagina non e' vuota: ci sono le
-    // ricerche di prima e cosa gira adesso. Sparisce tutto al primo
-    // carattere, perche' da li' in poi si sta cercando qualcos'altro.
+    // Until something has been typed, the page is not empty: there are
+    // the earlier searches and what is playing now. All of it disappears at the first
+    // character, because from then on you are searching for something else.
     if (search.query.isEmpty && _query.isEmpty) {
       return [_Landing(onPick: _pickSuggestion)];
     }
@@ -279,8 +279,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 }
 
-/// Results grouped in sections like the major music apps: Artisti, Canzoni,
-/// Album, Playlist.
+/// Results grouped in sections like the major music apps: Artists, Songs,
+/// Albums, Playlists.
 class _ResultsView extends ConsumerWidget {
   final SearchResult search;
 
@@ -288,9 +288,9 @@ class _ResultsView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // I video: una categoria a parte, prima dei brani quando il risultato
-    // principale e' un video (un remix uscito solo su YouTube), dopo
-    // altrimenti. Toccandone uno lo si ascolta, con gli altri video in coda.
+    // The videos: a separate category, before the tracks when the main
+    // result is a video (a remix released only on YouTube), after
+    // otherwise. Tapping one plays it, with the other videos queued.
     final videos = search.videos.isEmpty
         ? const <Widget>[]
         : <Widget>[
@@ -369,8 +369,8 @@ class _ResultsView extends ConsumerWidget {
       const SizedBox(height: 32),
     ];
 
-    // Il margine in fondo — tab bar e mini player galleggiano sopra — lo
-    // aggiunge la lista della pagina, dopo questo sliver.
+    // The bottom margin — tab bar and mini player float above — is
+    // added by the page's list, after this sliver.
     return SliverList.list(children: children);
   }
 }
@@ -378,9 +378,9 @@ class _ResultsView extends ConsumerWidget {
 class _SongRow extends ConsumerWidget {
   final Track track;
 
-  /// La coda da far partire toccando la riga. Di norma i risultati della
-  /// ricerca; nella pagina d'ingresso sono invece i brani del momento, che
-  /// non stanno in `searchProvider`.
+  /// The queue to start by tapping the row. Normally the search
+  /// results; on the landing page they are instead the tracks of the moment, which
+  /// are not in `searchProvider`.
   final List<Track>? queue;
 
   const _SongRow({required this.track, this.queue});
@@ -407,11 +407,11 @@ class _SongRow extends ConsumerWidget {
               ),
             )
           : null,
-      // Un solo "…", come in Apple, al posto di tre icone per riga: cuore,
-      // coda e playlist ripetuti per ogni risultato erano una colonna di
-      // pulsanti che si leggeva prima dei titoli. Le stesse azioni — e le
-      // altre — stanno nel menu del brano, che si apre anche col clic
-      // destro o tenendo premuto.
+      // A single "…", as in Apple, in place of three icons per row: heart,
+      // queue and playlist repeated for every result were a column of
+      // buttons that read before the titles. The same actions — and the
+      // others — are in the track menu, which also opens with right
+      // click or long press.
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -452,16 +452,16 @@ class _SongRow extends ConsumerWidget {
   }
 }
 
-/// La pagina della ricerca prima che si scriva qualcosa.
+/// The search page before anything is typed.
 ///
-/// Le ricerche recenti stavano in Home, dove erano l'unica cosa che non
-/// c'entrava con l'ascolto: un elenco di parole scritte da te appartiene
-/// al posto dove le riscriveresti. Sotto, quello che ogni app musicale
-/// mette al posto di una pagina vuota — cosa gira adesso, le classifiche,
-/// le uscite — che qui arriva da YouTube Music.
+/// Recent searches used to be in Home, where they were the only thing that
+/// had nothing to do with listening: a list of words you typed belongs
+/// where you would retype them. Below, what every music app
+/// puts in place of an empty page — what is playing now, the charts,
+/// the new releases — which here comes from YouTube Music.
 class _Landing extends ConsumerWidget {
-  /// Una ricerca recente toccata: va anche scritta nel campo, non solo
-  /// eseguita, altrimenti il campo resta vuoto sopra i risultati.
+  /// A recent search tapped: it is also written into the field, not just
+  /// run, otherwise the field stays empty above the results.
   final ValueChanged<String> onPick;
 
   const _Landing({required this.onPick});
@@ -474,7 +474,7 @@ class _Landing extends ConsumerWidget {
     return SliverList.list(
       children: [
         if (history.isNotEmpty) ...[
-          // Le ricerche di prima, dalla piu' recente: "Clear" le toglie tutte.
+          // The earlier searches, from the most recent: "Clear" removes them all.
           SectionHeader(
             title: 'Recently searched',
             trailing: TextButton(
@@ -485,9 +485,9 @@ class _Landing extends ConsumerWidget {
               ),
             ),
           ),
-          // Le parole cercate, sparse come parole e non in un elenco:
-          // si riconoscono a colpo d'occhio, e la piu' recente e' la piu'
-          // grande. La crocetta compare col mouse sopra.
+          // The searched words, scattered as words and not in a list:
+          // they are recognized at a glance, and the most recent is the
+          // biggest. The cross appears on mouse hover.
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
             child: Wrap(
@@ -508,8 +508,8 @@ class _Landing extends ConsumerWidget {
           ),
         ],
 
-        // Le categorie da sfogliare, come nella ricerca di Apple: la cosa
-        // da fare quando non sai ancora cosa cercare.
+        // The categories to browse, as in Apple's search: the thing
+        // to do when you don't yet know what to search for.
         if (ref.watch(categoriesProvider).valueOrNull case final groups?
             when groups.isNotEmpty) ...[
           SectionHeader(
@@ -519,12 +519,12 @@ class _Landing extends ConsumerWidget {
             ).push(MaterialPageRoute(builder: (_) => const CategoriesScreen())),
           ),
           CategoryGrid(
-            // Due righe piene, con quante colonne entrano: quante tessere
-            // servono lo sa solo la griglia, che conosce la larghezza.
+            // Two full rows, with as many columns as fit: how many tiles
+            // are needed only the grid knows, which knows the width.
             rows: 2,
-            // Un po' di umori e un po' di generi, non solo i primi: i
-            // primi sono tutti umori. Alternati, cosi' il miscuglio regge
-            // qualunque sia il numero di tessere che entrano.
+            // A few moods and a few genres, not just the first ones: the
+            // first are all moods. Alternated, so the mix holds
+            // whatever the number of tiles that fit.
             items: [
               for (var i = 0; i < groups.first.items.length; i++) ...[
                 groups.first.items[i],
@@ -542,9 +542,9 @@ class _Landing extends ConsumerWidget {
             padding: EdgeInsets.only(top: AppSpacing.huge),
             child: Center(child: CircularProgressIndicator()),
           ),
-          // Una pagina che non si carica torna a essere quella di prima,
-          // invece di mostrare un errore per qualcosa che nessuno ha
-          // chiesto: qui si era venuti per cercare.
+          // A page that fails to load goes back to the previous one,
+          // instead of showing an error for something nobody
+          // asked for: here we came to search.
           error: (e, _) => const Padding(
             padding: EdgeInsets.only(top: AppSpacing.huge),
             child: EmptyState(
@@ -558,10 +558,10 @@ class _Landing extends ConsumerWidget {
             children: [
               if (page.trending.isNotEmpty) ...[
                 const SectionHeader(title: 'Trending now'),
-                // Cinque e non venti: sotto ci sono le classifiche e le
-                // uscite, e un elenco lungo le spingerebbe fuori schermo —
-                // cioe' nasconderebbe proprio le sezioni per cui questa
-                // pagina esiste.
+                // Five and not twenty: below are the charts and the
+                // new releases, and a long list would push them off screen —
+                // that is, it would hide the very sections this
+                // page exists for.
                 for (final track in page.trending.take(5))
                   _SongRow(track: track, queue: page.trending),
               ],
@@ -619,7 +619,7 @@ class _ChartRail extends StatelessWidget {
   }
 }
 
-/// Una ricerca recente, come parola.
+/// A recent search, as a word.
 class _RecentWord extends StatefulWidget {
   final String text;
   final double size;
@@ -661,9 +661,9 @@ class _RecentWordState extends State<_RecentWord> {
                 color: _hover ? colors.accent : colors.accentMuted,
               ),
             ),
-            // La crocetta solo col mouse sopra, e senza occupare posto
-            // quando non c'e': sul telefono le parole stanno vicine, e si
-            // tolgono tenendo premuto.
+            // The cross only on mouse hover, and without taking up space
+            // when absent: on the phone the words sit close together, and they are
+            // removed by long press.
             if (_hover)
               IconButton(
                 tooltip: 'Remove',

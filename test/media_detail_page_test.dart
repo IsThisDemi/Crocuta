@@ -36,9 +36,7 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('mostra intestazione, azioni e una riga per traccia', (
-    tester,
-  ) async {
+  testWidgets('shows header, actions and one row per track', (tester) async {
     await pump(
       tester,
       const MediaDetail(
@@ -50,24 +48,24 @@ void main() {
       ),
     );
 
-    // Una colonna sola anche sulla finestra larga: la testa e' una fascia
-    // in cima alla lista. Due titoli: quello grande e quello piccolo,
-    // ancora trasparente, che compare in cima scorrendo.
+    // A single column even on the wide window: the head is a band at the
+    // top of the list. Two titles: the large one and the small one, still
+    // transparent, which appears at the top when scrolling.
     expect(find.text('Disco di prova'), findsNWidgets(2));
     expect(find.text('Album · 2024'), findsOneWidget);
-    // Il play e' la macchia senza testo; il casuale e' una parola.
+    // Play is the blob without text; shuffle is a word.
     expect(find.text('Play'), findsNothing);
     expect(find.byType(SpotPlayButton), findsOneWidget);
     expect(find.text('Shuffle'), findsOneWidget);
     expect(find.byType(TrackTile), findsNWidgets(2));
-    // La fascia: copertina e titolo affiancati, la scaletta sotto, larga
-    // quanto la pagina e non stretta in una colonna accanto alla testa.
+    // The band: cover and title side by side, the tracklist below, as wide
+    // as the page and not squeezed into a column next to the head.
     final title = tester.getRect(find.text('Disco di prova').first);
     final play = tester.getRect(find.byType(SpotPlayButton));
     final firstRow = tester.getRect(find.byType(TrackTile).first);
     expect(firstRow.top, greaterThanOrEqualTo(play.bottom));
     expect(firstRow.left, lessThan(title.left));
-    // Il riepilogo in fondo, dopo l'ultimo brano.
+    // The summary at the bottom, after the last track.
     await tester.scrollUntilVisible(
       find.text('2 songs, 5 minutes'),
       200,
@@ -81,7 +79,7 @@ void main() {
     expect(find.text('2 songs, 5 minutes'), findsOneWidget);
   });
 
-  testWidgets('su telefono la testa sta sopra la scaletta', (tester) async {
+  testWidgets('on a phone the head sits above the tracklist', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -90,18 +88,18 @@ void main() {
       const MediaDetail(title: 'Disco di prova', imageUrl: '', tracks: _tracks),
     );
 
-    // Due volte: il titolo grande e quello piccolo, ancora trasparente,
-    // che compare in cima scorrendo.
+    // Twice: the large title and the small one, still transparent, which
+    // appears at the top when scrolling.
     expect(find.text('Disco di prova'), findsNWidgets(2));
     expect(find.byType(SpotPlayButton), findsOneWidget);
-    // Tutto in colonna: il primo brano sotto il play.
+    // All in a column: the first track under play.
     final play = tester.getRect(find.byType(SpotPlayButton));
     final firstRow = tester.getRect(find.byType(TrackTile).first);
     expect(firstRow.top, greaterThanOrEqualTo(play.bottom));
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('un album numera le tracce invece di ripetere la copertina', (
+  testWidgets('an album numbers the tracks instead of repeating the cover', (
     tester,
   ) async {
     await pump(
@@ -114,8 +112,8 @@ void main() {
       ),
     );
 
-    // Ogni riga dell'album ripeteva la stessa copertina: il numero invece
-    // dice dove sei nel disco.
+    // Every album row repeated the same cover: the number instead tells
+    // where you are in the record.
     expect(find.text('1'), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
     expect(
@@ -124,40 +122,39 @@ void main() {
     );
   });
 
-  testWidgets('una playlist tiene le copertine', (tester) async {
+  testWidgets('a playlist keeps the covers', (tester) async {
     await pump(
       tester,
       const MediaDetail(title: 'Mista', imageUrl: '', tracks: _tracks),
     );
 
-    // In una playlist le copertine sono diverse fra loro e dicono qualcosa.
+    // In a playlist the covers differ from each other and say something.
     expect(
       tester.widgetList<TrackTile>(find.byType(TrackTile)).map((t) => t.number),
       [null, null],
     );
   });
 
-  testWidgets(
-    'il brano in riproduzione prende le barrette al posto del numero',
-    (tester) async {
-      await pump(
-        tester,
-        const MediaDetail(
-          title: 'Disco',
-          imageUrl: '',
-          tracks: _tracks,
-          numbered: true,
-        ),
-        state: PlayerState(queue: _tracks, currentIndex: 0, isPlaying: true),
-      );
+  testWidgets('the playing track gets the bars in place of the number', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      const MediaDetail(
+        title: 'Disco',
+        imageUrl: '',
+        tracks: _tracks,
+        numbered: true,
+      ),
+      state: PlayerState(queue: _tracks, currentIndex: 0, isPlaying: true),
+    );
 
-      expect(find.text('1'), findsNothing);
-      expect(find.text('2'), findsOneWidget);
-    },
-  );
+    expect(find.text('1'), findsNothing);
+    expect(find.text('2'), findsOneWidget);
+  });
 
-  testWidgets('i pezzi di metadati vuoti o nulli spariscono', (tester) async {
-    // Gli album senza anno passano null, e le playlist non hanno artista.
+  testWidgets('empty or null metadata pieces disappear', (tester) async {
+    // Albums without a year pass null, and playlists have no artist.
     await pump(
       tester,
       const MediaDetail(
@@ -168,10 +165,10 @@ void main() {
       ),
     );
 
-    // La riga di metadati deve essere esattamente "2 brani": i pezzi null e
-    // vuoti spariscono senza lasciare separatori orfani (" • • 2 brani").
-    // Si guarda solo quel Text: cercare "•" in tutta la pagina lo trova
-    // comunque, perché TrackTile lo usa per separare artista e durata.
+    // The metadata line must be exactly "2 songs": null and empty pieces
+    // vanish without leaving orphan separators (" • • 2 songs"). Only that
+    // Text is checked: searching "•" in the whole page finds it anyway,
+    // because TrackTile uses it to separate artist and duration.
     final meta = tester
         .widgetList<Text>(find.byType(Text))
         .map((t) => t.data)
@@ -182,7 +179,7 @@ void main() {
     expect(meta.single, '2 songs');
   });
 
-  testWidgets('una raccolta vuota mostra l\'empty state e nessuna azione', (
+  testWidgets('an empty collection shows the empty state and no action', (
     tester,
   ) async {
     await pump(
@@ -196,7 +193,7 @@ void main() {
     expect(find.byType(TrackTile), findsNothing);
   });
 
-  testWidgets('la traccia in riproduzione è evidenziata', (tester) async {
+  testWidgets('the playing track is highlighted', (tester) async {
     await pump(
       tester,
       const MediaDetail(title: 'Disco', imageUrl: '', tracks: _tracks),
@@ -213,7 +210,9 @@ void main() {
     expect(rows[1].isPlaying, isTrue);
   });
 
-  testWidgets("in un album l'artista si ripete solo se cambia", (tester) async {
+  testWidgets("in an album the artist repeats only if it changes", (
+    tester,
+  ) async {
     await pump(
       tester,
       const MediaDetail(
@@ -240,11 +239,11 @@ void main() {
       ),
     );
 
-    // "Tizio" c'e' una volta sola: sotto il titolo del disco, non nella
-    // riga del brano che e' suo e basta.
+    // "Tizio" appears only once: under the record's title, not in the row
+    // of the track that is just theirs.
     expect(find.text('Tizio'), findsOneWidget);
     expect(find.text('Tizio & Caio'), findsOneWidget);
-    // Riproduzioni e durata, a destra.
+    // Plays and duration, on the right.
     expect(find.text('992K'), findsOneWidget);
     expect(find.text('2:29'), findsOneWidget);
   });

@@ -15,20 +15,20 @@ import 'key_analysis.dart';
 import 'onnx_net.dart';
 import 'storage_service.dart';
 
-/// Il modello dei battiti, scaricato da tool/fetch_models.sh.
+/// The beat model, downloaded by tool/fetch_models.sh.
 const beatModelAsset = 'assets/models/beat_this.onnx';
 
-/// Analizza i brani per AutoMix: tempo, battiti, inizio e fine veri.
+/// Analyzes tracks for AutoMix: real tempo, beats, start and end.
 ///
-/// L'audio si decodifica con un player mpv nascosto che invece di suonare
-/// scrive su file (`ao=pcm`), mono a 22 kHz. Battiti e battute li trova
-/// Beat This! (vedi beat_net.dart), in un isolate che tiene il modello
-/// caricato fra un brano e l'altro: caricarlo costa piu' che usarlo.
-/// Inizio e fine della musica, volume e tonalita' restano quelli di
-/// sempre, sulla meta' dei campioni.
+/// The audio is decoded with a hidden mpv player that writes to a file
+/// instead of playing (`ao=pcm`), mono at 22 kHz. Beats and bars are found
+/// by Beat This! (see beat_net.dart), in an isolate that keeps the model
+/// loaded between tracks: loading it costs more than using it. The start
+/// and end of the music, the loudness and the key stay what they always
+/// were, computed on half the samples.
 ///
-/// Solo brani gia' su disco: il successivo lo scarica gia' il preloader, e
-/// analizzare uno stream vorrebbe dire scaricarlo due volte.
+/// Only tracks already on disk: the next one is already downloaded by the
+/// preloader, and analyzing a stream would mean downloading it twice.
 class TrackAnalyzer {
   final StorageService storage;
   final Future<File?> Function(String audioId) fileFor;
@@ -38,27 +38,27 @@ class TrackAnalyzer {
   final Map<String, BeatGrid> _grids = {};
   final Map<String, Future<BeatGrid?>> _inflight = {};
 
-  /// Una coda: un'analisi alla volta, anche se le chiedono in due.
+  /// A queue: one analysis at a time, even if two ask for it.
   Future<void> _queue = Future.value();
 
-  /// La griglia gia' nota, senza fare niente.
+  /// The grid already known, without doing anything.
   ///
-  /// [minVersion] dice quanto nuova deve essere. Il mix vuole l'ultima,
-  /// con le feature delle frasi; al riordino bastano tempo e tonalita', che
-  /// ci sono gia' dalla 3, e rifare l'analisi di tutta una playlist per
-  /// riordinarla costerebbe minuti.
+  /// [minVersion] says how recent it must be. The mix wants the latest,
+  /// with the phrase features; for reordering, tempo and key are enough,
+  /// and they're there since version 3, and redoing the analysis of a whole
+  /// playlist to reorder it would cost minutes.
   BeatGrid? known(String audioId, {int minVersion = beatGridVersion}) {
     final mem = _grids[audioId];
     if (mem != null && mem.version >= minVersion) return mem;
     final json = storage.beatGridJson(audioId);
-    // Le analisi di prima non avevano la rete dei battiti, o le feature
-    // per le frasi: si rifanno, costano un paio di secondi a brano, in
-    // sottofondo.
+    // Earlier analyses didn't have the beat network, or the phrase
+    // features: they get redone, they cost a couple of seconds per track,
+    // in the background.
     if (json == null || (json['v'] as num? ?? 1) < minVersion) return null;
     return _grids[audioId] = BeatGrid.fromJson(json);
   }
 
-  /// La griglia di [audioId], analizzandolo se serve e se e' su disco.
+  /// The grid of [audioId], analyzing it if needed and if it's on disk.
   Future<BeatGrid?> gridFor(
     String audioId, {
     int minVersion = beatGridVersion,
@@ -76,7 +76,7 @@ class TrackAnalyzer {
       try {
         c.complete(await _analyze(audioId));
       } catch (e) {
-        debugPrint('analisi di $audioId fallita: $e');
+        debugPrint('analysis of $audioId failed: $e');
         c.complete(null);
       }
     });
@@ -121,14 +121,14 @@ class TrackAnalyzer {
       () => (_worker ??= _BeatWorker.start()).analyze(samples),
     );
     debugPrint(
-      'battiti: $audioId in ${sw.elapsedMilliseconds} ms, '
-      '${grid.bpm.toStringAsFixed(1)} BPM fiducia '
-      '${grid.confidence.toStringAsFixed(2)}, finale '
-      '${grid.ending?.bpm.toStringAsFixed(1)} BPM fiducia '
+      'beats: $audioId in ${sw.elapsedMilliseconds} ms, '
+      '${grid.bpm.toStringAsFixed(1)} BPM confidence '
+      '${grid.confidence.toStringAsFixed(2)}, ending '
+      '${grid.ending?.bpm.toStringAsFixed(1)} BPM confidence '
       '${grid.ending?.confidence.toStringAsFixed(2)}',
     );
-    // L'inviluppo in un file suo, la griglia senza nella scatola: vedi
-    // BeatGrid.envelope.
+    // The envelope in a file of its own, the grid without it in the store:
+    // see BeatGrid.envelope.
     final json = grid.toJson();
     final env = json.remove('env');
     if (env is String) {
@@ -136,7 +136,7 @@ class TrackAnalyzer {
         final f = await _envelopeFile(audioId);
         await f.writeAsString(env);
       } catch (e) {
-        debugPrint('inviluppo di $audioId non salvato: $e');
+        debugPrint('envelope of $audioId not saved: $e');
       }
     }
     final kept = BeatGrid.fromJson(json);
@@ -155,8 +155,8 @@ class TrackAnalyzer {
     return File('${dir.path}/$audioId.env');
   }
 
-  /// L'inviluppo di [audioId] per le macchie (vedi [BeatGrid.envelope]),
-  /// se il brano e' stato analizzato dalla versione 5 in poi.
+  /// The envelope of [audioId] for the blobs (see [BeatGrid.envelope]), if
+  /// the track was analyzed with version 5 or later.
   Future<List<double>?> envelopeFor(String audioId) async {
     try {
       final f = await _envelopeFile(audioId);
@@ -170,8 +170,8 @@ class TrackAnalyzer {
   _BeatWorker? _worker;
 }
 
-/// L'isolate dei battiti: il modello si carica una volta, alla prima
-/// analisi, e resta pronto per le successive.
+/// The beats isolate: the model is loaded once, at the first analysis, and
+/// stays ready for the following ones.
 class _BeatWorker {
   final Future<SendPort> _port;
 
@@ -209,10 +209,11 @@ class _BeatWorker {
 void _beatWorkerMain((SendPort, TransferableTypedData) args) {
   final (main, model) = args;
   final bytes = model.materialize().asUint8List();
-  // Sul Mac e su Windows il modello resta caricato, con blocchi da trenta
-  // secondi. Su iPhone blocchi da quindici, sulla CPU, e il modello si
-  // libera dopo ogni brano: la memoria che ONNX Runtime tiene per i calcoli
-  // non torna al sistema finche' la sessione vive, e iOS chiudeva l'app.
+  // On Mac and Windows the model stays loaded, with thirty-second chunks.
+  // On iPhone fifteen-second chunks, on the CPU, and the model is released
+  // after each track: the memory ONNX Runtime keeps for its computations
+  // doesn't go back to the system while the session lives, and iOS killed
+  // the app.
   final phone = Platform.isIOS || Platform.isAndroid;
   OnnxBeatNet open() => phone
       ? OnnxBeatNet.fromBytes(bytes, frames: beatNetChunkSmall, coreml: false)
@@ -234,14 +235,14 @@ void _beatWorkerMain((SendPort, TransferableTypedData) args) {
   });
 }
 
-/// Un brano intero, da campioni mono a [beatNetRate].
+/// A whole track, from mono samples at [beatNetRate].
 ///
-/// La rete trova battiti e battere; da quelli una griglia per l'inizio e
-/// una per il finale, ciascuna sul suo minuto e un quarto. Il resto —
-/// dove comincia e finisce la musica, il volume, la tonalita' — lo fa
-/// l'analisi di sempre sulla meta' dei campioni. Una griglia che la rete
-/// non riesce a fare resta quella classica, con fiducia zero: si mixa
-/// senza battiti in comune.
+/// The network finds beats and downbeats; from those, a grid for the start
+/// and one for the ending, each over its own minute and a quarter. The
+/// rest (where the music starts and ends, the loudness, the key) is done
+/// by the usual analysis on half the samples. A grid the network can't
+/// make stays the classic one, with zero confidence: the mix is done
+/// without shared beats.
 @visibleForTesting
 BeatGrid analyzeTrack(Int16List pcm, BeatLogitsNet net) {
   final half = Int16List(pcm.length ~/ 2);

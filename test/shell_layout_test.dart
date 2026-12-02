@@ -34,10 +34,10 @@ final _playing = [
   ),
 ];
 
-/// La shell di Macchia ha due forme: la tana a sinistra quando c'e'
-/// spazio, le parole in basso sul telefono. Mai tutte e due.
+/// Macchia's shell has two forms: the den on the left when there's room,
+/// the words at the bottom on the phone. Never both.
 void main() {
-  testWidgets('finestra larga: la tana a sinistra, niente barra in basso', (
+  testWidgets('wide window: the den on the left, no bar at the bottom', (
     tester,
   ) async {
     await capture(
@@ -49,7 +49,7 @@ void main() {
     );
     expect(find.byType(DenRail), findsOneWidget);
     expect(find.byType(WordTabBar), findsNothing);
-    // Il brano in ascolto sta in fondo alla tana.
+    // The track being played sits at the bottom of the den.
     expect(
       find.descendant(
         of: find.byType(DenRail),
@@ -60,7 +60,7 @@ void main() {
     expect(tester.getRect(find.byType(DenRail)).left, 0);
   });
 
-  testWidgets('telefono: le parole in basso col mini player sopra', (
+  testWidgets('phone: the words at the bottom with the mini player above', (
     tester,
   ) async {
     await capture(
@@ -88,7 +88,7 @@ void main() {
     }
   });
 
-  testWidgets('toccare una parola cambia sezione', (tester) async {
+  testWidgets('tapping a word changes section', (tester) async {
     await capture(
       tester,
       const AppShell(),

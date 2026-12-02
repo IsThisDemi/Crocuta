@@ -8,7 +8,7 @@ import 'package:crocuta/models/track.dart';
 import 'package:crocuta/services/youtube_service.dart';
 
 void main() {
-  // I risultati veri della ricerca "Songs" per "PinkPantheress Romeo".
+  // The real results of the "Songs" search for "PinkPantheress Romeo".
   const romeo = <SongCandidate>[
     (id: 'yyJNQ5zcZuI', title: 'Romeo', artists: 'PinkPantheress'),
     (
@@ -23,7 +23,7 @@ void main() {
     ),
   ];
 
-  test('il videoclip di Romeo trova la canzone, non un remix', () {
+  test('the Romeo music video finds the song, not a remix', () {
     expect(
       YouTubeService.pickSongVersion(
         'Romeo (Official Video)',
@@ -34,7 +34,7 @@ void main() {
     );
   });
 
-  test("toglie cio' che descrive il video, e l'artista davanti", () {
+  test("strips what describes the video, and the leading artist", () {
     for (final t in [
       'Romeo (Official Video)',
       'Romeo [Official Music Video]',
@@ -51,55 +51,62 @@ void main() {
     }
   });
 
-  test('lascia stare le parentesi che fanno parte del titolo', () {
+  test('leaves alone the parentheses that are part of the title', () {
     expect(
       YouTubeService.songTitleKey('Pain (feat. Someone)'),
       isNot(YouTubeService.songTitleKey('Pain')),
     );
   });
 
-  test("se manca l'identica, va bene la radio edit dello stesso artista", () {
-    const mina = <SongCandidate>[
-      (id: 'radio', title: 'Vento di passione (Radio edit)', artists: 'Mina'),
-      (
-        id: 'pino',
-        title: 'Vento di passione',
-        artists: 'Pino Daniele & Giorgia',
-      ),
-      (id: 'live', title: 'Vento Di Passione (Live)', artists: 'Lina Sastri'),
-    ];
-    expect(
-      YouTubeService.pickSongVersion(
-        'Mina - Vento di passione (Official Video)',
-        'Mina',
-        mina,
-      ),
-      'radio',
-    );
-    // Dove c'e' l'identica, vince lei.
-    expect(
-      YouTubeService.pickSongVersion(
-        'Romeo (Official Video)',
-        'PinkPantheress',
-        [
-          (id: 'edit', title: 'Romeo (Radio Edit)', artists: 'PinkPantheress'),
-          ...romeo,
-        ],
-      ),
-      'yyJNQ5zcZuI',
-    );
-    // Un live resta un'altra cosa.
-    expect(
-      YouTubeService.pickSongVersion(
-        'Romeo (Official Video)',
-        'PinkPantheress',
-        [(id: 'live', title: 'Romeo (Live)', artists: 'PinkPantheress')],
-      ),
-      isNull,
-    );
-  });
+  test(
+    "if the identical one is missing, the radio edit by the same artist will do",
+    () {
+      const mina = <SongCandidate>[
+        (id: 'radio', title: 'Vento di passione (Radio edit)', artists: 'Mina'),
+        (
+          id: 'pino',
+          title: 'Vento di passione',
+          artists: 'Pino Daniele & Giorgia',
+        ),
+        (id: 'live', title: 'Vento Di Passione (Live)', artists: 'Lina Sastri'),
+      ];
+      expect(
+        YouTubeService.pickSongVersion(
+          'Mina - Vento di passione (Official Video)',
+          'Mina',
+          mina,
+        ),
+        'radio',
+      );
+      // Where the identical one exists, it wins.
+      expect(
+        YouTubeService.pickSongVersion(
+          'Romeo (Official Video)',
+          'PinkPantheress',
+          [
+            (
+              id: 'edit',
+              title: 'Romeo (Radio Edit)',
+              artists: 'PinkPantheress',
+            ),
+            ...romeo,
+          ],
+        ),
+        'yyJNQ5zcZuI',
+      );
+      // A live version remains something else.
+      expect(
+        YouTubeService.pickSongVersion(
+          'Romeo (Official Video)',
+          'PinkPantheress',
+          [(id: 'live', title: 'Romeo (Live)', artists: 'PinkPantheress')],
+        ),
+        isNull,
+      );
+    },
+  );
 
-  test('un artista diverso non vale, anche con lo stesso titolo', () {
+  test('a different artist doesn\'t count, even with the same title', () {
     expect(
       YouTubeService.pickSongVersion(
         'Romeo (Official Video)',
@@ -110,7 +117,7 @@ void main() {
     );
   });
 
-  test('nessuna canzone uguale: resta il video', () {
+  test('no matching song: the video stays', () {
     expect(
       YouTubeService.pickSongVersion(
         'Romeo (Live at Glastonbury)',
@@ -121,9 +128,9 @@ void main() {
     );
   });
 
-  group('con le risposte vere di YouTube', () {
-    // Registrate da music.youtube.com: la coda "next" del videoclip di
-    // Romeo e la ricerca "Songs" che ne segue.
+  group('with the real YouTube responses', () {
+    // Recorded from music.youtube.com: the "next" queue of the Romeo
+    // music video and the "Songs" search that follows it.
     final next = File('test/fixtures/next_romeo_video.json').readAsStringSync();
     final songs = File(
       'test/fixtures/search_songs_romeo.json',
@@ -145,18 +152,18 @@ void main() {
           onAudioIdResolved: (id, audio, _) async => saved[id] = audio,
         );
         final audio = await s.audioIdFor(id);
-        expect(saved[id], audio, reason: 'la risposta certa si ricorda');
+        expect(saved[id], audio, reason: 'a certain answer is remembered');
         return (audio, asked);
       }, () => client);
     }
 
-    test('il videoclip suona la canzone', () async {
+    test('the music video plays the song', () async {
       final (audio, asked) = await resolve('X18av7mN7Rw');
       expect(audio, 'yyJNQ5zcZuI');
       expect(asked, ['next', 'search']);
     });
 
-    test('il video si presenta come la canzone', () async {
+    test('the video presents itself as the song', () async {
       final seen = <Track>[];
       final client = MockClient(
         (req) async => http.Response(
@@ -178,16 +185,16 @@ void main() {
         () => client,
       );
       expect(song, isNotNull);
-      expect(song!.id, video.id, reason: "l'identita' del brano resta");
+      expect(song!.id, video.id, reason: "the track's identity stays");
       expect(song.title, 'Romeo');
       expect(song.albumName, 'Fancy That');
       expect(song.duration, const Duration(minutes: 2, seconds: 35));
       expect(song.thumbnailUrl, isNot(contains('i.ytimg.com/vi/')));
-      // Le copie salvate vengono rivestite subito.
+      // The saved copies are re-skinned right away.
       expect(seen.map((t) => t.title), contains('Romeo'));
     });
 
-    test("una volta saputo, non si chiede piu' niente", () async {
+    test("once known, nothing is asked again", () async {
       final s = YouTubeService(initialAudioIds: {'X18av7mN7Rw': 'yyJNQ5zcZuI'});
       final client = MockClient((_) async => fail('nessuna richiesta'));
       final audio = await http.runWithClient(
@@ -197,7 +204,7 @@ void main() {
       expect(audio, 'yyJNQ5zcZuI');
     });
 
-    test('se la rete non risponde, suona quello che c e', () async {
+    test('if the network doesn\'t answer, it plays what is there', () async {
       final saved = <String, String>{};
       final client = MockClient((_) async => http.Response('', 500));
       final s = YouTubeService(
@@ -208,7 +215,7 @@ void main() {
         () => client,
       );
       expect(audio, 'X18av7mN7Rw');
-      expect(saved, isEmpty, reason: 'un errore non si ricorda');
+      expect(saved, isEmpty, reason: 'an error is not remembered');
     });
   });
 }

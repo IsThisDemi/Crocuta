@@ -3,15 +3,16 @@ import UIKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
-  /// Il motore Flutter, acceso all'avvio dell'app e non all'apertura della
-  /// finestra.
+  /// The Flutter engine, started when the app launches and not when the
+  /// window opens.
   ///
-  /// Prima lo creava la finestra, dallo storyboard. Ma un comando Siri o
-  /// un pulsante del widget — in auto, col telefono in tasca — avviano
-  /// l'app in background, senza finestra: il motore non c'era, Dart non
-  /// partiva, e il comando restava li'. Ora c'e' sempre, e la finestra,
-  /// quando arriva, usa questo invece di crearne un secondo (due motori
-  /// vorrebbero dire due player).
+  /// Before, the window created it, from the storyboard. But a Siri command
+  /// or a widget button — in the car, with the phone in a pocket — start the
+  /// app in the background, without a window: the engine wasn't there, Dart
+  /// didn't start, and the command stayed there. Now it's always there, and
+  /// the window, when it arrives, uses this one instead of creating a second
+  /// one (two engines would mean two players).
+
   lazy var engine = FlutterEngine(name: "crocuta")
 
   override func application(
@@ -23,27 +24,28 @@ import UIKit
     let messenger = engine.binaryMessenger
     // Lock screen / Control Center "Now Playing" controls.
     NowPlayingController.register(messenger: messenger)
-    // Siri: indice della libreria in uscita, comandi degli App Intents in
-    // entrata (vedi CrocutaIntents.swift).
+    // Siri: library index going out, App Intents commands coming
+    // in (see CrocutaIntents.swift).
     SiriBridge.register(messenger: messenger)
-    // Il riconoscimento vocale dell'assistente interno.
+    // The internal assistant's speech recognition.
     VoiceRecognizer.register(messenger: messenger)
     AppleMusicReader.register(messenger: messenger)
     SubjectLifter.register(messenger: messenger)
-    // I pulsanti del widget che fanno partire qualcosa: passano dalla
-    // stessa casella dei comandi Siri, che Dart ritira quando e' pronto.
+    // The widget buttons that start something: they go through the
+    // same mailbox as the Siri commands, which Dart picks up when it's ready.
     CrocutaShared.command = { action, value in
       SiriCatalog.put(action, value)
       SiriBridge.shared.poke()
     }
 
     let registrar = engine.registrar(forPlugin: "CrocutaViews")!
-    // Liquid Glass di sistema per la chrome (tab bar, mini player, barre).
+    // System Liquid Glass for the chrome (tab bar, mini player, bars).
     registrar.register(
       GlassPlatformViewFactory(messenger: registrar.messenger()),
       withId: GlassPlatformViewFactory.viewType
     )
-    // Il pulsante AirPlay di sistema, per il player.
+    // The system AirPlay button, for the player.
+
     registrar.register(
       RoutePickerViewFactory(),
       withId: RoutePickerViewFactory.viewType

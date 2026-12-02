@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
-/// Rimescola cio' che deve ancora suonare, come Apple Music: la coda
-/// cambia ordine davvero, cosi' "Playing Next" mostra l'ordine in cui i
-/// brani suoneranno, e ognuno passa una volta sola.
+/// Shuffles what is still to play, like Apple Music: the queue really
+/// changes order, so "Playing Next" shows the order the tracks will play
+/// in, and each one plays only once.
 ///
-/// Quelli della radio ([isRadio]) restano in fondo, nel loro ordine: la
-/// radio continua una raccolta, non ci si mescola dentro.
+/// Radio tracks ([isRadio]) stay at the end, in their order: the radio
+/// continues a collection, it does not mix into it.
 List<T> shuffleUpcoming<T>(
   List<T> upcoming, {
   required bool Function(T) isRadio,
@@ -22,10 +22,10 @@ List<T> shuffleUpcoming<T>(
   ];
 }
 
-/// Rimette cio' che deve ancora suonare nell'ordine della raccolta, quando
-/// si spegne lo shuffle. [originalIndex] dice dov'era ogni brano (null se
-/// non c'era: aggiunto dopo, o dalla radio), e quelli restano in fondo
-/// nell'ordine in cui sono.
+/// Puts what is still to play back in the collection order, when shuffle is
+/// turned off. [originalIndex] says where each track was (null if it was
+/// not there: added later, or from the radio), and those stay at the end
+/// in the order they are in.
 List<T> unshuffleUpcoming<T>(
   List<T> upcoming, {
   required int? Function(T) originalIndex,

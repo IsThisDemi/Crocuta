@@ -17,22 +17,22 @@ Color toneMapAccent(Color? raw) {
 
   final hsl = HSLColor.fromColor(raw);
 
-  // Una copertina senza tinta non ne ha una da prestare: alzare la
-  // saturazione a 0.35 su un grigio se la inventa, e un grigio neutro
-  // usciva rosa polveroso. Si restituisce un grigio chiaro, che dice
-  // "questa copertina non ha colore" invece del viola di marca, che dice
-  // "colore a caso".
+  // A cover without a tint has none to lend: raising the
+  // saturation to 0.35 on a grey invents one, and a neutral grey
+  // came out dusty pink. A light grey is returned, which says
+  // "this cover has no colour" instead of the brand purple, which says
+  // "random colour".
   if (hsl.saturation < 0.15) return _neutralAccent;
 
   final mapped = hsl
       .withSaturation(hsl.saturation.clamp(0.35, 0.85))
       .withLightness(hsl.lightness.clamp(0.55, 0.72));
 
-  // Schiarire, non scartare. A parita' di lightness HSL un blu ha
-  // luminanza relativa molto piu' bassa di un rosso (0.0722 contro
-  // 0.2126), quindi non arrivava a 4.5:1 e veniva buttato via: una
-  // copertina blu finiva sul viola di marca pur avendo una tinta
-  // perfettamente usabile. Alzando la lightness il contrasto sale sempre.
+  // Lighten, do not discard. At the same HSL lightness a blue has a
+  // much lower relative luminance than a red (0.0722 versus
+  // 0.2126), so it did not reach 4.5:1 and got thrown away: a
+  // blue cover ended up on the brand purple despite having a
+  // perfectly usable tint. Raising the lightness always raises the contrast.
   var out = mapped;
   while (_contrast(out.toColor(), AppColors.ink800) < 4.5 &&
       out.lightness < 0.92) {
@@ -44,7 +44,7 @@ Color toneMapAccent(Color? raw) {
       : _neutralAccent;
 }
 
-/// L'accento per una copertina che non ha colore.
+/// The accent for a cover that has no colour.
 const _neutralAccent = Color(0xFFD5D5DE);
 
 double _luminance(Color c) {
@@ -55,8 +55,8 @@ double _luminance(Color c) {
   return 0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b);
 }
 
-/// Il contrasto di un colore contro la tela dell'app. Esposto per i test:
-/// e' l'invariante che il tone mapping deve garantire.
+/// The contrast of a colour against the app's canvas. Exposed for tests:
+/// it is the invariant the tone mapping must guarantee.
 double contrastOnCanvas(Color c) => _contrast(c, AppColors.ink800);
 
 /// WCAG contrast ratio between two opaque colours.
@@ -86,8 +86,8 @@ class AccentScope extends ConsumerStatefulWidget {
   final String? artworkUrl;
   final Widget child;
 
-  /// Un accento deciso da chi chiama, al posto di quello della copertina:
-  /// serve alle raccolte che una copertina vera non ce l'hanno.
+  /// An accent decided by the caller, in place of the cover's:
+  /// it serves collections that do not have a real cover.
   final Color? color;
 
   const AccentScope({
@@ -102,9 +102,9 @@ class AccentScope extends ConsumerStatefulWidget {
 }
 
 class _AccentScopeState extends ConsumerState<AccentScope> {
-  /// L'ultimo colore vero. Mentre la copertina nuova si legge si resta su
-  /// di lui: ripiegare sul viola di marca faceva lampeggiare di viola
-  /// tutta l'app a ogni cambio di brano.
+  /// The last real colour. While the new cover is being read it stays on
+  /// that one: falling back to the brand purple made the whole app flash
+  /// purple at every track change.
   Color? _last;
 
   @override
@@ -116,9 +116,9 @@ class _AccentScopeState extends ConsumerState<AccentScope> {
         ? null
         : ref.watch(artworkAccentProvider(url)).valueOrNull;
     if (found != null) _last = found;
-    // Prima di averne uno (una pagina appena aperta): quello di chi sta
-    // sotto, il colore del brano in ascolto; il viola solo se non c'e'
-    // nient'altro.
+    // Before having one (a page just opened): that of whoever is
+    // underneath, the colour of the track being played; purple only if there is
+    // nothing else.
     final accent =
         _last ??
         Theme.of(context).extension<AppColorsExt>()?.accent ??
@@ -131,11 +131,11 @@ class _AccentScopeState extends ConsumerState<AccentScope> {
       curve: AppMotion.standard,
       builder: (context, value, child) {
         final c = value ?? accent;
-        // Si ricostruisce il tema intero invece di rattoppare colorScheme.
-        // Sotto-temi come filledButtonTheme si portano il colore cotto
-        // dentro: con il solo copyWith i bottoni restavano del viola di
-        // partenza mentre il resto della pagina virava al colore della
-        // copertina, lasciando due accenti diversi nella stessa schermata.
+        // The whole theme is rebuilt instead of patching colorScheme.
+        // Sub-themes like filledButtonTheme carry the colour baked
+        // in: with copyWith alone the buttons stayed the starting purple
+        // while the rest of the page turned to the cover's colour,
+        // leaving two different accents on the same screen.
         return Theme(
           data: buildAppTheme(accent: c),
           child: child!,

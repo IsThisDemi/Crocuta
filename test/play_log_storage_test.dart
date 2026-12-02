@@ -6,7 +6,7 @@ import 'package:crocuta/models/track.dart';
 import 'package:crocuta/services/storage_service.dart';
 
 void main() {
-  test('il registro va e torna dalla forma della sincronizzazione', () async {
+  test('the log goes to and from the sync form', () async {
     final dir = await Directory.systemTemp.createTemp('log');
     final storage = StorageService();
     await storage.init(path: dir.path);
@@ -30,7 +30,7 @@ void main() {
     });
     final log = storage.playLog;
     expect(log.length, 3);
-    // In ordine di tempo, come se fossero stati registrati qui.
+    // In time order, as if they had been recorded here.
     expect(log.map((e) => e.$1), ['b', 'a', 'a']);
     expect(log.first.$3, 45);
 
@@ -48,7 +48,7 @@ void main() {
         thumbnailUrl: '',
       ).toJson(),
     });
-    // Quello noto qui resta com'e'; quello nuovo arriva.
+    // The one known here stays as it is; the new one arrives.
     expect(storage.statTracks['a']!.title, 'Mio');
     expect(storage.statTracks['b']!.title, 'Nuovo');
   });

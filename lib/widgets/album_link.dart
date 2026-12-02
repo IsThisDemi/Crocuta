@@ -4,14 +4,14 @@ import '../design/app_theme.dart';
 import '../models/track.dart';
 import '../navigation.dart';
 
-/// Il nome dell'album del brano, cliccabile come lo sono gli artisti.
+/// The track's album name, clickable like the artists are.
 ///
-/// Sta fra il titolo e gli interpreti perche' e' un dato del brano, non di
-/// chi lo suona: leggendo dall'alto si ha titolo, dove sta, e di chi e'.
+/// It sits between the title and the performers because it's a fact about the track, not about
+/// whoever plays it: reading from the top you get title, where it is, and whose it is.
 ///
-/// Non si nasconde quando l'album non e' ancora noto: resta assente finche'
-/// non arriva, e appare senza spostare nulla, perche' la riga la occupa
-/// comunque il blocco sottostante.
+/// It doesn't hide when the album isn't known yet: it stays absent until
+/// it arrives, and appears without moving anything, because the block below
+/// occupies the line anyway.
 class AlbumLink extends StatelessWidget {
   final Track track;
   final TextStyle? style;
@@ -28,8 +28,8 @@ class AlbumLink extends StatelessWidget {
         style ??
         context.texts.bodyMedium?.copyWith(color: context.colors.textMuted);
 
-    // Senza browseId il nome resta scritto ma spento: una riga che sparisce
-    // appena l'informazione arriva sposterebbe tutto il blocco.
+    // Without browseId the name stays written but muted: a line that disappears
+    // as soon as the information arrives would move the whole block.
     if (id == null) {
       return Text(
         name,
@@ -39,8 +39,8 @@ class AlbumLink extends StatelessWidget {
       );
     }
 
-    // Stesso bianco dei nomi degli interpreti: sono due righe della stessa
-    // scheda e colorarne una sola la faceva sembrare di un altro genere.
+    // The same white as the performers' names: they're two lines of the same
+    // card and coloring only one made it look like from another genre.
     return GestureDetector(
       onTap: () => openAlbum(context, id, title: name),
       child: MouseRegion(

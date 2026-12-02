@@ -4,11 +4,11 @@ import 'package:crocuta/services/beat_analysis.dart';
 import 'package:crocuta/services/mix_info.dart';
 import 'package:crocuta/services/waveform.dart';
 
-/// Un brano compresso come quelli veri: medi e acuti quasi fermi, e i
-/// bassi che spariscono in uno stacco a meta'.
+/// A compressed track like the real ones: mids and highs almost static, and
+/// the bass vanishing in a break halfway through.
 BeatGrid _grid({bool breakdown = true}) {
   final f = <double>[];
-  const n = 240; // due minuti
+  const n = 240; // two minutes
   for (var i = 0; i < n; i++) {
     final gap = breakdown && i >= 100 && i < 150;
     f
@@ -30,7 +30,7 @@ BeatGrid _grid({bool breakdown = true}) {
 
 void main() {
   test(
-    "l'onda si abbassa dove spariscono i bassi, anche a volume quasi fermo",
+    "the wave drops where the bass vanishes, even at almost still volume",
     () {
       final w = waveformOf(_grid());
       expect(w.length, 120 * waveformRate);
@@ -41,10 +41,10 @@ void main() {
     },
   );
 
-  test("con l'inviluppo, i colpi di ogni istante cambiano le barrette", () {
+  test("with the envelope, the hits of each instant change the bars", () {
     final env = <double>[];
     for (var i = 0; i < 120 * 30; i++) {
-      // Una cassa ogni 20 fotogrammi, che decade in un terzo di secondo.
+      // One kick every 20 frames, decaying in a third of a second.
       env
         ..add(-6 - 2.5 * (i % 20))
         ..add(17.0 + (i % 7));
@@ -60,7 +60,7 @@ void main() {
     expect(spread(hits), greaterThan(spread(plain) + 0.1));
   });
 
-  test('quanto si sentono le bande: filtri ed equalizzatore', () {
+  test('how audible the bands are: filters and equalizer', () {
     expect(MixStage.flat.audible.low, closeTo(1, 1e-9));
     final hp = const MixStage(volume: 1, highpass: 300).audible;
     expect(hp.low, closeTo(0, 1e-9));

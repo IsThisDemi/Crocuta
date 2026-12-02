@@ -5,21 +5,21 @@ import 'package:flutter/services.dart';
 import '../models/track.dart';
 import 'mpris.dart';
 
-/// Il brano di adesso fuori dall'app: Centro di Controllo e schermata di
-/// blocco su Mac e iPhone, notifica e schermata di blocco su Android, i
-/// controlli multimediali di Windows (SMTC) e MPRIS sul desktop Linux. I
-/// comandi da li' (play, pausa, avanti, indietro, spostarsi nel brano)
-/// tornano nell'app da [onRemoteCommand].
+/// The current track outside the app: Control Center and lock screen
+/// on Mac and iPhone, notification and lock screen on Android, the
+/// media controls of Windows (SMTC) and MPRIS on the Linux desktop. The
+/// commands from there (play, pause, next, previous, seeking in the track)
+/// come back into the app from [onRemoteCommand].
 ///
-/// Mac, iPhone, Android e Windows hanno il loro lato nativo sui canali
-/// `crocuta/now_playing` e `crocuta/remote_commands`; Linux parla D-Bus da
-/// Dart (mpris.dart). Dove non c'e' niente, ogni chiamata non fa nulla.
+/// Mac, iPhone, Android and Windows have their native side on the channels
+/// `crocuta/now_playing` and `crocuta/remote_commands`; Linux speaks D-Bus from
+/// Dart (mpris.dart). Where there's nothing, every call does nothing.
 class NowPlayingService {
   static const _channel = MethodChannel('crocuta/now_playing');
   static const _remote = MethodChannel('crocuta/remote_commands');
 
-  /// Un comando dal sistema: `play`, `pause`, `toggle`, `next`,
-  /// `previous`, `seek` (con `position` in secondi).
+  /// A command from the system: `play`, `pause`, `toggle`, `next`,
+  /// `previous`, `seek` (with `position` in seconds).
   void Function(String command, double? position)? onRemoteCommand;
 
   bool _listening = false;
@@ -28,7 +28,7 @@ class NowPlayingService {
       ? Mpris((command, position) => onRemoteCommand?.call(command, position))
       : null;
 
-  /// Comincia ad ascoltare i comandi del sistema.
+  /// Starts listening for system commands.
   void listen() {
     if (_listening) return;
     _listening = true;
@@ -44,7 +44,7 @@ class NowPlayingService {
     });
   }
 
-  /// Manda al sistema lo stato di adesso.
+  /// Sends the current state to the system.
   Future<void> update({
     required Track track,
     required bool isPlaying,
@@ -83,11 +83,11 @@ class NowPlayingService {
         'hasPrevious': hasPrevious,
       });
     } catch (_) {
-      // Nessun lato nativo: niente da mostrare.
+      // No native side: nothing to show.
     }
   }
 
-  /// Niente piu' in riproduzione.
+  /// Nothing playing anymore.
   Future<void> clear() async {
     final mpris = _mpris;
     if (mpris != null) {
@@ -97,7 +97,7 @@ class NowPlayingService {
     try {
       await _channel.invokeMethod('clear');
     } catch (_) {
-      // Nessun lato nativo: niente da togliere.
+      // No native side: nothing to remove.
     }
   }
 

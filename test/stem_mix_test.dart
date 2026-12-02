@@ -7,8 +7,8 @@ import 'package:crocuta/services/automix.dart';
 import 'package:crocuta/services/stem_mix.dart';
 import 'package:crocuta/services/stem_separator.dart';
 
-/// Base costante 0.1, voce che sale col tempo (0.5 + secondi/100): cosi'
-/// dal valore si capisce anche *da dove* viene la voce.
+/// Constant backing 0.1, vocals rising with time (0.5 + seconds/100): so
+/// from the value you can also tell *where* the vocals come from.
 Stems _stems(double seconds) {
   final n = (seconds * stemRate).round();
   final base = Float32List(n)..fillRange(0, n, 0.1);
@@ -34,42 +34,45 @@ BeatMixPlan _plan({StemPlan? stems, double? loopStart, double? loopEnd}) =>
     );
 
 void main() {
-  test('all inizio e\' il brano com\'e\': voce piu\' base', () {
+  test('at the start it is the track as it is: vocals plus backing', () {
     final out = renderOutgoing(_stems(16), _plan(stems: const StemPlan()));
     expect(out.length, 16 * stemRate * 2);
     expect(_left(out, 0), closeTo(0.6, 1e-6));
     expect(_left(out, 10), closeTo(0.1 + 0.6, 1e-3));
   });
 
-  test('la voce si spegne un battito prima dell entrante, la base resta', () {
-    final out = renderOutgoing(
-      _stems(16),
-      _plan(stems: const StemPlan(duckAt: 6)),
-    );
-    expect(_left(out, 5), closeTo(0.1 + 0.55, 1e-3));
-    // A meta' dello spegnimento, meta' voce.
-    expect(_left(out, 5.75), closeTo(0.1 + 0.5575 / 2, 2e-3));
-    expect(_left(out, 6.5), closeTo(0.1, 1e-6));
-    expect(_left(out, 15), closeTo(0.1, 1e-6));
-  });
+  test(
+    'the vocals go off a beat before the incoming one, the backing stays',
+    () {
+      final out = renderOutgoing(
+        _stems(16),
+        _plan(stems: const StemPlan(duckAt: 6)),
+      );
+      expect(_left(out, 5), closeTo(0.1 + 0.55, 1e-3));
+      // Halfway through the fade-out, half vocals.
+      expect(_left(out, 5.75), closeTo(0.1 + 0.5575 / 2, 2e-3));
+      expect(_left(out, 6.5), closeTo(0.1, 1e-6));
+      expect(_left(out, 15), closeTo(0.1, 1e-6));
+    },
+  );
 
-  test('l ultima battuta cantata torna in eco, sempre piu piano', () {
+  test('the last sung bar comes back as an echo, ever quieter', () {
     final out = renderOutgoing(
       _stems(16),
       _plan(stems: const StemPlan(echoFrom: 2, echoLength: 2, echoRepeats: 3)),
     );
-    // Prima dell'eco la voce vera.
+    // Before the echo the real vocals.
     expect(_left(out, 3), closeTo(0.1 + 0.53, 1e-3));
-    // Prima ripetizione: la voce di 1 s dentro la battuta (a 3 s), ridotta.
+    // First repetition: the 1 s vocals inside the bar (at 3 s), reduced.
     expect(_left(out, 5), closeTo(0.1 + 0.53 * StemPlan.echoGain(1), 1e-3));
     expect(_left(out, 7), closeTo(0.1 + 0.53 * StemPlan.echoGain(2), 1e-3));
     expect(_left(out, 9), closeTo(0.1 + 0.53 * StemPlan.echoGain(3), 1e-3));
-    // Finite le ripetizioni, solo base.
+    // Once the repetitions are over, only backing.
     expect(_left(out, 11), closeTo(0.1, 1e-6));
   });
 
-  test('dove la musica si ripete, si ripete solo la base', () {
-    // La musica finisce a 110: l'ultima battuta (108-110) va in loop.
+  test('where the music repeats, only the backing repeats', () {
+    // The music ends at 110: the last bar (108-110) loops.
     final out = renderOutgoing(
       _stems(10),
       _plan(stems: const StemPlan(), loopStart: 108, loopEnd: 110),
@@ -78,7 +81,7 @@ void main() {
     expect(_left(out, 12), closeTo(0.1, 1e-6));
   });
 
-  test('il wav ha l intestazione float stereo e i campioni giusti', () {
+  test('the wav has the float stereo header and the right samples', () {
     final data = Float32List.fromList([0.25, -0.5, 1, 0]);
     final wav = wavFloat32(data);
     final b = ByteData.sublistView(wav);
@@ -90,9 +93,9 @@ void main() {
   });
 
   test(
-    'nell eco il tratto parte dal battito prima del mix, e si ripete la base',
+    'in the echo the stretch starts from the beat before the mix, and the backing repeats',
     () {
-      // Eco: il battito 99.5-100 ripetuto per tutto il mix.
+      // Echo: the beat 99.5-100 repeated for the whole mix.
       final plan = _plan(
         stems: const StemPlan(),
         loopStart: 99.5,
@@ -103,41 +106,45 @@ void main() {
       expect(w.end, 100);
       final out = renderOutgoing(_stems(0.5), plan);
       expect(out.length, 16 * stemRate * 2);
-      // Solo base, niente voce ripetuta.
+      // Only backing, no repeated vocals.
       expect(_left(out, 3.2), closeTo(0.1, 1e-6));
     },
   );
 
-  test('l entrante: base da subito, voce dal passaggio, alla fine com e', () {
-    final plan = BeatMixPlan(
-      kind: MixKind.blend,
-      outStart: 100,
-      inStart: 0.5,
-      bars: 8,
-      length: 16,
-      speed: 1.0,
-      stems: const StemPlan(exchangeAt: 4),
-    );
-    final w = incomingWindow(plan);
-    expect(w.start, 0.5);
-    expect(w.end, 16.5);
-    final out = renderIncoming(_stems(16), plan);
-    expect(_left(out, 2), closeTo(0.1, 1e-6)); // solo base
-    expect(_left(out, 4), closeTo(0.1 + 0.54 / 2, 1e-3)); // a meta' passaggio
-    expect(_left(out, 10), closeTo(0.1 + 0.6, 1e-3)); // il brano com'e'
-  });
+  test(
+    'the incoming one: backing at once, vocals from the handover, at the end as it is',
+    () {
+      final plan = BeatMixPlan(
+        kind: MixKind.blend,
+        outStart: 100,
+        inStart: 0.5,
+        bars: 8,
+        length: 16,
+        speed: 1.0,
+        stems: const StemPlan(exchangeAt: 4),
+      );
+      final w = incomingWindow(plan);
+      expect(w.start, 0.5);
+      expect(w.end, 16.5);
+      final out = renderIncoming(_stems(16), plan);
+      expect(_left(out, 2), closeTo(0.1, 1e-6)); // backing only
+      // Halfway through the handover:
+      expect(_left(out, 4), closeTo(0.1 + 0.54 / 2, 1e-3));
+      expect(_left(out, 10), closeTo(0.1 + 0.6, 1e-3)); // the track as it is
+    },
+  );
 
-  test('senza passaggio l entrante e il brano com e', () {
+  test('without a handover the incoming one is the track as it is', () {
     final plan = _plan(stems: const StemPlan());
     final out = renderIncoming(_stems(4), plan);
     expect(_left(out, 1), closeTo(0.1 + 0.51, 1e-3));
   });
 
   test(
-    'eco dopo la fine della musica: la battuta si separa e si sente intera',
+    'echo after the end of the music: the bar is separated and heard whole',
     () {
-      // La musica (e il loop) finisce a 102, l'ultima frase cantata e' la
-      // battuta 102-104: oltre il loop, ma va separata e suonata.
+      // The music (and the loop) ends at 102, the last sung phrase is the
+      // bar 102-104: beyond the loop, but it must be separated and played.
       final plan = _plan(
         stems: const StemPlan(echoFrom: 2, echoLength: 2, echoRepeats: 3),
         loopStart: 100,
@@ -146,29 +153,30 @@ void main() {
       final w = outgoingWindow(plan);
       expect(w.end, 104);
       final out = renderOutgoing(_stems(4), plan);
-      // A 3 s: base in loop (0.1) e la voce vera di 103 s (0.53), non zittita.
+      // At 3 s: backing in loop (0.1) and the real vocals of 103 s (0.53),
+      // not silenced.
       expect(_left(out, 3), closeTo(0.1 + 0.53, 1e-3));
-      // A 5 s: la prima eco, di quella stessa battuta.
+      // At 5 s: the first echo, of that same bar.
       expect(_left(out, 5), closeTo(0.1 + 0.53 * StemPlan.echoGain(1), 1e-3));
     },
   );
 
   test(
-    'eco d uscita: il brano fino allo sgancio, poi l ultimo battito sempre piu piano',
+    'exit echo: the track up to the release, then the last beat ever quieter',
     () {
       const rate = stemRate;
       const drop = 1.0, beat = 0.25, length = 2.0;
       final n = (drop * rate).round();
-      // Un La a 1 kHz (passa il passa-alto) piu' un basso costante (no).
+      // An A at 1 kHz (passes the high-pass) plus a constant bass (does not).
       final l = Float32List(n);
       for (var i = 0; i < n; i++) {
         l[i] = 0.5 * math.sin(2 * math.pi * 1000 * i / rate) + 0.3;
       }
       final out = renderEchoOut(l, l, drop: drop, beat: beat, length: length);
       expect(out.length, (length * rate).round() * 2);
-      // Prima dello sgancio: il brano com'e'.
+      // Before the release: the track as it is.
       expect(out[2 * 1000], closeTo(l[1000], 1e-6));
-      // Dopo: ripetizioni, ognuna piu' debole, senza la parte costante.
+      // After: repetitions, each weaker, without the constant part.
       double peak(double from, double to) {
         var m = 0.0, sum = 0.0;
         final a = (from * rate).round(), b = (to * rate).round();
@@ -176,7 +184,7 @@ void main() {
           m = math.max(m, out[2 * i].abs());
           sum += out[2 * i];
         }
-        expect((sum / (b - a)).abs(), lessThan(0.05), reason: 'niente bassi');
+        expect((sum / (b - a)).abs(), lessThan(0.05), reason: 'no bass');
         return m;
       }
 
@@ -188,7 +196,7 @@ void main() {
     },
   );
 
-  test('eco a tempo: a mandata zero il tratto esce identico', () {
+  test('beat-timed echo: at zero send the stretch comes out identical', () {
     final rnd = math.Random(1);
     final x = Float32List.fromList([
       for (var i = 0; i < stemRate * 2; i++) rnd.nextDouble() * 1.6 - 0.8,
@@ -198,9 +206,9 @@ void main() {
     expect(y, x);
   });
 
-  test('eco a tempo: le ripetizioni cadono a tempo, ognuna a meta', () {
-    // Un colpo a 0,1 s, poi silenzio; l'eco si manda tutta da 0,2 s: il
-    // colpo asciutto c'e' ancora, poi solo le sue ripetizioni.
+  test('beat-timed echo: the repetitions fall in time, each at half', () {
+    // One hit at 0.1 s, then silence; the echo is fully sent from 0.2 s: the
+    // dry hit is still there, then only its repetitions.
     final y = Float32List(stemRate * 2 * 2);
     final click = (0.1 * stemRate).round();
     y[2 * click] = 1;
@@ -212,13 +220,13 @@ void main() {
     expect(y[2 * (click + d)], closeTo(0.5, 0.05));
     expect(y[2 * (click + 2 * d)], closeTo(0.25, 0.05));
     expect(y[2 * (click + 3 * d)], closeTo(0.125, 0.04));
-    // Fra una ripetizione e l'altra quasi niente.
+    // Between one repetition and the next, almost nothing.
     expect(y[2 * (click + d + d ~/ 2)].abs(), lessThan(0.01));
   });
 
-  test('eco a tempo: mai piu forte del tratto com era', () {
-    // Rumore forte e una cassa a tempo, con la mandata che sale: il caso
-    // peggiore per un'eco che si somma.
+  test('beat-timed echo: never louder than the stretch as it was', () {
+    // Loud noise and a beat-timed kick, with the send rising: the
+    // worst case for an echo that adds up.
     final rnd = math.Random(4);
     final n = stemRate * 4;
     final x = Float32List(n * 2);
@@ -244,26 +252,29 @@ void main() {
     }
   });
 
-  test('la salita col filtro porta l eco nel tratto separato', () {
-    final plan = BeatMixPlan(
-      kind: MixKind.filterBuild,
-      outStart: 100,
-      inStart: 0.5,
-      bars: 8,
-      length: 16,
-      speed: 1,
-      stems: const StemPlan(),
-      echoDelay: 0.25,
-    );
-    final out = renderOutgoing(_stems(16), plan);
-    // All'inizio il brano com'e': l'eco non e' ancora mandata.
-    expect(_left(out, 0), closeTo(0.6, 1e-6));
-    expect(_left(out, 4), closeTo(0.1 + 0.54, 1e-3));
-    // Alla fine il suono asciutto e' sparito: restano ripetizioni sempre
-    // piu' deboli, mai sopra il tratto.
-    expect(_left(out, 15.9).abs(), lessThan(0.3));
-    for (final v in out) {
-      expect(v.abs(), lessThanOrEqualTo(0.1 + 0.66 + 1e-6));
-    }
-  });
+  test(
+    'the rise with the filter brings the echo into the separated stretch',
+    () {
+      final plan = BeatMixPlan(
+        kind: MixKind.filterBuild,
+        outStart: 100,
+        inStart: 0.5,
+        bars: 8,
+        length: 16,
+        speed: 1,
+        stems: const StemPlan(),
+        echoDelay: 0.25,
+      );
+      final out = renderOutgoing(_stems(16), plan);
+      // At the start the track as it is: the echo is not yet sent.
+      expect(_left(out, 0), closeTo(0.6, 1e-6));
+      expect(_left(out, 4), closeTo(0.1 + 0.54, 1e-3));
+      // At the end the dry sound is gone: repetitions remain, ever
+      // weaker, never above the stretch.
+      expect(_left(out, 15.9).abs(), lessThan(0.3));
+      for (final v in out) {
+        expect(v.abs(), lessThanOrEqualTo(0.1 + 0.66 + 1e-6));
+      }
+    },
+  );
 }

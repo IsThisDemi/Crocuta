@@ -18,11 +18,11 @@ EqState _with(List<double> gains, {double preamp = 0, bool on = true}) =>
 void main() {
   final flat = List<double>.filled(10, 0);
 
-  test('la catena: solo le bande mosse, a ottave, niente filtro volume', () {
+  test('the chain: only moved bands, in octaves, no volume filter', () {
     final s = _with([6, 0, 0, 0, 0, 0, 0, 0, 0, -3], preamp: -4);
-    // Il preamp non entra nella catena: "volume" in questo libmpv non
-    // esiste, e con lui dentro la catena intera veniva rifiutata. Lo
-    // applica il player al proprio volume.
+    // The preamp doesn't go in the chain: "volume" doesn't exist in this
+    // libmpv, and with it in, the whole chain was rejected. The player
+    // applies it to its own volume.
     expect(
       s.filterChain,
       '@eq:lavfi=['
@@ -31,16 +31,16 @@ void main() {
     );
   });
 
-  test('spento o piatto, al player non arriva nessun filtro', () {
+  test('off or flat, no filter reaches the player', () {
     expect(_with(flat).filterChain, '');
     expect(_with([6, ...flat.skip(1)], on: false).filterChain, '');
     expect(_with(flat, preamp: -2).filterChain, '');
   });
 
-  test('le vecchie cinque bande diventano dieci con la stessa forma', () {
+  test('the old five bands become ten with the same shape', () {
     final ten = gainsFromFiveBands([6, 4, 1, 0, -2]);
     expect(ten.length, 10);
-    // 32 e 64 vicino ai 60 di prima, 16K vicino ai 12K.
+    // 32 and 64 near the old 60, 16K near the 12K.
     expect(ten[0], 6);
     expect(ten[1], 6);
     expect(ten[3], 4); // 250
@@ -48,7 +48,7 @@ void main() {
     expect(ten[9], -2);
   });
 
-  test('ogni preset di Apple ha dieci bande, e si riconosce', () {
+  test('every Apple preset has ten bands, and is recognized', () {
     for (final p in eqPresets) {
       expect(p.gains.length, 10, reason: p.name);
       expect(_with(p.gains).activePreset?.name, p.name);
@@ -56,17 +56,17 @@ void main() {
     expect(_with([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]).activePreset, isNull);
   });
 
-  test('pallino e tocco usano la stessa scala', () {
+  test('dot and tap use the same scale', () {
     for (final g in [-12.0, -6.5, 0.0, 3.0, 12.0]) {
       expect(EqGraph.gainAt(EqGraph.yOf(g)), g);
     }
-    // Oltre il bordo si ferma a +-12.
+    // Past the edge it stops at +-12.
     expect(EqGraph.gainAt(-50), 12);
     expect(EqGraph.gainAt(EqGraph.height + 50), -12);
   });
 
   testWidgets(
-    'trascinare alza la banda sotto il dito, doppio tocco la azzera',
+    'dragging raises the band under the finger, double tap resets it',
     (tester) async {
       var gains = List<double>.filled(10, 0);
       var preamp = 0.0;
@@ -93,7 +93,7 @@ void main() {
         ),
       );
       final graph = tester.getRect(find.byType(CustomPaint).last);
-      // 11 colonne da 40: la terza banda (125 Hz) e' la colonna 3.
+      // 11 columns of 40: the third band (125 Hz) is column 3.
       final x = graph.left + 40 * 3 + 20;
       await tester.dragFrom(
         Offset(x, graph.top + EqGraph.yOf(0)),

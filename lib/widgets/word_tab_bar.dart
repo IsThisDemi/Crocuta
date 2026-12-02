@@ -17,32 +17,32 @@ import 'spot_controls.dart';
 import 'thumbnail.dart';
 import 'track_tile.dart' show formatDuration;
 
-/// La navigazione del telefono: il brano in ascolto e le sezioni sono una
-/// cosa sola.
+/// The phone's navigation: the track being played and the sections are a
+/// single thing.
 ///
-/// Al centro la copertina del brano, a macchia, col play attaccato e
-/// l'avanzamento come un anello che ne segue il bordo; attorno le quattro
-/// sezioni come macchie satellite, le stesse che schizzano via dalla
-/// copertina nel player. La sezione in cui sei e' il satellite grande, pieno
-/// del colore del brano; le altre sono macchie scure.
+/// In the centre the track's cover, as a blob, with the play attached and
+/// the progress as a ring that follows its edge; around it the four
+/// sections as satellite blobs, the same ones that splash out of the
+/// cover in the player. The section you are in is the big satellite, full
+/// of the track's colour; the others are dark blobs.
 ///
-/// - Toccando un satellite si gonfia, l'altro si sgonfia e tutto il giro
-///   oscilla attorno alla copertina, come se l'urto lo avesse fatto girare.
-/// - Strisciando il dito da una bolla all'altra si gonfia quella sotto il
-///   dito (con un colpetto); lasciando, si apre quella.
-/// - Tenendo premuta la copertina e trascinando di lato si cerca nel brano:
-///   l'anello si ispessisce e sopra sale la goccia col tempo.
+/// - Tapping a satellite makes it swell, the other deflates and the whole
+///   ring wobbles around the cover, as if the impact had made it turn.
+/// - Sliding the finger from one bubble to another swells the one under the
+///   finger (with a little knock); on release, that one opens.
+/// - Holding the cover and dragging sideways seeks within the track:
+///   the ring thickens and the drop with the time rises above.
 ///
-/// Il fondo non e' una fascia: e' un alone nero attorno al giro, e ai lati
-/// la lista si vede passare sotto.
+/// The bottom is not a band: it is a black halo around the ring, and at the
+/// sides the list can be seen passing underneath.
 class WordTabBar extends ConsumerWidget {
-  /// Il giro: copertina e satelliti.
+  /// The ring: cover and satellites.
   static const double orbitHeight = 88;
 
-  /// Titolo e interpreti sopra il giro.
+  /// Title and performers above the ring.
   static const double titleHeight = 34;
 
-  /// Quanto sale l'alone sopra il titolo.
+  /// How far the halo rises above the title.
   static const double fade = 10;
 
   final List<DenDestination> destinations;
@@ -56,7 +56,7 @@ class WordTabBar extends ConsumerWidget {
     required this.onSelected,
   });
 
-  /// L'altezza della barra senza l'area sicura e senza l'alone.
+  /// The bar's height without the safe area and without the halo.
   static double heightFor({required bool hasTrack}) =>
       orbitHeight + (hasTrack ? titleHeight : 0);
 
@@ -88,10 +88,10 @@ class WordTabBar extends ConsumerWidget {
   }
 }
 
-/// L'alone dietro il giro: nero pieno al centro, che si apre verso i lati e
-/// verso l'alto. Un'ellisse e non una fascia, cosi' ai lati del giro la
-/// pagina resta visibile; in fondo un velo leggero da bordo a bordo, perche'
-/// le righe non tocchino l'indicatore di sistema.
+/// The halo behind the ring: solid black in the centre, opening out towards
+/// the sides and upwards. An ellipse and not a band, so at the sides of the
+/// ring the page stays visible; at the bottom a light veil from edge to
+/// edge, so the rows do not touch the system indicator.
 class _Shade extends CustomPainter {
   const _Shade();
 
@@ -177,15 +177,15 @@ class _TitleLine extends ConsumerWidget {
   }
 }
 
-/// Quanto il play sporge dalla copertina, in basso a destra.
+/// How far the play sticks out of the cover, at the bottom right.
 const double _playOut = 10;
 
-/// Lo spazio fra la copertina e il suo anello di avanzamento.
+/// The space between the cover and its progress ring.
 const double _ringGap = 4;
 
-/// Dove sta ogni satellite, rispetto al centro della copertina, su un
-/// telefono largo 430: due in alto, due in basso e piu' larghi, come il
-/// giro della copertina nel player.
+/// Where each satellite sits, relative to the centre of the cover, on a
+/// 430-wide phone: two at the top, two at the bottom and wider, like the
+/// cover's ring in the player.
 const _slots = [
   Offset(-150, 12), // Home
   Offset(-86, -14), // Search
@@ -209,45 +209,45 @@ class _Orbit extends ConsumerStatefulWidget {
 }
 
 class _OrbitState extends ConsumerState<_Orbit> with TickerProviderStateMixin {
-  /// Il passaggio da una bolla all'altra: la vecchia schiocca e si
-  /// sgonfia, il colore vola verso la nuova come una scia di gocce ad arco
-  /// sopra la copertina, la nuova si gonfia come una gelatina e le altre
-  /// vengono spinte via dall'urto, e tornano.
+  /// The passage from one bubble to another: the old one snaps and
+  /// deflates, the colour flies to the new one like a trail of drops in an arc
+  /// above the cover, the new one swells like jelly and the others
+  /// are pushed away by the impact, and come back.
   late final _impact = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1100),
     value: 1,
   );
 
-  /// Da quale bolla a quale sta passando il colore (o e' passato).
+  /// From which bubble to which the colour is passing (or has passed).
   late int _from = widget.selected;
   late int _to = widget.selected;
 
-  /// Il satellite sotto il dito, mentre si striscia da una bolla all'altra.
+  /// The satellite under the finger, while sliding from one bubble to another.
   int? _hover;
 
-  /// Dove sono i satelliti in questo fotogramma, per sapere quale tocca il
-  /// dito.
+  /// Where the satellites are in this frame, to know which one the
+  /// finger touches.
   List<Offset> _centers = const [];
 
-  /// La frazione del brano mentre si cerca tenendo premuta la copertina, e
-  /// da dove si era partiti.
+  /// The fraction of the track while seeking by holding the cover, and
+  /// where it started from.
   double? _scrub;
   double _scrubFrom = 0;
 
   static const _cover = 62.0;
 
-  /// La lente: il puntatore (mouse sopra, o dito tenuto giu') e quanto e'
-  /// accesa. Le bolle vicine al puntatore si ingrandiscono, come le icone
-  /// del Dock; allontanandosi tornano piccole.
+  /// The lens: the pointer (mouse over, or finger held down) and how much it
+  /// is lit. Bubbles near the pointer grow, like the Dock's icons;
+  /// moving away they go small again.
   Offset? _pointer;
   late final _lens = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 200),
   );
 
-  /// Quanto ingrandisce la lente un punto a [at]: 1 lontano, fino a
-  /// 1 + [gain] sotto il puntatore.
+  /// How much the lens magnifies a point at [at]: 1 far away, up to
+  /// 1 + [gain] under the pointer.
   double _zoomAt(Offset at, {double gain = 0.55}) {
     final p = _pointer;
     if (p == null || _lens.value == 0) return 1;
@@ -271,7 +271,7 @@ class _OrbitState extends ConsumerState<_Orbit> with TickerProviderStateMixin {
     if (old.selected != widget.selected) _light(widget.selected);
   }
 
-  /// Accende la bolla [to]: da quella accesa adesso parte il passaggio.
+  /// Lights the bubble [to]: the passage starts from the one lit now.
   void _light(int to) {
     if (to == _to) return;
     _from = _to;
@@ -290,14 +290,14 @@ class _OrbitState extends ConsumerState<_Orbit> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  // --- strisciare da una bolla all'altra ---------------------------------
+  // --- sliding from one bubble to another --------------------------------
 
   void _slide(Offset at) {
     int? best;
     var bestD = double.infinity;
     for (var i = 0; i < _centers.length; i++) {
-      // Distanza normalizzata sull'ellisse del satellite, con un po' di
-      // margine: il dito copre piu' della punta.
+      // Normalized distance on the satellite's ellipse, with a bit of
+      // margin: the finger covers more than the tip.
       final d = at - _centers[i];
       const rx = _Satellite.big * _Satellite.aspect + 16;
       const ry = _Satellite.big + 16;
@@ -326,7 +326,7 @@ class _OrbitState extends ConsumerState<_Orbit> with TickerProviderStateMixin {
     }
   }
 
-  // --- cercare nel brano tenendo premuta la copertina --------------------
+  // --- seeking in the track by holding the cover -------------------------
 
   bool get _canScrub {
     final s = ref.read(playerProvider);
@@ -346,8 +346,8 @@ class _OrbitState extends ConsumerState<_Orbit> with TickerProviderStateMixin {
 
   void _scrubMove(double dx, double width) {
     if (_scrub == null) return;
-    // Tre quarti della larghezza fanno tutto il brano: abbastanza fine per
-    // cercare un ritornello, abbastanza corto da non uscire dallo schermo.
+    // Three quarters of the width cover the whole track: fine enough to
+    // find a chorus, short enough not to leave the screen.
     setState(() => _scrub = (_scrubFrom + dx / (width * 0.75)).clamp(0.0, 1.0));
   }
 
@@ -406,8 +406,8 @@ class _OrbitState extends ConsumerState<_Orbit> with TickerProviderStateMixin {
             onLongPressMoveUpdate: (d) => _scrubMove(d.offsetFromOrigin.dx, w),
             onLongPressEnd: (_) => _scrubEnd(),
             onLongPressCancel: () => setState(() => _scrub = null),
-            // Il riquadro comprende anello e play, che sporgono: fuori dal
-            // riquadro non riceverebbero i tocchi.
+            // The box includes ring and play, which stick out: outside the
+            // box they would not receive touches.
             child: SizedBox.square(
               dimension: cover + _ringGap * 2 + _playOut,
               child: Stack(
@@ -459,9 +459,9 @@ class _OrbitState extends ConsumerState<_Orbit> with TickerProviderStateMixin {
             final a = _centers[_from];
             final b = _centers[_to];
 
-            // La scia: cinque gocce che partono una dopo l'altra dalla bolla
-            // vecchia e volano ad arco sopra la copertina fino alla nuova,
-            // gonfiandosi a meta' strada e rimpicciolendo all'arrivo.
+            // The trail: five drops that leave one after another from the old
+            // bubble and fly in an arc above the cover to the new one,
+            // swelling halfway and shrinking on arrival.
             final arcTop = math.min(math.min(a.dy, b.dy), center.dy) - 40;
             final control = Offset((a.dx + b.dx) / 2, arcTop);
             final trail = <(Offset, double)>[
@@ -480,7 +480,7 @@ class _OrbitState extends ConsumerState<_Orbit> with TickerProviderStateMixin {
                     ),
             ];
 
-            // La copertina sussulta quando la scia le passa sopra.
+            // The cover jolts when the trail passes over it.
             final over = ((t - 0.08) / 0.34).clamp(0.0, 1.0);
             final coverKick = moving ? 0.06 * math.sin(math.pi * over) : 0.0;
 
@@ -488,7 +488,8 @@ class _OrbitState extends ConsumerState<_Orbit> with TickerProviderStateMixin {
               onHover: (e) => _point(e.localPosition),
               onExit: (_) => _point(null),
               child: Listener(
-                // Col dito la lente si accende tenendolo giu', e lo segue.
+                // With the finger the lens lights up when held down, and
+                // follows it.
                 onPointerDown: (e) {
                   if (e.kind != PointerDeviceKind.mouse)
                     _point(e.localPosition);
@@ -536,13 +537,13 @@ class _OrbitState extends ConsumerState<_Orbit> with TickerProviderStateMixin {
                         top: center.dy - cover / 2 - _ringGap,
                         child: Transform.scale(
                           scale: (1 + coverKick) * _zoomAt(center, gain: 0.35),
-                          // Dal centro della copertina, non del riquadro col
-                          // play che sporge.
+                          // From the centre of the cover, not of the box with
+                          // the play that sticks out.
                           origin: Offset(-(_playOut) / 2, -(_playOut) / 2),
                           child: core,
                         ),
                       ),
-                      // La goccia col tempo, sopra la copertina, mentre si cerca.
+                      // The drop with the time, above the cover, while seeking.
                       Positioned(
                         left: center.dx - 33,
                         top: center.dy - cover / 2 - _ringGap - 46,
@@ -578,22 +579,22 @@ class _OrbitState extends ConsumerState<_Orbit> with TickerProviderStateMixin {
       p0 * ((1 - t) * (1 - t)) + p1 * (2 * (1 - t) * t) + p2 * (t * t);
 
   Widget _placed(int i, Offset at, double t, bool moving) {
-    // Quanto e' accesa, e come si deforma, in questo fotogramma.
+    // How lit it is, and how it deforms, in this frame.
     var on = i == _to ? 1.0 : 0.0;
     var sx = 1.0, sy = 1.0;
     var push = Offset.zero;
     if (moving) {
       if (i == _from) {
-        // Schiocca: si allarga un attimo e si sgonfia, mentre il colore
-        // se ne va.
+        // It snaps: it widens for a moment and deflates, while the colour
+        // goes away.
         final u = (t / 0.32).clamp(0.0, 1.0);
         on = 1 - Curves.easeInCubic.transform(u);
         final pop = math.sin(math.pi * u);
         sx = 1 + 0.16 * pop;
         sy = 1 - 0.12 * pop;
       } else if (i == _to) {
-        // La gelatina: il colore arriva, si gonfia e oscilla, schiacciata
-        // e allungata, finche' si assesta.
+        // The jelly: the colour arrives, swells and wobbles, squashed
+        // and stretched, until it settles.
         final u = ((t - 0.34) / 0.66).clamp(0.0, 1.0);
         on = Curves.easeOutCubic.transform((u * 2.4).clamp(0.0, 1.0));
         final jelly = 0.2 * math.sin(u * math.pi * 3.4) * math.pow(1 - u, 1.6);
@@ -601,7 +602,7 @@ class _OrbitState extends ConsumerState<_Orbit> with TickerProviderStateMixin {
         sy = 1 - jelly * 0.9;
       }
       if (i != _to) {
-        // L'urto all'arrivo spinge via le altre, prima le vicine.
+        // The impact on arrival pushes the others away, the near ones first.
         final away = _centers[i] - _centers[_to];
         final d = away.distance;
         final delay = 0.36 + d / 2400;
@@ -612,8 +613,8 @@ class _OrbitState extends ConsumerState<_Orbit> with TickerProviderStateMixin {
       }
     }
 
-    // Il riquadro e' quello del satellite grande: cosi' crescendo non si
-    // sposta, e le gocce hanno spazio attorno.
+    // The box is the big satellite's: so growing it does not
+    // move, and the drops have room around.
     const box = Size(
       _Satellite.big * _Satellite.aspect * 2 + 8,
       _Satellite.big * 2,
@@ -631,9 +632,9 @@ class _OrbitState extends ConsumerState<_Orbit> with TickerProviderStateMixin {
           label: widget.labels[i],
           on: on,
           selected: i == widget.selected,
-          // Le gocce schizzano verso l'esterno per i satelliti in alto; per
-          // quelli in basso, che stanno gia' sul bordo dello schermo, verso
-          // l'interno.
+          // The drops splash outwards for the satellites at the top; for
+          // those at the bottom, which already sit on the screen edge,
+          // inwards.
           outward: () {
             final slot = _slots[i % _slots.length];
             final side = slot.dx < 0 ? -1.0 : 1.0;
@@ -646,7 +647,7 @@ class _OrbitState extends ConsumerState<_Orbit> with TickerProviderStateMixin {
   }
 }
 
-/// La scia di gocce fra una bolla e l'altra.
+/// The trail of drops between one bubble and another.
 class _TrailPainter extends CustomPainter {
   final List<(Offset, double)> drops;
   final Color color;
@@ -678,9 +679,9 @@ class _TrailPainter extends CustomPainter {
   bool shouldRepaint(_TrailPainter old) => true;
 }
 
-/// L'avanzamento del brano: un anello che segue il bordo della copertina,
-/// della stessa forma e mosso dallo stesso orologio, appena piu' largo.
-/// Mentre si cerca si ispessisce.
+/// The track's progress: a ring that follows the cover's edge,
+/// of the same shape and moved by the same clock, just wider.
+/// While seeking it thickens.
 class _Ring extends ConsumerWidget {
   final String seed;
   final double? scrub;
@@ -764,16 +765,16 @@ class _RingPainter extends CustomPainter {
 }
 
 class _Satellite extends StatelessWidget {
-  /// Il raggio verticale del satellite acceso e di quelli spenti.
+  /// The vertical radius of the lit satellite and of the unlit ones.
   static const double big = 27;
   static const double small = 20;
 
-  /// Quanto sono piu' larghe che alte: ci devono stare le parole.
+  /// How much wider they are than tall: the words have to fit.
   static const double aspect = 1.45;
 
   final String label;
 
-  /// Quanto e' acceso, da 0 a 1: misura, colore, testo e gocce.
+  /// How lit it is, from 0 to 1: size, colour, text and drops.
   final double on;
   final bool selected;
   final double outward;
@@ -791,7 +792,7 @@ class _Satellite extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final accent = colors.accent;
-    // Spente non sono grigie: un nero appena tinto del brano.
+    // Unlit ones are not grey: a black just tinted with the track's colour.
     final dark = Color.lerp(AppColors.ink700, accent, 0.14)!;
     final v = on.clamp(0.0, 1.0);
     final ry = lerpDouble(small, big, v)!;
@@ -799,7 +800,7 @@ class _Satellite extends StatelessWidget {
 
     return SpotMotionBuilder(
       builder: (context, t) {
-        // Ogni satellite galleggia per conto suo attorno al suo posto.
+        // Each satellite floats on its own around its place.
         final rnd = SpotRandom(spotSeed('orbit-$label'));
         final phase = rnd.nextDouble() * 2 * math.pi;
         final speed = 0.4 + rnd.nextDouble() * 0.3;
@@ -815,7 +816,7 @@ class _Satellite extends StatelessWidget {
             clipBehavior: Clip.none,
             alignment: Alignment.center,
             children: [
-              // Le gocce attorno al satellite acceso.
+              // The drops around the lit satellite.
               for (final (dx, dy, r, seed) in [
                 (0.95, -0.95, 5.0, 'a'),
                 (1.22, -0.25, 3.5, 'b'),

@@ -12,16 +12,16 @@ import 'storage_service.dart';
 
 export 'library_import_controller.dart';
 
-/// Un Client ID di Spotify: 32 cifre esadecimali.
+/// A Spotify Client ID: 32 hexadecimal digits.
 bool isSpotifyClientId(String s) =>
     RegExp(r'^[0-9a-fA-F]{32}$').hasMatch(s.trim());
 
-/// Un accesso in corso: il verifier resta qui finche' Spotify non rimanda
-/// il codice.
+/// A login in progress: the verifier stays here until Spotify sends back
+/// the code.
 typedef SpotifyLogin = ({Uri url, String verifier, String state});
 
-/// L'import da Spotify, vivo finche' vive l'app: si puo' lasciare la
-/// pagina e l'import continua.
+/// The Spotify import, alive as long as the app is: you can leave the
+/// page and the import continues.
 final spotifyImportProvider =
     NotifierProvider<SpotifyImportController, SpotifyImportView>(
       SpotifyImportController.new,
@@ -75,13 +75,13 @@ class SpotifyImportController extends LibraryImportController {
     final clean = id.trim();
     if (clean == state.clientId) return;
     await _storage.setSpotifyClientId(clean);
-    // Un'altra app Spotify: i token della vecchia non valgono.
+    // Another Spotify app: the old one's tokens are not valid.
     await _storage.setSpotifyTokens(null);
     _session = null;
     state = state.copyWith(clientId: clean, connected: false, library: null);
   }
 
-  /// Prepara la pagina di consenso.
+  /// Prepares the consent page.
   SpotifyLogin startLogin() {
     final verifier = pkceVerifier();
     final st = randomState();
@@ -96,7 +96,7 @@ class SpotifyImportController extends LibraryImportController {
     );
   }
 
-  /// Scambia il codice coi token, poi legge la libreria.
+  /// Exchanges the code for the tokens, then reads the library.
   Future<void> finishLogin(String code, String verifier) async {
     state = state.copyWith(error: null, loadingLibrary: true);
     try {
@@ -118,8 +118,8 @@ class SpotifyImportController extends LibraryImportController {
     state = state.copyWith(connected: false, library: null, selected: {});
   }
 
-  /// Legge cosa c'e' nella libreria Spotify: i piaciuti (solo il numero),
-  /// le playlist, i dischi, gli artisti.
+  /// Reads what is in the Spotify library: the liked (only the count), the
+  /// playlists, the albums, the artists.
   @override
   Future<void> loadLibrary() async {
     final api = _api();
@@ -143,8 +143,8 @@ class SpotifyImportController extends LibraryImportController {
       state = state.copyWith(
         library: library,
         loadingLibrary: false,
-        // Di serie tutto quello che si puo' leggere: le playlist di altri
-        // si possono scegliere, ma Spotify probabilmente non le dara'.
+        // By default everything that can be read: other people's playlists
+        // can be chosen, but Spotify probably will not give them.
         selected: {
           for (final s in library.all)
             if (!s.restricted &&

@@ -18,20 +18,21 @@ class Track {
   /// Display name of the album (shown under the artist in the player).
   final String? albumName;
 
-  /// Contenuto esplicito. YouTube Music lo dichiara con un badge su ogni
-  /// riga, e lo dichiara spesso: sull'album che ho controllato, 14 tracce
-  /// su 14.
+  /// Explicit content. YouTube Music declares it with a badge on every
+  /// row, and declares it often: on the album I checked, 14 tracks out of
+  /// 14.
   final bool isExplicit;
 
-  /// Le riproduzioni, come le scrive YouTube Music ("3,8 Mln riproduzioni").
-  /// Si tiene la stringa e non un numero: arriva gia' abbreviata e tradotta,
-  /// e riformattarla a mano vorrebbe dire rifare quel lavoro peggio.
+  /// The plays, as YouTube Music writes them ("3,8 Mln riproduzioni"). The
+  /// string is kept and not a number: it arrives already abbreviated and
+  /// translated, and reformatting it by hand would mean redoing that work
+  /// worse.
   final String? plays;
 
-  /// Un video e non una canzone: un remix, un pezzo uscito solo su
-  /// YouTube, trovato fra i video della ricerca. Si ascolta e si salva come
-  /// ogni altro brano; in piu' lo si puo' guardare, ed e' lui stesso il suo
-  /// video (vedi YouTubeService.musicVideoFor).
+  /// A video and not a song: a remix, a piece released only on YouTube,
+  /// found among the search's videos. It is listened to and saved like any
+  /// other track; in addition it can be watched, and it is its own video
+  /// (see YouTubeService.musicVideoFor).
   final bool isVideo;
 
   const Track({
@@ -49,9 +50,9 @@ class Track {
     this.isVideo = false,
   });
 
-  /// Le riproduzioni senza la parola finale: "3,8 Mln riproduzioni" ->
-  /// "3,8 Mln". In una riga di elenco la parola occupa il triplo del
-  /// numero e non aggiunge niente, visto che la colonna e' sempre quella.
+  /// The plays without the final word: "3,8 Mln riproduzioni" ->
+  /// "3,8 Mln". In a list row the word takes up three times the number and
+  /// adds nothing, since the column is always the same.
   String? get playsShort {
     final raw = plays;
     if (raw == null || raw.isEmpty) return null;
@@ -65,11 +66,11 @@ class Track {
     return head.isEmpty ? raw : head;
   }
 
-  /// Questa copia aggiornata con quella appena letta dalla rete.
+  /// This updated copy with the one just read from the network.
   ///
-  /// Non e' una sostituzione: un risultato di ricerca non porta l'id
-  /// dell'album, e rimpiazzare cancellerebbe un dato che avevamo. Si
-  /// prende il nuovo dove c'e', si tiene il vecchio dove manca.
+  /// It is not a replacement: a search result does not carry the album's
+  /// id, and replacing would erase data we had. The new one is taken where
+  /// there is one, the old one is kept where it is missing.
   Track refreshedFrom(Track fresh) {
     if (fresh.id != id) return this;
     return Track(
@@ -77,9 +78,9 @@ class Track {
       title: fresh.title,
       author: fresh.author,
       duration: fresh.duration ?? duration,
-      // Una copertina di ripiego non deve scalzarne una vera: certi
-      // percorsi ricadono ancora sul fotogramma del video, e accettarlo
-      // peggiorerebbe una riga che era gia' a posto.
+      // A fallback cover must not displace a real one: some paths still
+      // fall back to the video's frame, and accepting it would worsen a row
+      // that was already fine.
       thumbnailUrl: fresh._isFallbackArt && !_isFallbackArt
           ? thumbnailUrl
           : fresh.thumbnailUrl,
@@ -149,10 +150,10 @@ class Track {
 
   factory Track.fromJson(Map<String, dynamic> json) => Track(
     id: json['id'] as String,
-    // Ripulito anche in lettura, non solo quando il brano arriva dalla
-    // rete: i preferiti salvati prima portano ancora il gruppo di feat
-    // scritto due volte, e riscriverli tutti su disco per questo sarebbe
-    // sproporzionato.
+    // Cleaned up also on reading, not only when the track arrives from the
+    // network: favorites saved earlier still carry the feat group written
+    // twice, and rewriting them all on disk for this would be
+    // disproportionate.
     title: ArtistNames.dedupeFeatGroups(json['title'] as String),
     author: json['author'] as String,
     duration: json['duration'] != null

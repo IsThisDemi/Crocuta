@@ -15,18 +15,18 @@ import 'artwork.dart';
 import 'onnx_net.dart';
 import 'subject_net.dart';
 
-/// Il soggetto di una copertina staccato dallo sfondo, per le copertine in
-/// rilievo: la persona di una foto esce dalla macchia (vedi
-/// SubjectLifter.swift e widgets/lifted_subject.dart).
+/// The subject of a cover cut out from the background, for the raised
+/// covers: the person in a photo comes out of the blotch (see
+/// SubjectLifter.swift and widgets/lifted_subject.dart).
 ///
-/// Si calcola una volta per immagine e si tiene su disco: un PNG con il
-/// solo soggetto, o un segno che un soggetto non c'e' (una copertina
-/// grafica), cosi' non si riprova.
+/// It's computed once per image and kept on disk: a PNG with just the
+/// subject, or a mark that there is no subject (a graphic cover), so it
+/// isn't retried.
 ///
-/// Su Mac e iPhone lo fa il sistema (Vision), su Android ML Kit di Google
-/// (SubjectLifter.swift e .kt, dietro lo stesso canale). Su Windows e
-/// Linux una rete di scontorno nostra, IS-Net, che la build mette accanto
-/// all'app (vedi subject_net.dart): senza, le copertine restano piatte.
+/// On Mac and iPhone the system does it (Vision), on Android Google's ML
+/// Kit (SubjectLifter.swift and .kt, behind the same channel). On Windows
+/// and Linux our own cutout network, IS-Net, which the build places next to
+/// the app (see subject_net.dart): without it, the covers stay flat.
 class SubjectLift {
   static const _channel = MethodChannel('crocuta/subject');
 
@@ -37,8 +37,8 @@ class SubjectLift {
           Platform.isAndroid ||
           _netModel != null);
 
-  /// La rete per Windows e Linux, nella cartella data dell'app (la copia
-  /// la build, dopo tool/fetch_models).
+  /// The network for Windows and Linux, in the app's data folder (the build
+  /// copies it, after tool/fetch_models).
   static final String? _netModel = () {
     if (kIsWeb || !(Platform.isWindows || Platform.isLinux)) return null;
     final sep = Platform.pathSeparator;
@@ -54,18 +54,18 @@ class SubjectLift {
 
   static Directory? _dir;
 
-  /// Per i test: la cartella delle sagome, al posto di quella dell'app.
+  /// For tests: the silhouettes folder, instead of the app's.
   @visibleForTesting
   static set debugDirectory(Directory dir) => _dir = dir;
   static final Map<String, Future<File?>> _inflight = {};
 
-  /// Il soggetto di [url] (la versione grande, la stessa che mostra la
-  /// copertina), o null se non c'e'.
+  /// The subject of [url] (the large version, the same one the cover
+  /// shows), or null if there is none.
   static Future<File?> of(String url) {
     if (!isSupported || url.isEmpty) return Future.value(null);
-    // Il blocco, non la freccia: con la freccia la callback restituiva il
-    // Future tolto dalla mappa — questo stesso — e whenComplete lo
-    // aspettava: non finiva mai.
+    // The block, not the arrow: with the arrow the callback returned the
+    // Future removed from the map — this very one — and whenComplete
+    // waited on it: it never finished.
     return _inflight[url] ??= _of(url).whenComplete(() {
       _inflight.remove(url);
     });
@@ -82,16 +82,16 @@ class SubjectLift {
     if (png.existsSync()) return png;
     if (none.existsSync()) return null;
 
-    // La stessa immagine della copertina grande (Thumbnail con hiRes): il
-    // soggetto ci cade sopra pixel per pixel.
+    // The same image as the large cover (Thumbnail with hiRes): the
+    // subject falls on it pixel for pixel.
     final bytes =
         await _download(hiResArtwork(url) ?? url) ??
         (hiResArtwork(url) == null ? null : await _download(url));
-    // Nel log un pezzo dell'indirizzo basta a riconoscere la copertina.
+    // In the log a piece of the address is enough to recognize the cover.
     final name = url.length > 48 ? '…${url.substring(url.length - 48)}' : url;
     if (bytes == null) {
-      debugPrint('rilievo: $name non scaricata, si riprova');
-      return null; // la rete: si riprova la prossima volta
+      debugPrint('relief: $name not downloaded, will retry');
+      return null; // the network: retry next time
     }
     final Uint8List? lifted;
     final clock = Stopwatch()..start();
@@ -104,22 +104,22 @@ class SubjectLift {
         lifted = png;
         debugPrint(
           png != null
-              ? 'rilievo: $name staccata in ${clock.elapsedMilliseconds} ms'
-              : 'rilievo: $name piatta ($reason) in '
+              ? 'relief: $name lifted in ${clock.elapsedMilliseconds} ms'
+              : 'relief: $name flat ($reason) in '
                     '${clock.elapsedMilliseconds} ms',
         );
       } else {
         lifted = await _channel.invokeMethod<Uint8List>('lift', bytes);
       }
     } on PlatformException catch (e) {
-      // Anche ML Kit che sta ancora scaricando il suo modello: si riprova
-      // la prossima volta, senza segnare che il soggetto non c'e'.
-      debugPrint('rilievo: non calcolato ($e)');
+      // Also ML Kit still downloading its model: retry next time, without
+      // marking that the subject isn't there.
+      debugPrint('relief: not computed ($e)');
       return null;
     } on MissingPluginException {
       return null;
     } on SubjectNetException catch (e) {
-      debugPrint('rilievo: non calcolato ($e)');
+      debugPrint('relief: not computed ($e)');
       return null;
     }
     if (lifted == null) {
@@ -142,8 +142,8 @@ class SubjectLift {
   }
 }
 
-/// La rete di Windows e Linux non ha girato (il modello non si carica, la memoria):
-/// come un errore del sistema altrove, si riprova la prossima volta.
+/// The Windows and Linux network didn't run (the model doesn't load, memory):
+/// like a system error elsewhere, retry next time.
 class SubjectNetException implements Exception {
   final String message;
 
@@ -153,10 +153,10 @@ class SubjectNetException implements Exception {
   String toString() => message;
 }
 
-/// L'isolate della rete di Windows e Linux: una copertina alla volta, e la
-/// interfaccia intanto si muove. La rete si carica alla prima e si libera
-/// dopo un minuto senza lavoro: sono centinaia di MB, e servono solo
-/// quando arrivano copertine nuove.
+/// The isolate of the Windows and Linux network: one cover at a time, while
+/// the interface keeps moving. The network loads on the first and is freed
+/// after a minute without work: it's hundreds of MB, and it's only needed
+/// when new covers arrive.
 class _SubjectWorker {
   final Future<SendPort> _port;
 
@@ -168,7 +168,7 @@ class _SubjectWorker {
     return await inbox.first as SendPort;
   }
 
-  /// Il PNG del soggetto, o null col motivo per cui resta piatta.
+  /// The subject's PNG, or null with the reason it stays flat.
   Future<(Uint8List?, String?)> lift(Uint8List bytes) async {
     final port = await _port;
     final reply = ReceivePort();
@@ -213,8 +213,8 @@ void _subjectWorkerMain((SendPort, String) args) {
   });
 }
 
-/// Il soggetto di una copertina, quando le copertine in rilievo sono
-/// accese.
+/// The subject of a cover, when the raised covers are
+/// turned on.
 final subjectProvider = FutureProvider.autoDispose.family<File?, String>((
   ref,
   url,

@@ -6,7 +6,7 @@ import 'package:image/image.dart' as img;
 
 import 'package:crocuta/services/subject_net.dart';
 
-/// Una foto finta, piu' larga che alta, in JPEG come le copertine.
+/// A fake photo, wider than tall, in JPEG like the covers.
 Uint8List _photo({int width = 300, int height = 200}) {
   final image = img.Image(width: width, height: height);
   for (final p in image) {
@@ -18,8 +18,9 @@ Uint8List _photo({int width = 300, int height = 200}) {
   return img.encodeJpg(image);
 }
 
-/// Una rete finta che risponde con [at] per ogni punto del quadrato, da 0
-/// a 1, scalato come una rete vera (che non esce gia' tra 0 e 1).
+/// A fake network that answers with [at] for each point of the square, from
+/// 0 to 1, scaled like a real network (which does not already come out
+/// between 0 and 1).
 Float32List Function(Float32List) _net(double Function(double x, double y) at) {
   return (input) {
     expect(input.length, 3 * subjectNetSize * subjectNetSize);
@@ -32,8 +33,8 @@ Float32List Function(Float32List) _net(double Function(double x, double y) at) {
 }
 
 void main() {
-  test("un soggetto compatto si stacca, grande quanto l'immagine", () {
-    // Un disco al centro, come una persona.
+  test("a compact subject stands out, as big as the image", () {
+    // A disc in the center, like a person.
     final png = liftSubject(
       _photo(),
       _net((x, y) {
@@ -48,12 +49,12 @@ void main() {
     expect(out.numChannels, 4);
     expect(out.getPixel(150, 110).a, 255);
     expect(out.getPixel(3, 3).a, 0);
-    // I colori sono quelli della foto.
+    // The colors are those of the photo.
     expect(out.getPixel(150, 110).g, closeTo(90, 6));
   });
 
-  test('una copertina di sole scritte resta piatta', () {
-    // Righe sottili, come lettere: un contorno lunghissimo per l'area.
+  test('a cover with only lettering stays flat', () {
+    // Thin lines, like letters: a very long outline for the area.
     final png = liftSubject(
       _photo(),
       _net((x, y) => (x * 120).floor().isEven && y > 0.3 && y < 0.7 ? 1 : 0),
@@ -61,8 +62,8 @@ void main() {
     expect(png, isNull);
   });
 
-  test('un soggetto incerto resta piatto: sarebbe un alone', () {
-    // Un nucleo sicuro piccolo in una nebbia larga a meta'.
+  test('an uncertain subject stays flat: it would be a halo', () {
+    // A small sure core in a wide fog at half.
     final png = liftSubject(
       _photo(),
       _net((x, y) {
@@ -73,7 +74,7 @@ void main() {
     expect(png, isNull);
   });
 
-  test("ne' troppo piccolo, ne' tutta l'immagine", () {
+  test("neither too small, nor the whole image", () {
     expect(liftSubject(_photo(), _net((x, y) => 1 - x * 0.01)), isNull);
     expect(
       liftSubject(_photo(), _net((x, y) => x < 0.1 && y < 0.1 ? 1 : 0)),
@@ -81,7 +82,7 @@ void main() {
     );
   });
 
-  test("un'immagine grande si lavora a 1024 di lato", () {
+  test("a large image is processed at 1024 on a side", () {
     final png = liftSubject(
       _photo(width: 2048, height: 1536),
       _net((x, y) => x > 0.3 && x < 0.7 && y > 0.2 ? 1 : 0),
@@ -91,7 +92,7 @@ void main() {
     expect(out.height, 768);
   });
 
-  test('un file che non e\' un\'immagine non si stacca', () {
+  test('a file that is not an image does not stand out', () {
     expect(
       liftSubject(Uint8List.fromList([1, 2, 3]), (_) => Float32List(0)),
       isNull,

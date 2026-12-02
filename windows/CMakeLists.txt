@@ -102,19 +102,19 @@ install(CODE "
 install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
   DESTINATION "${INSTALL_BUNDLE_DATA_DIR}" COMPONENT Runtime)
 
-# La rete delle copertine in rilievo (lib/services/subject_net.dart), se
-# tool/fetch_models.ps1 l'ha scaricata: solo su Windows, quindi accanto
-# all'app e non tra gli asset di Flutter. Senza, le copertine restano
-# piatte.
+# The depth-cover network (lib/services/subject_net.dart), if
+# tool/fetch_models.ps1 downloaded it: Windows only, so next to
+# the app and not among Flutter's assets. Without it, the covers stay
+# flat.
 set(SUBJECT_MODEL "${CMAKE_CURRENT_SOURCE_DIR}/../assets/models/isnet-general-use.onnx")
 if(EXISTS "${SUBJECT_MODEL}")
   install(FILES "${SUBJECT_MODEL}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
     RENAME "subject.onnx" COMPONENT Runtime)
 endif()
 
-# Whisper, il riconoscimento vocale (lib/services/whisper.dart), se
-# tool/fetch_models.ps1 l'ha scaricato: in data/whisper accanto all'app. Senza,
-# il dettato resta quello di Windows.
+# Whisper, speech recognition (lib/services/whisper.dart), if
+# tool/fetch_models.ps1 downloaded it: in data/whisper next to the app. Without it,
+# dictation stays the Windows one.
 set(WHISPER_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../assets/models/whisper")
 if(EXISTS "${WHISPER_DIR}/encoder.onnx" AND EXISTS "${WHISPER_DIR}/decoder.onnx")
   install(FILES "${WHISPER_DIR}/encoder.onnx" "${WHISPER_DIR}/decoder.onnx"

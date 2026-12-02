@@ -2,22 +2,22 @@ import 'package:flutter/material.dart';
 
 import 'spot.dart';
 
-/// Tutti i testi dell'app che crescono sui colpi della musica, come le
-/// macchie: un'opzione per ridere, spenta di serie (Impostazioni → Pulsing
+/// All the app's texts growing on the music's beats, like the
+/// blobs: a just-for-fun option, off by default (Settings → Pulsing
 /// Text).
 ///
-/// Cambia la scala del testo del [MediaQuery] sotto di se', quindi ogni
-/// testo si rimpagina a ogni colpo e le righe si allargano davvero: e' il
-/// punto. Si ricostruiscono solo i widget che leggono la scala del testo,
-/// e solo quando cambia di almeno mezzo punto percentuale.
+/// It changes the text scale of the [MediaQuery] below it, so every
+/// text is laid out again on every beat and the lines really widen: that's the
+/// point. Only the widgets that read the text scale are rebuilt,
+/// and only when it changes by at least half a percentage point.
 class TextPulse extends StatelessWidget {
   final bool enabled;
   final Widget child;
 
   const TextPulse({super.key, required this.enabled, required this.child});
 
-  /// Di quanto cresce il testo al colpo pieno di basso, e a quello di
-  /// rullante.
+  /// How much the text grows at a full bass hit, and at a
+  /// snare one.
   static const double bass = 0.14, snap = 0.04;
 
   static double factorFor(SpotMusic m) {
@@ -28,9 +28,9 @@ class TextPulse extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Sempre gli stessi widget, acceso o spento: un livello in piu' o in
-    // meno ricreerebbe tutto cio' che sta sotto, navigatore compreso, e
-    // accenderlo nelle Impostazioni ti porterebbe fuori dalla pagina.
+    // Always the same widgets, on or off: one level more or
+    // less would recreate everything below it, navigator included, and
+    // turning it on in Settings would take you out of the page.
     final music = SpotMotion.musicListenableOf(context) ?? _silence;
     return ValueListenableBuilder<SpotMusic>(
       valueListenable: music,

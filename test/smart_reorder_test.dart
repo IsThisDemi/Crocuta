@@ -9,12 +9,12 @@ MixTraits t(double bpm, int pc, {bool minor = false}) =>
     MixTraits(bpm, MusicalKey(pc, minor));
 
 void main() {
-  test('doppio e meta\' tempo battono insieme', () {
+  test('double and half tempo beat together', () {
     expect(transitionCost(t(87, 0), t(174, 0)), closeTo(0, 1e-9));
     expect(transitionCost(t(120, 0), t(140, 0)), greaterThan(0.5));
   });
 
-  test('stessa casella della ruota costa meno di una lontana', () {
+  test('the same wheel slot costs less than a distant one', () {
     final c = t(120, 0); // 8B
     expect(
       transitionCost(c, t(120, 7)),
@@ -23,13 +23,13 @@ void main() {
     expect(transitionCost(c, t(120, 9, minor: true)), 0.45 * 0.3);
   });
 
-  test('una tonalita\' incerta pesa poco', () {
+  test('an uncertain key weighs little', () {
     const a = MixTraits(120, MusicalKey(0, false, 0.02));
     const b = MixTraits(120, MusicalKey(6, false, 0.02));
     expect(transitionCost(a, b), closeTo(0.45 * 0.5, 1e-9));
   });
 
-  test('riordinata, la playlist costa meno, il primo resta il primo', () {
+  test('reordered, the playlist costs less, the first stays first', () {
     final random = Random(7);
     for (var round = 0; round < 20; round++) {
       final traits = <MixTraits?>[
@@ -49,7 +49,7 @@ void main() {
     }
   });
 
-  test('i brani senza analisi restano in fondo, in ordine', () {
+  test('songs without analysis stay at the end, in order', () {
     final order = smartOrder([
       t(120, 0),
       null,
@@ -60,7 +60,7 @@ void main() {
     ]);
     expect(order.sublist(0, 4).toSet(), {0, 2, 3, 5});
     expect(order.sublist(4), [1, 4]);
-    // Vicini con vicini: dopo il primo (120, do) viene il 121 in do.
+    // Neighbors with neighbors: after the first (120, C) comes the 121 in C.
     expect(order[1], 3);
   });
 }

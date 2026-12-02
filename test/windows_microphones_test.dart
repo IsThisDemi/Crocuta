@@ -3,8 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:crocuta/services/windows_microphones.dart';
 
-/// Il canale della copia del plugin di Windows (third_party/
-/// speech_to_text_windows), con un lato nativo finto.
+/// The channel of the copy of the Windows plugin (third_party/
+/// speech_to_text_windows), with a fake native side.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('speech_to_text_windows');
@@ -39,7 +39,7 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
-  test('i microfoni, col nome e quello di sistema', () async {
+  test('the microphones, with the name and the system one', () async {
     final mics = await WindowsMicrophones.list();
     expect(mics.map((m) => m.name), [
       'Microphone (USB)',
@@ -49,12 +49,12 @@ void main() {
     expect(mics.last.id, endsWith(r'MMAudioIn\1'));
   });
 
-  test('scegliere un microfono, o tornare a quello di sistema', () async {
+  test('choosing a microphone, or going back to the system one', () async {
     await WindowsMicrophones.use(r'HKEY\AudioInput\TokenEnums\MMAudioIn\1');
     await WindowsMicrophones.use(null);
     expect(calls.map((c) => c.method), ['setAudioInput', 'setAudioInput']);
     expect((calls.first.arguments as Map)['id'], endsWith(r'MMAudioIn\1'));
-    // Vuoto: quello di sistema.
+    // Empty: the system one.
     expect((calls.last.arguments as Map)['id'], '');
   });
 }

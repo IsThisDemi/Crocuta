@@ -372,9 +372,9 @@ class OrtSessionOptions {
     return _appendExecutionProvider(OrtProvider.nnapi, flags);
   }
 
-  /// Fissa una dimensione libera del modello ("batch_size", "frames"):
-  /// CoreML rifiuta gli ingressi senza un limite ("unbounded dimension") e
-  /// il modello finiva tutto sulla CPU. Aggiunto per Crocuta.
+  /// Fixes a free dimension of the model ("batch_size", "frames"): CoreML
+  /// rejects inputs without a bound ("unbounded dimension") and the model
+  /// ended up entirely on the CPU. Added for Crocuta.
   void addFreeDimensionOverrideByName(String name, int value) {
     final namePtr = name.toNativeUtf8().cast<ffi.Char>();
     try {
@@ -389,9 +389,9 @@ class OrtSessionOptions {
     }
   }
 
-  /// Aggiunge un provider per nome, con le sue opzioni: e' l'interfaccia
-  /// nuova di ONNX Runtime, l'unica che accetta le opzioni di CoreML
-  /// (ModelFormat=MLProgram, MLComputeUnits). Aggiunto per Crocuta.
+  /// Appends a provider by name, with its options: it's ONNX Runtime's new
+  /// interface, the only one that accepts CoreML's options
+  /// (ModelFormat=MLProgram, MLComputeUnits). Added for Crocuta.
   void appendProvider(String name, Map<String, String> providerOptions) {
     final namePtr = name.toNativeUtf8().cast<ffi.Char>();
     final size = providerOptions.length;

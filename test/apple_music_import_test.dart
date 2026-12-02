@@ -13,9 +13,9 @@ import 'package:crocuta/services/spotify_import.dart';
 import 'support/capture.dart';
 import 'support/fake_player.dart';
 
-/// Una libreria esportata da Musica (File › Libreria › Esporta libreria…),
-/// ridotta: due brani, un podcast, la libreria intera, una lista di
-/// sistema, una cartella e una playlist vera.
+/// A library exported from Music (File › Library › Export Library…),
+/// reduced: two tracks, a podcast, the whole library, a system
+/// list, a folder and a real playlist.
 const _libraryXml = '''<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -91,7 +91,7 @@ const _libraryXml = '''<?xml version="1.0" encoding="UTF-8"?>
 </plist>
 ''';
 
-/// Un'esportazione di una sola playlist: niente libreria intera.
+/// A single-playlist export: no whole library.
 const _playlistXml = '''<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0">
 <dict>
@@ -117,7 +117,7 @@ const _playlistXml = '''<?xml version="1.0" encoding="UTF-8"?>
 </plist>
 ''';
 
-/// Il controller con l'import salvato in memoria, senza lo storage.
+/// The controller with the import saved in memory, without storage.
 class _Mem extends AppleMusicImportController {
   String? job;
 
@@ -128,7 +128,7 @@ class _Mem extends AppleMusicImportController {
   Future<void> saveJob(String? json) async => job = json;
 }
 
-/// La pagina con una vista fissa.
+/// The page with a fixed view.
 class _Fixed extends AppleMusicImportController {
   final SpotifyImportView view;
 
@@ -139,8 +139,8 @@ class _Fixed extends AppleMusicImportController {
 }
 
 void main() {
-  group('il file esportato da Musica', () {
-    test('brani dal piu\' recente, solo le playlist fatte da qualcuno', () {
+  group('the file exported from Music', () {
+    test('tracks most recent first, only playlists made by someone', () {
       final lib = parseAppleMusicFile(_libraryXml, name: 'Library.xml');
       expect(lib.songs.map((t) => t.name), ['Ninja Gaiden', 'Hope']);
       final hope = lib.songs[1];
@@ -149,7 +149,7 @@ void main() {
       expect(hope.durationMs, 110000);
       expect(lib.songs.first.artists, ['Deko & itsoktocry']);
       expect(lib.playlists.map((p) => p.name), ['Gym']);
-      // Nell'ordine della playlist, senza il podcast.
+      // In the playlist's order, without the podcast.
       expect(lib.playlists.single.tracks.map((t) => t.name), [
         'Ninja Gaiden',
         'Hope',
@@ -157,14 +157,14 @@ void main() {
       expect(lib.playlists.single.id, 'am:BBBB000000000004');
     });
 
-    test('una playlist sola diventa una playlist, non i preferiti', () {
+    test('a single playlist becomes a playlist, not the favorites', () {
       final lib = parseAppleMusicFile(_playlistXml);
       expect(lib.songs, isEmpty);
       expect(lib.playlists.single.name, 'Late Night');
       expect(lib.playlists.single.tracks.single.name, 'Hope');
     });
 
-    test("l'elenco JSON del lettore web del vecchio strumento", () {
+    test("the JSON list from the old tool's web player", () {
       final lib = parseAppleMusicFile(
         '[{"id":"i.1","name":"Hope","artist":"XXXTENTACION","ms":110000},'
         '{"id":"i.2","name":"Rare Demo","artist":"Nobody"}]',
@@ -174,7 +174,7 @@ void main() {
       expect(lib.playlists, isEmpty);
     });
 
-    test('un file che non e\' una libreria lo dice', () {
+    test('a file that is not a library says so', () {
       expect(
         () => parseAppleMusicFile('hello'),
         throwsA(isA<AppleMusicFormatException>()),
@@ -186,7 +186,7 @@ void main() {
     });
   });
 
-  test("la libreria letta dall'app Musica, coi suoi id", () {
+  test("the library read from the Music app, with its ids", () {
     final lib = appleMusicFromNative({
       'songs': [
         {
@@ -213,15 +213,15 @@ void main() {
       ],
     });
     expect(lib.songs.map((t) => t.name), ['Ninja Gaiden', 'Hope']);
-    // Gli stessi id dell'XML: un import si riprende da qui anche se era
-    // partito da un file.
+    // The same ids as the XML: an import resumes from here even if it
+    // had started from a file.
     expect(lib.songs.last.key, 'am:AAAA000000000001');
     expect(lib.playlists.single.id, 'am:BBBB000000000004');
     expect(lib.playlists.single.tracks.length, 2);
   });
 
   test(
-    'il controller legge un file e da\' i brani alle raccolte scelte',
+    'the controller reads a file and gives the tracks to the chosen collections',
     () async {
       final container = ProviderContainer(
         overrides: [appleMusicImportProvider.overrideWith(_Mem.new)],
@@ -234,7 +234,7 @@ void main() {
       expect(view.connected, isTrue);
       expect(view.library!.liked.count, 2);
       expect(view.library!.playlists.single.name, 'Gym');
-      // Di serie tutto.
+      // By default everything.
       expect(view.selected, {for (final s in view.library!.all) s.key});
       final songs = await ctrl.readTracks(view.library!.liked);
       expect(songs.map((t) => t.name), ['Ninja Gaiden', 'Hope']);
@@ -246,7 +246,7 @@ void main() {
     },
   );
 
-  testWidgets('cattura: import da Apple Music, da dove leggere', (
+  testWidgets('capture: import from Apple Music, where to read from', (
     tester,
   ) async {
     await capture(
@@ -265,7 +265,7 @@ void main() {
     expect(find.text('Open a Library File…'), findsOneWidget);
   });
 
-  testWidgets('cattura: import da Apple Music, scelta', (tester) async {
+  testWidgets('capture: import from Apple Music, choice', (tester) async {
     final library = libraryViewOf(
       parseAppleMusicFile(_libraryXml, name: 'Library.xml'),
     );
@@ -293,7 +293,7 @@ void main() {
     expect(find.textContaining('Read from Library.xml.'), findsOneWidget);
   });
 
-  test('nessuna raccolta di Spotify per Apple Music', () {
+  test('no Spotify collections for Apple Music', () {
     final view = libraryViewOf(parseAppleMusicFile(_libraryXml));
     expect(view.albums, isEmpty);
     expect(view.artists, isEmpty);

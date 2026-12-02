@@ -14,9 +14,9 @@ import 'package:crocuta/widgets/app_background.dart';
 
 import 'support/fake_player.dart';
 
-/// Titolo reale restituito da YouTube Music: il gruppo feat e' duplicato
-/// nei loro dati (un solo `run` contiene entrambi), quindi va a capo su due
-/// righe ed e' il caso peggiore per l'altezza del blocco.
+/// Real title returned by YouTube Music: the feat group is duplicated
+/// in their data (a single `run` contains both), so it wraps onto two
+/// lines and is the worst case for the block's height.
 const long = Track(
   id: 'xyz',
   title: 'CLUB TEST (con IvanBi, Diss Gacha) (con IvanBi e Diss Gacha)',
@@ -27,13 +27,11 @@ const long = Track(
 );
 
 void main() {
-  // Il player promette di stare in una schermata sola: quella promessa e'
-  // esattamente cio' che lo fa sfondare quando la finestra e' piccola o il
-  // titolo va a capo. Qui si passano molte dimensioni con un titolo lungo
-  // vero e si pretende che nessuna produca un overflow.
-  testWidgets('la riproduzione non sfonda a nessuna dimensione', (
-    tester,
-  ) async {
+  // The player promises to fit on a single screen: that promise is
+  // exactly what makes it overflow when the window is small or the
+  // title wraps. Here many sizes are tried with a real long title
+  // and none is allowed to produce an overflow.
+  testWidgets('playback does not overflow at any size', (tester) async {
     late final StorageService storage;
     await tester.runAsync(() async {
       final d = await Directory.systemTemp.createTemp('sweep');
@@ -84,12 +82,14 @@ void main() {
       }
     }
     tester.view.reset();
-    expect(bad, isEmpty, reason: 'dimensioni che sfondano:\n${bad.join("\n")}');
+    expect(bad, isEmpty, reason: 'sizes that overflow:\n${bad.join("\n")}');
   });
 
-  // Testo e coda si aprono dentro il player, al posto della copertina: la
-  // stessa promessa di non sfondare vale anche con loro aperti.
-  testWidgets('testo e coda aperti nel player non sfondano', (tester) async {
+  // Lyrics and queue open inside the player, in place of the cover: the
+  // same promise of not overflowing holds with them open too.
+  testWidgets('lyrics and queue open in the player do not overflow', (
+    tester,
+  ) async {
     late final StorageService storage;
     await tester.runAsync(() async {
       final d = await Directory.systemTemp.createTemp('panes');
@@ -141,18 +141,18 @@ void main() {
           ),
         );
         await tester.pump();
-        // Sulle finestre piu' basse la fila in fondo sta sotto la piega.
+        // On the shortest windows the bottom row sits below the fold.
         await tester.ensureVisible(find.byTooltip(pane));
         await tester.pump();
         await tester.tap(find.byTooltip(pane));
         await tester.pump(const Duration(milliseconds: 500));
-        // Un fotogramma in piu': il testo arriva dopo quello che lo chiede.
+        // One more frame: the text arrives after the one that asks for it.
         await tester.pump();
         final e = tester.takeException();
         if (e != null) {
           bad.add('$pane ${size.width.toInt()}x${size.height.toInt()}: $e');
         }
-        // Il pannello c'e' davvero, e la copertina ha lasciato il posto.
+        // The panel is really there, and the cover has made room.
         expect(
           find.text(pane == 'Lyrics' ? 'No lyrics for this song.' : 'Up next'),
           findsOneWidget,
@@ -160,13 +160,13 @@ void main() {
       }
     }
     tester.view.reset();
-    expect(bad, isEmpty, reason: 'dimensioni che sfondano:\n${bad.join("\n")}');
+    expect(bad, isEmpty, reason: 'sizes that overflow:\n${bad.join("\n")}');
   });
 
-  // Sul desktop tutti i comandi, fila in fondo compresa, stanno nella
-  // finestra: in una finestra del Mac alta 609 punti la fila finiva oltre
-  // il bordo, sotto l'altezza minima del player.
-  testWidgets('la fila in fondo resta dentro la finestra', (tester) async {
+  // On desktop all the controls, the bottom row included, fit in the
+  // window: in a Mac window 609 points tall the row ended up beyond
+  // the edge, below the player's minimum height.
+  testWidgets('the bottom row stays inside the window', (tester) async {
     late final StorageService storage;
     await tester.runAsync(() async {
       final d = await Directory.systemTemp.createTemp('fits');
@@ -222,6 +222,6 @@ void main() {
       }
     }
     tester.view.reset();
-    expect(bad, isEmpty, reason: 'fila in fondo fuori:\n${bad.join("\n")}');
+    expect(bad, isEmpty, reason: 'bottom row outside:\n${bad.join("\n")}');
   });
 }

@@ -4,19 +4,19 @@ import 'dart:typed_data';
 import 'automix.dart';
 import 'stem_separator.dart';
 
-/// La frequenza di voce e base: quella del modello di separazione.
+/// The vocal and backing sample rate: that of the separation model.
 const stemRate = 44100;
 
-/// Quanto del brano uscente serve separare per [plan].
+/// How much of the outgoing track needs separating for [plan].
 ///
-/// Dall'inizio del mix alla fine, o fino alla fine del loop se la musica
-/// si ripete. Nell'eco il loop e' il battito *prima* del mix: allora si
-/// parte da li', o il tratto sarebbe lungo zero.
+/// From the start of the mix to the end, or to the end of the loop if the
+/// music repeats. In the echo the loop is the beat *before* the mix: then
+/// we start from there, or the stretch would be zero long.
 ({double start, double end}) outgoingWindow(BeatMixPlan plan) {
   final st = plan.stems;
-  // La battuta dell'eco va sempre separata: quando la musica finisce
-  // subito dopo l'ultima frase cade oltre la fine del loop, e senza di lei
-  // l'eco ripeteva silenzio.
+  // The echo bar is always separated: when the music ends
+  // right after the last phrase it falls beyond the end of the loop, and
+  // without it the echo repeated silence.
   final echoEnd = st?.echoFrom == null
       ? 0.0
       : plan.outStart + st!.echoFrom! + st.echoLength;
@@ -26,25 +26,26 @@ const stemRate = 44100;
       end: math.max(plan.outStart + plan.length, echoEnd),
     );
   }
-  // Oltre la fine del loop la base non va: si ripete.
+  // Beyond the end of the loop the backing does not go: it repeats.
   return (
     start: math.min(plan.outStart, plan.loopStart!),
     end: math.max(plan.loopEnd!, echoEnd),
   );
 }
 
-/// Il tratto del brano uscente come suonera' nel mix, rifatto da voce e base.
+/// The outgoing track's stretch as it will play in the mix, rebuilt from
+/// vocals and backing.
 ///
-/// All'istante zero e' identico al brano: il player che lo suona prende il
-/// posto dell'uscente senza che si senta. Poi:
+/// At instant zero it is identical to the track: the player that plays it
+/// takes the outgoing one's place without it being heard. Then:
 ///
-/// - dove la musica finisce e l'ultima battuta si ripete, si ripete la sola
-///   base — la voce ripetuta a pezzi e' proprio il loop che si nota;
-/// - l'ultima battuta cantata torna in eco, ogni volta piu' piano;
-/// - la voce, eco compresa, si spegne in un battito prima che canti
-///   l'entrante.
+/// - where the music ends and the last bar repeats, only the backing
+///   repeats — the vocals repeated in pieces are exactly the loop you notice;
+/// - the last sung bar comes back as an echo, each time quieter;
+/// - the vocals, echo included, go off in one beat before the incoming
+///   one sings.
 ///
-/// Stereo interleaved, [stemRate] campioni al secondo, lungo quanto il mix.
+/// Interleaved stereo, [stemRate] samples per second, as long as the mix.
 Float32List renderOutgoing(Stems stems, BeatMixPlan plan) {
   final st = plan.stems ?? const StemPlan();
   final window = outgoingWindow(plan);
@@ -53,7 +54,7 @@ Float32List renderOutgoing(Stems stems, BeatMixPlan plan) {
   final out = Float32List(frames * 2);
   final loopLen = plan.loops ? plan.loopEnd! - plan.loopStart! : 0.0;
 
-  // Da che punto del tratto separato viene l'istante [t] del mix.
+  // From which point of the separated stretch instant [t] of the mix comes.
   double source(double t) {
     var src = plan.outStart + t;
     if (plan.loops && src >= plan.loopEnd!) {
@@ -64,12 +65,12 @@ Float32List renderOutgoing(Stems stems, BeatMixPlan plan) {
 
   int at(double sec) => (sec * stemRate).round().clamp(0, available - 1);
 
-  // Oltre la fine del file (il brano finisce prima della battuta dell'eco)
-  // e' silenzio, non l'ultimo campione ripetuto, che ronzerebbe.
+  // Beyond the end of the file (the track ends before the echo bar)
+  // is silence, not the last sample repeated, which would hum.
   bool inside(double sec) => sec >= 0 && sec * stemRate < available;
 
-  // Una rampa breve ai bordi di ogni pezzo: un taglio netto sulla voce e'
-  // uno schiocco.
+  // A short ramp at the edges of every piece: a hard cut on the vocals is
+  // a click.
   const edge = 0.01;
   double ramp(double into, double length) {
     if (into < 0 || into >= length) return 0;
@@ -79,10 +80,10 @@ Float32List renderOutgoing(Stems stems, BeatMixPlan plan) {
   final echoFrom = st.echoFrom;
   final echoEnd = echoFrom == null ? double.infinity : echoFrom + st.echoLength;
 
-  // La cucitura del loop: negli ultimi 20 ms prima di ogni ritorno la fine
-  // della battuta sfuma in quello che precede il suo inizio, cosi' il salto
-  // indietro trova l'onda gia' dov'era. Senza, a ogni giro c'era uno
-  // schiocco: il loop che si sente tagliato.
+  // The loop seam: in the last 20 ms before each return the end
+  // of the bar fades into what precedes its start, so the jump
+  // back finds the wave already where it was. Without it, every lap had a
+  // click: the loop that you hear being cut.
   const seam = 0.02;
 
   for (var i = 0; i < frames; i++) {
@@ -101,10 +102,10 @@ Float32List renderOutgoing(Stems stems, BeatMixPlan plan) {
       }
     }
 
-    // La voce originale va sempre avanti col brano, anche dove la base
-    // si ripete: fino alla fine della battuta dell'eco, se c'e' — l'ultima
-    // frase si sente intera — e altrimenti fino a dove comincia il loop,
-    // perche' una voce ripetuta a pezzi e' proprio il loop che si nota.
+    // The original vocals always go on with the track, even where the backing
+    // repeats: to the end of the echo bar, if there is one — the last
+    // phrase is heard whole — and otherwise to where the loop starts,
+    // because vocals repeated in pieces are exactly the loop you notice.
     var vl = 0.0, vr = 0.0;
     final looping = plan.loops && plan.outStart + t >= plan.loopEnd!;
     final voiceUntil = echoFrom != null
@@ -124,7 +125,7 @@ Float32List renderOutgoing(Stems stems, BeatMixPlan plan) {
       }
     }
 
-    // L'eco: la battuta cantata per ultima, ripetuta.
+    // The echo: the bar sung last, repeated.
     if (echoFrom != null && t >= echoEnd) {
       final k = ((t - echoFrom) / st.echoLength).floor();
       if (k >= 1 && k <= st.echoRepeats) {
@@ -139,7 +140,7 @@ Float32List renderOutgoing(Stems stems, BeatMixPlan plan) {
       }
     }
 
-    // Spenta prima che canti l'entrante.
+    // Off before the incoming one sings.
     final duck = t <= st.duckAt - StemPlan.duckFade
         ? 1.0
         : t >= st.duckAt
@@ -151,8 +152,8 @@ Float32List renderOutgoing(Stems stems, BeatMixPlan plan) {
     out[2 * i] = l;
     out[2 * i + 1] = r;
   }
-  // L'eco a tempo degli stili che la vogliono: sul tratto intero, voce e
-  // base insieme, come la manda un DJ dal mixer.
+  // The beat-timed echo of the styles that want it: on the whole stretch,
+  // vocals and backing together, as a DJ sends it from the mixer.
   final delay = plan.echoDelay;
   if (delay != null && plan.length > 0) {
     applyTempoEcho(
@@ -164,27 +165,28 @@ Float32List renderOutgoing(Stems stems, BeatMixPlan plan) {
   return out;
 }
 
-/// Un'eco a tempo su [io] (stereo interleaved a [stemRate]), sul posto.
+/// A beat-timed echo on [io] (interleaved stereo at [stemRate]), in place.
 ///
-/// [delay] e' il passo delle ripetizioni in secondi — una frazione di
-/// battito, perche' cadano a tempo — e [send] dice, secondo per secondo,
-/// quanta eco c'e', 0-1. E' la mandata di un DJ al contrario: invece di
-/// sommare l'eco al brano, l'eco ne prende il posto. A 0 il tratto esce
-/// identico; a 1 il suono asciutto e' sparito e restano solo le
-/// ripetizioni di quello che si e' appena sentito, ognuna alla meta' della
-/// precedente e un po' piu' sottile (un passa-alto a [cutHz] a ogni giro:
-/// niente cassa ne' basso che ritornano sotto l'entrante).
+/// [delay] is the step of the repetitions in seconds — a fraction of a
+/// beat, so they fall in time — and [send] says, second by second,
+/// how much echo there is, 0-1. It is a DJ's send in reverse: instead of
+/// adding the echo to the track, the echo takes its place. At 0 the stretch
+/// comes out identical; at 1 the dry sound is gone and only the
+/// repetitions of what was just heard remain, each at half of the
+/// previous one and a bit thinner (a high-pass at [cutHz] on every pass:
+/// no kick or bass coming back under the incoming one).
 ///
-/// Mai piu' forte del tratto com'era. Con le ripetizioni a meta' volume la
-/// somma dei loro pesi e' 1/2 + 1/4 + ... = 1, quindi l'eco non supera il
-/// picco del suono che ripete; e asciutto ed eco si dividono l'ampiezza,
-/// (1 - send) e send, quindi la somma neppure. Il passa-alto potrebbe
-/// sporgere di un soffio sui transitori: alla fine si misura il picco, e se
-/// supera quello del tratto originale l'eco si abbassa finche' non ci sta.
+/// Never louder than the stretch as it was. With repetitions at half volume
+/// the sum of their weights is 1/2 + 1/4 + ... = 1, so the echo does not
+/// exceed the peak of the sound it repeats; and dry and echo share the
+/// amplitude, (1 - send) and send, so the sum does not either. The high-pass
+/// could stick out by a hair on transients: at the end the peak is measured,
+/// and if it exceeds that of the original stretch the echo is lowered until
+/// it fits.
 ///
-/// Il suono asciutto entra nell'eco pieno finche' si sente, e smette di
-/// entrarci mentre sparisce: altrimenti l'eco ripeterebbe un brano che
-/// nessuno sta piu' ascoltando, come una seconda copia in ritardo.
+/// The dry sound enters the echo in full as long as it is heard, and stops
+/// entering it while it disappears: otherwise the echo would repeat a track
+/// nobody is listening to any more, like a second delayed copy.
 void applyTempoEcho(
   Float32List io, {
   required double delay,
@@ -213,8 +215,8 @@ void applyTempoEcho(
     if (r > peakIn) peakIn = r;
     if (i < d) continue;
     final j = i - d;
-    // Quanto del suono asciutto di allora entra nell'eco: tutto, finche'
-    // la mandata non arriva quasi in fondo.
+    // How much of the dry sound of the time enters the echo: all of it, until
+    // the send is almost at the bottom.
     final x = ((w[j] - 0.9) / 0.1).clamp(0.0, 1.0);
     final capture = 1 - x * x * (3 - 2 * x);
     final zL = io[2 * j] * capture + wet[2 * j];
@@ -245,8 +247,8 @@ void applyTempoEcho(
     if (p <= peakIn) break;
     scale *= peakIn / p;
   }
-  // Se ancora sporge, a dimezzamenti fra zero (che ci sta sempre: resta il
-  // solo suono asciutto, abbassato) e la scala trovata.
+  // If it still sticks out, by halvings between zero (which always fits: only
+  // the dry sound remains, lowered) and the scale found.
   if (peakWith(scale) > peakIn) {
     var lo = 0.0, hi = scale;
     for (var k = 0; k < 12; k++) {
@@ -267,21 +269,22 @@ void applyTempoEcho(
   }
 }
 
-/// Quanto del brano entrante suona durante il mix: dal suo primo battere,
-/// per la durata del mix alla sua velocita'.
+/// How much of the incoming track plays during the mix: from its first
+/// downbeat, for the length of the mix at its speed.
 ({double start, double end}) incomingWindow(BeatMixPlan plan) => (
   start: plan.inStart,
   end: plan.inStart + plan.incomingSeconds(plan.wallLength),
 );
 
-/// Il tratto dell'entrante per il passaggio di voce: la base piena da
-/// subito, la voce solo da quando l'uscente ha finito la sua riga.
+/// The incoming one's stretch for the vocal handover: the full backing from
+/// the start, the vocals only from when the outgoing one has finished its line.
 ///
-/// Alla fine e' identico al brano, voce compresa: il player che lo suona
-/// puo' restituire il posto all'entrante vero senza che si senta.
+/// At the end it is identical to the track, vocals included: the player
+/// that plays it can give the place back to the real incoming one without
+/// it being heard.
 ///
-/// In secondi dell'entrante, che suona alla velocita' del mix: l'istante
-/// u del tratto e' l'istante u / speed del mix.
+/// In seconds of the incoming one, which plays at the mix speed: instant
+/// u of the stretch is instant u / speed of the mix.
 Float32List renderIncoming(Stems stems, BeatMixPlan plan) {
   final st = plan.stems ?? const StemPlan();
   final n = stems.baseL.length;
@@ -294,17 +297,17 @@ Float32List renderIncoming(Stems stems, BeatMixPlan plan) {
   return out;
 }
 
-/// L'uscita in eco del cambio secco: il tratto dell'uscente fino allo
-/// sgancio, poi solo l'eco del suo ultimo battito.
+/// The echo exit of the hard cut: the outgoing stretch up to the
+/// release, then only the echo of its last beat.
 ///
-/// Come fa un DJ quando i tempi non si possono accordare: all'ultimo
-/// battito accende l'eco e chiude il brano. Il battito si ripete a tempo,
-/// ogni volta al 55%, e passa per un passa-alto a 250 Hz: l'eco non porta
-/// cassa ne' basso, che sotto l'entrante sarebbero un altro tempo. Senza,
-/// il cambio secco era cosi' discreto da sembrare nessuna transizione.
+/// As a DJ does when the tempos cannot be matched: on the last
+/// beat the echo is turned on and the track closes. The beat repeats in time,
+/// each time at 55%, and goes through a high-pass at 250 Hz: the echo carries
+/// no kick or bass, which under the incoming one would be another tempo.
+/// Without it, the hard cut was so discreet it seemed like no transition.
 ///
-/// [left] e [right] partono dall'inizio del mix; [drop] e [beat] sono in
-/// secondi; il risultato e' stereo interleaved, lungo [length] secondi.
+/// [left] and [right] start from the beginning of the mix; [drop] and [beat]
+/// are in seconds; the result is interleaved stereo, [length] seconds long.
 Float32List renderEchoOut(
   Float32List left,
   Float32List right, {
@@ -318,7 +321,7 @@ Float32List renderEchoOut(
   final period = math.max(1, (beat * stemRate).round());
   final grab = dropAt - period;
   final available = left.length;
-  const fade = 441; // 10 ms: un taglio netto e' uno schiocco
+  const fade = 441; // 10 ms: a hard cut is a click
   const feedback = 0.55;
   final hp = math.exp(-2 * math.pi * 250 / stemRate);
   var pl = 0.0, pr = 0.0, yl = 0.0, yr = 0.0;
@@ -341,7 +344,7 @@ Float32List renderEchoOut(
         wr = right[j] * g;
       }
     }
-    // Passa-alto a un polo sull'eco.
+    // One-pole high-pass on the echo.
     yl = hp * (yl + wl - pl);
     yr = hp * (yr + wr - pr);
     pl = wl;
@@ -352,8 +355,8 @@ Float32List renderEchoOut(
   return out;
 }
 
-/// Un wav float a 32 bit, stereo: quello che mpv legge senza decodificare
-/// e senza perdere niente.
+/// A 32-bit float wav, stereo: what mpv reads without decoding
+/// and without losing anything.
 Uint8List wavFloat32(Float32List interleaved, {int rate = stemRate}) {
   final dataBytes = interleaved.length * 4;
   final b = ByteData(44 + dataBytes);

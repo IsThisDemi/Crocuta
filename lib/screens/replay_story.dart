@@ -17,13 +17,13 @@ import '../services/replay.dart';
 import '../widgets/thumbnail.dart';
 import '../widgets/toast.dart';
 
-/// Il Replay raccontato, come in Apple Music: schede a tutto schermo, una
-/// cosa per volta, ognuna da condividere come immagine.
+/// The Replay told as a story, like in Apple Music: full-screen cards, one
+/// thing at a time, each one shareable as an image.
 ///
-/// Ogni scheda e' disegnata su una tela fissa di 360 x 640 punti e poi
-/// scalata allo schermo: quello che si vede e' esattamente l'immagine che
-/// si condivide, 1080 x 1920, il formato delle storie — su un iPhone come
-/// sulla finestra larga del Mac.
+/// Each card is drawn on a fixed canvas of 360 x 640 points and then
+/// scaled to the screen: what you see is exactly the image that is
+/// shared, 1080 x 1920, the stories format — on an iPhone as
+/// on the wide Mac window.
 Future<void> openReplayStory(BuildContext context, ReplayPeriod period) {
   return Navigator.of(context, rootNavigator: true).push(
     PageRouteBuilder<void>(
@@ -45,7 +45,7 @@ Future<void> openReplayStory(BuildContext context, ReplayPeriod period) {
   );
 }
 
-/// La tela di ogni scheda, in punti.
+/// The canvas of each card, in points.
 const Size _canvas = Size(360, 640);
 
 class ReplayStoryScreen extends ConsumerStatefulWidget {
@@ -98,8 +98,8 @@ class _ReplayStoryScreenState extends ConsumerState<ReplayStoryScreen> {
     );
   }
 
-  /// La scheda che si vede, come PNG da 1080 x 1920, nel foglio di
-  /// condivisione di sistema: Messaggi, Instagram, "Salva immagine"...
+  /// The card that is visible, as a 1080 x 1920 PNG, in the system
+  /// share sheet: Messages, Instagram, "Save image"...
   Future<void> _share(Rect origin) async {
     final boundary =
         _shareKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
@@ -162,8 +162,9 @@ class _ReplayStoryScreenState extends ConsumerState<ReplayStoryScreen> {
           backgroundColor: Colors.black,
           body: Stack(
             children: [
-              // Lo sfondo della pagina: la stessa tinta della scheda, sfocata
-              // oltre i bordi, perche' sul Mac la scheda non riempie tutto.
+              // The page background: the same tint as the card, blurred
+              // beyond the edges, because on the Mac the card does not fill
+              // everything.
               Positioned.fill(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
@@ -206,8 +207,8 @@ class _ReplayStoryScreenState extends ConsumerState<ReplayStoryScreen> {
                   ),
                 ),
               ),
-              // Tocco a destra avanti, a sinistra indietro, come le storie;
-              // lo scorrimento resta alla PageView sotto.
+              // Tap on the right goes forward, on the left back, like stories;
+              // scrolling stays with the PageView underneath.
               Positioned.fill(
                 top: top + 28,
                 bottom: bottom + 84,
@@ -354,7 +355,7 @@ class _RoundButton extends StatelessWidget {
   }
 }
 
-/// I colori del Replay, dalla copertina del brano piu' ascoltato.
+/// The Replay's colours, from the cover of the most listened-to track.
 class _ReplayColors {
   final Color vivid;
   final Color deep;
@@ -420,8 +421,9 @@ String _time(int seconds) {
 
 String _plays(int n) => '${_thousands(n)} play${n == 1 ? '' : 's'}';
 
-/// La base di ogni scheda: il fondo col colore del Replay, la firma in
-/// cima e il nome dell'app in fondo, che viaggia con l'immagine.
+/// The base of every card: the background with the Replay colour, the
+/// signature at the top and the app name at the bottom, which travels with
+/// the image.
 class _Card extends StatelessWidget {
   final ReplayPeriod period;
   final _ReplayColors colors;
@@ -493,7 +495,7 @@ class _Card extends StatelessWidget {
   }
 }
 
-/// Il segno dell'icona, in piccolo: una C di puntini.
+/// The icon's mark, small: a C made of dots.
 class _Dots extends StatelessWidget {
   const _Dots();
 
@@ -540,10 +542,10 @@ TextStyle? _headline(BuildContext context, double size) =>
       letterSpacing: -0.5,
     );
 
-/// Una copertina nelle carte del Replay: una macchia, come nel resto
-/// dell'app, per dischi e artisti allo stesso modo. Senza ombra: sotto una
-/// macchia un'ombra rettangolare disegnerebbe il riquadro che la forma
-/// toglie. Le piccole stanno piu' tonde.
+/// A cover in the Replay cards: a blob, as in the rest
+/// of the app, for records and artists alike. Without a shadow: under a
+/// blob a rectangular shadow would draw the box that the shape
+/// removes. The small ones sit rounder.
 class _Cover extends StatelessWidget {
   final String url;
   final double size;
@@ -846,7 +848,7 @@ class _TopAlbumCard extends StatelessWidget {
   }
 }
 
-/// Tutto in una scheda: quella che si condivide di piu'.
+/// Everything in one card: the one that is shared the most.
 class _SummaryCard extends StatelessWidget {
   final ReplaySummary replay;
   final ReplayPeriod period;

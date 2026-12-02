@@ -64,7 +64,7 @@ final _overrides = [
 
 void main() {
   for (final pane in ['Lyrics', 'Queue', 'Equalizer']) {
-    testWidgets('cattura: player con $pane', (tester) async {
+    testWidgets('capture: player with $pane', (tester) async {
       await capture(
         tester,
         const NowPlayingScreen(),
@@ -79,11 +79,11 @@ void main() {
     });
   }
 
-  // Su una finestra larga testo e coda si affiancano al player invece di
-  // prenderne il posto: a sinistra copertina e comandi, a destra il
-  // pannello a tutta altezza.
+  // On a wide window, lyrics and queue sit beside the player instead of
+  // taking its place: cover and controls on the left, the panel at full
+  // height on the right.
   for (final pane in ['Lyrics', 'Queue']) {
-    testWidgets('cattura: player largo con $pane', (tester) async {
+    testWidgets('capture: wide player with $pane', (tester) async {
       await capture(
         tester,
         const NowPlayingScreen(),
@@ -96,8 +96,8 @@ void main() {
           await tester.pump();
         },
       );
-      // La colonna del player e' scivolata a sinistra, il pannello sta a
-      // destra di lei: non sopra, non al centro.
+      // The player column slid to the left, the panel is to its right: not
+      // on top, not in the center.
       final art = tester.getRect(find.byTooltip('Previous'));
       final panel = tester.getRect(
         find.text(
@@ -109,16 +109,16 @@ void main() {
     });
   }
 
-  // Gli interruttori accesi si vedono nel pulsante "…", e il menu li
-  // elenca tutti con il loro stato.
-  testWidgets('cattura: menu degli interruttori', (tester) async {
+  // Toggles that are on show in the "…" button, and the menu lists them
+  // all with their state.
+  testWidgets('capture: toggles menu', (tester) async {
     await capture(
       tester,
       const NowPlayingScreen(),
       name: 'player_menu',
       overrides: [
-        // Il primo e' il player: qui ne serve uno con gli interruttori
-        // accesi, e due override dello stesso provider non sono ammessi.
+        // The first is the player: here we need one with the toggles on,
+        // and two overrides of the same provider are not allowed.
         ..._overrides.skip(1),
         playerProvider.overrideWith(
           () => FakePlayer(
@@ -148,8 +148,8 @@ void main() {
     expect(find.text('Sleep timer…'), findsOneWidget);
   });
 
-  // Il karaoke mentre prepara la base: il microfono si riempie.
-  testWidgets('cattura: karaoke in preparazione', (tester) async {
+  // Karaoke while it prepares the backing track: the microphone fills up.
+  testWidgets('capture: karaoke preparing', (tester) async {
     await capture(
       tester,
       const NowPlayingScreen(),

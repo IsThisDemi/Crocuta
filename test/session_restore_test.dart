@@ -26,7 +26,7 @@ void main() {
     if (dir.existsSync()) dir.deleteSync(recursive: true);
   });
 
-  test('la sessione salvata torna indietro identica', () async {
+  test('the saved session comes back identical', () async {
     await storage.saveQueue(_queue);
     await storage.savePlaybackSession(
       index: 1,
@@ -50,13 +50,13 @@ void main() {
     expect(s['radio'], true);
   });
 
-  test('senza sessione salvata non si ripristina nulla', () {
-    // Il caso del primo avvio: deve restare vuoto, non esplodere.
+  test('with no saved session nothing is restored', () {
+    // The first-launch case: it must stay empty, not blow up.
     expect(storage.savedQueue, isEmpty);
     expect(storage.playbackSession, isEmpty);
   });
 
-  test('svuotare la sessione cancella anche la coda', () async {
+  test('clearing the session also deletes the queue', () async {
     await storage.saveQueue(_queue);
     await storage.savePlaybackSession(
       index: 0,
@@ -71,12 +71,12 @@ void main() {
     await storage.clearPlaybackSession();
 
     expect(storage.playbackSession, isEmpty);
-    // Una coda orfana farebbe riapparire il mini player con un brano che
-    // l'utente aveva appena rimosso.
+    // An orphaned queue would bring the mini player back with a song the
+    // user had just removed.
     expect(storage.savedQueue, isEmpty);
   });
 
-  test('i guadagni dell\'equalizzatore sopravvivono al riavvio', () async {
+  test('equalizer gains survive a restart', () async {
     await storage.saveEqGains([3, -2, 0, 1.5, 6]);
     expect(storage.eqGains, [3, -2, 0, 1.5, 6]);
   });

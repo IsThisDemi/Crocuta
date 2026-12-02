@@ -10,18 +10,18 @@ import '../services/whisper_speech.dart';
 import '../design/spot.dart';
 import 'glass_surfaces.dart';
 
-/// Se l'assistente vocale c'e': su Linux il sistema non ha un
-/// riconoscimento, e serve Whisper (il modello accanto all'app, e parec o
-/// arecord per registrare). Senza, il microfono non si mostra.
+/// Whether the voice assistant is available: on Linux the system has no
+/// recognition, and Whisper is needed (the model next to the app, and parec or
+/// arecord to record). Without it, the microphone isn't shown.
 bool get voiceSupported =>
     !Platform.isLinux || (WhisperSpeech.isSupported && linuxCanRecord);
 
-/// Apre l'assistente vocale, gia' in ascolto.
+/// Opens the voice assistant, already listening.
 ///
-/// Un pannello in basso: una macchia viva che si gonfia con la voce, la
-/// frase che si scrive mentre la dici, poi la risposta, e si chiude da
-/// solo. Toccare la macchia smette di ascoltare ed esegue subito; toccare
-/// fuori annulla.
+/// A bottom panel: a living blob that swells with the voice, the
+/// phrase that is written as you say it, then the answer, and it closes
+/// by itself. Tapping the blob stops listening and executes right away; tapping
+/// outside cancels.
 Future<void> showVoiceSheet(BuildContext context) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final assistant = container.read(voiceAssistantProvider.notifier);
@@ -48,7 +48,7 @@ Future<void> showVoiceSheet(BuildContext context) async {
     },
     pageBuilder: (_, _, _) => const _VoicePanel(),
   );
-  // Chiuso mentre ascoltava: si annulla e la musica riparte.
+  // Closed while it was listening: it cancels and the music resumes.
   final phase = container.read(voiceAssistantProvider).phase;
   if (phase == VoicePhase.listening) await assistant.cancel();
 }
@@ -97,10 +97,10 @@ class _VoicePanelState extends ConsumerState<_VoicePanel> {
     final colors = context.colors;
     final spotColor = failed ? colors.danger : accent;
 
-    // Macchia: niente sfera luminosa. A sinistra una macchia viva del colore
-    // del brano, che si gonfia con la voce e gira piu' svelta mentre
-    // cerca; a destra quello che stai dicendo, grande, col carattere dei
-    // titoli, e sotto gli esempi come parole.
+    // Blob: no luminous sphere. On the left a living blob in the track's
+    // color, which swells with the voice and spins faster while
+    // searching; on the right what you're saying, large, in the
+    // titles' typeface, and below the examples as words.
     return Align(
       alignment: Alignment.bottomCenter,
       child: Padding(
@@ -210,9 +210,9 @@ class _VoicePanelState extends ConsumerState<_VoicePanel> {
   }
 }
 
-/// La macchia della voce: viva come tutte, si gonfia col volume di quello
-/// che dici, e mentre l'assistente lavora ondeggia piu' svelta. Due gocce
-/// piccole le stanno accanto, come i satelliti delle copertine.
+/// The voice blob: alive like all of them, it swells with the volume of what
+/// you say, and while the assistant works it sways faster. Two small
+/// drops sit beside it, like the covers' satellites.
 class _VoiceSpot extends StatelessWidget {
   final Color color;
   final double level;

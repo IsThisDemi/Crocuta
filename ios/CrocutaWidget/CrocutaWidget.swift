@@ -2,12 +2,12 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// Il brano in riproduzione, sulla schermata Home e su quella di blocco.
+/// The song now playing, on the Home Screen and the Lock Screen.
 ///
-/// I dati li scrive l'app nel contenitore condiviso a ogni cambio di brano
-/// o di play/pausa, e chiede al sistema di ridisegnare: il widget non
-/// aggiorna nulla da se'. I pulsanti sono comandi di riproduzione, che il
-/// sistema esegue nell'app.
+/// The app writes the data to the shared container on every song change
+/// or play/pause, and asks the system to redraw: the widget updates
+/// nothing by itself. The buttons are playback commands, which the
+/// system runs in the app.
 struct NowPlayingEntry: TimelineEntry {
   let date: Date
   let info: CrocutaShared.NowPlaying?
@@ -27,7 +27,7 @@ struct NowPlayingProvider: TimelineProvider {
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<NowPlayingEntry>) -> Void) {
-    // .never: aggiorna l'app, quando cambia qualcosa.
+    // .never: the app reloads it whenever something changes.
     completion(Timeline(entries: [current()], policy: .never))
   }
 
@@ -36,7 +36,7 @@ struct NowPlayingProvider: TimelineProvider {
   }
 }
 
-/// La copertina, o un riquadro scuro con la nota se non c'e'.
+/// The cover, or a dark tile with the note if there isn't one.
 struct Cover: View {
   let image: UIImage?
   var radius: CGFloat = 10
@@ -73,16 +73,16 @@ struct PlayButton: View {
 
 struct SmallView: View {
   let entry: NowPlayingEntry
-  /// Falso in CarPlay e in StandBy: li' il sistema toglie lo sfondo, e con
-  /// lui la copertina sfocata. Allora la copertina diventa il widget.
+  /// False in CarPlay and StandBy: there the system removes the background,
+  /// and the blurred cover with it. So the cover becomes the widget.
   @Environment(\.showsWidgetContainerBackground) private var showsBackground
 
   var body: some View {
     if showsBackground { standard } else { bare }
   }
 
-  /// In auto: la copertina grande, il titolo sopra, il play in un angolo,
-  /// da prendere al volo.
+  /// In the car: the big cover, the title above, the play button in a corner,
+  /// to grab at a glance.
   private var bare: some View {
     ZStack(alignment: .bottomLeading) {
       Cover(image: entry.artwork, radius: 18)
@@ -151,7 +151,7 @@ struct MediumView: View {
   }
 }
 
-/// Sulla schermata di blocco: una riga, come i widget di sistema.
+/// On the Lock Screen: a single row, like the system widgets.
 struct RectangularView: View {
   let entry: NowPlayingEntry
 
@@ -201,8 +201,8 @@ struct CrocutaNowPlayingWidget: Widget {
     StaticConfiguration(kind: "CrocutaNowPlaying", provider: NowPlayingProvider()) { entry in
       CrocutaWidgetView(entry: entry)
         .containerBackground(for: .widget) {
-          // La copertina sfocata dietro, come il player: il widget ha il
-          // colore del brano.
+          // The blurred cover behind, like the player: the widget takes
+          // the song's color.
           ZStack {
             Color.black
             if let art = entry.artwork {
@@ -223,14 +223,14 @@ struct CrocutaNowPlayingWidget: Widget {
 
 // MARK: - Play
 
-/// Il widget "Play": un tocco e parte quello che hai scelto — i preferiti,
-/// una playlist intelligente, una tua playlist, o la ripresa.
+/// The "Play" widget: one tap and whatever you picked starts: favorites,
+/// a smart playlist, one of your playlists, or resume.
 ///
-/// Pensato per CarPlay, dove da iOS 26 compaiono i widget piccoli
-/// dell'iPhone: un'app CarPlay vera richiede un permesso che Apple concede
-/// solo agli account a pagamento, e cosi' la schermata dei widget in auto
-/// diventa la plancia della musica. Un widget per ogni cosa che vuoi avere
-/// a portata di dito.
+/// Meant for CarPlay, where iOS 26 shows the iPhone's small widgets: a
+/// real CarPlay app needs an entitlement that Apple only grants to paid
+/// accounts, so the widget screen in the car
+/// becomes the music dashboard. One widget for each thing you want
+/// at your fingertips.
 struct PlayEntry: TimelineEntry {
   let date: Date
   let target: PlayTarget
@@ -253,8 +253,8 @@ struct PlayProvider: AppIntentTimelineProvider {
 }
 
 extension PlayTarget {
-  /// I colori delle playlist intelligenti nell'app; il viola di Crocuta
-  /// per le tue playlist.
+  /// The colors of the smart playlists in the app; Crocuta's purple
+  /// for your own playlists.
   var colors: [Color] {
     switch id {
     case "favorites": return [Color(red: 0.93, green: 0.28, blue: 0.6), Color(red: 0.55, green: 0.36, blue: 0.96)]
@@ -273,11 +273,11 @@ struct PlayView: View {
   @Environment(\.showsWidgetContainerBackground) private var showsBackground
 
   var body: some View {
-    // Tutto il widget e' il pulsante: in auto non si mira.
+    // The whole widget is the button: nobody aims in the car.
     Button(intent: PlayTargetIntent(target: entry.target)) {
       ZStack(alignment: .topLeading) {
-        // Senza sfondo di sistema (CarPlay, StandBy) il colore lo porta il
-        // widget stesso.
+        // Without a system background (CarPlay, StandBy) the widget
+        // itself carries the color.
         if !showsBackground {
           RoundedRectangle(cornerRadius: 18, style: .continuous)
             .fill(LinearGradient(

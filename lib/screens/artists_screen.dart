@@ -15,20 +15,20 @@ import '../widgets/library_sort_button.dart';
 import '../widgets/sub_page.dart';
 import '../widgets/thumbnail.dart';
 
-/// Gli artisti che segui, come la voce "Artisti" della libreria di Apple.
+/// The artists you follow, like the "Artists" entry in Apple's library.
 ///
-/// La stella sulla pagina di un artista li salvava gia', ma poi non si
-/// vedevano da nessuna parte: li usava solo Siri, per "riproduci" seguito
-/// dal nome.
+/// The star on an artist's page already saved them, but they were not
+/// visible anywhere: only Siri used them, for "play" followed by the
+/// name.
 ///
-/// Una griglia di foto tonde e non un elenco: un elenco di cinque nomi con
-/// la freccia in fondo alla riga, su una finestra larga, lasciava la
-/// freccia a un metro dal nome e tre quarti di pagina vuoti. Qui l'artista
-/// si riconosce dalla faccia prima che dal nome, come nella libreria di
-/// Apple Music su Mac e iPad.
+/// A grid of round photos rather than a list: a list of five names with
+/// the arrow at the end of the row, on a wide window, left the arrow a
+/// meter away from the name and three quarters of the page empty. Here the
+/// artist is recognised by the face before the name, as in the Apple
+/// Music library on Mac and iPad.
 ///
-/// In ordine alfabetico come Musica, senza "The" davanti; oppure dall'ultimo
-/// che hai cominciato a seguire.
+/// Alphabetical like Music, ignoring a leading "The"; or by the most
+/// recently followed.
 class ArtistsScreen extends ConsumerStatefulWidget {
   const ArtistsScreen({super.key});
 
@@ -80,8 +80,8 @@ class _ArtistsScreenState extends ConsumerState<ArtistsScreen> {
             )
           : LayoutBuilder(
               builder: (context, box) {
-                // Colonne dalla larghezza: tre su un telefono, sei o sette
-                // su un monitor, con foto che restano di una misura umana.
+                // Columns from the width: three on a phone, six or seven
+                // on a monitor, with photos that stay a human size.
                 final columns = (box.maxWidth / 170).floor().clamp(2, 8);
                 final tile =
                     (box.maxWidth -
@@ -105,11 +105,11 @@ class _ArtistsScreenState extends ConsumerState<ArtistsScreen> {
                   itemBuilder: (context, i) {
                     final a = artists[i];
                     final art = a.thumbnailUrl ?? '';
-                    // La reazione sulla sola foto, sulla sua macchia: con un
-                    // InkWell al passaggio del mouse compariva un quadrato
-                    // grigio dietro la forma. Il seme e' l'indirizzo
-                    // originale, non quello ingrandito, cosi' l'artista ha la
-                    // stessa macchia delle schede nelle altre pagine.
+                    // The reaction on the photo only, on its blob: with an
+                    // InkWell on mouse hover a grey square appeared
+                    // behind the shape. The seed is the original address,
+                    // not the enlarged one, so the artist gets the same
+                    // blob as the cards on the other pages.
                     return ArtworkPressable(
                       onTap: () => openArtist(context, a.browseId, a.name),
                       builder: (context, state) => Column(

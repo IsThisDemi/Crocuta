@@ -1,9 +1,10 @@
 import Flutter
 import UIKit
 
-/// La finestra, costruita qui e non dallo storyboard: lo storyboard creava
-/// un FlutterViewController con un motore suo, mentre il motore c'e' gia'
-/// — lo accende l'AppDelegate all'avvio, anche in background.
+/// The window, built here and not from the storyboard: the storyboard
+/// created a FlutterViewController with an engine of its own, while the
+/// engine is already there (the AppDelegate starts it at launch, even in
+/// the background).
 class SceneDelegate: FlutterSceneDelegate {
   override func scene(
     _ scene: UIScene,
@@ -20,15 +21,15 @@ class SceneDelegate: FlutterSceneDelegate {
     window.rootViewController = controller
     self.window = window
     window.makeKeyAndVisible()
-    // Gli eventi della scena (primo piano, background) arrivano ai plugin
-    // come prima.
+    // The scene's events (foreground, background) reach the plugins as
+    // before.
     _ = registerSceneLifeCycle(with: app.engine)
     super.scene(scene, willConnectTo: session, options: connectionOptions)
     handle(connectionOptions.urlContexts)
   }
 
-  /// crocuta://listen: l'assistente vocale, gia' in ascolto. Per il tasto
-  /// Azione o il tocco sul retro, con un Comando Rapido "Apri URL".
+  /// crocuta://listen: the voice assistant, already listening. For the
+  /// Action button or the back tap, with a Shortcut "Open URL".
   override func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
     super.scene(scene, openURLContexts: URLContexts)
     handle(URLContexts)

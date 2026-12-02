@@ -9,14 +9,14 @@
 #include <memory>
 #include <string>
 
-// Il brano di adesso nei controlli multimediali di Windows (SMTC): il
-// riquadro che compare col volume, i tasti multimediali della tastiera e
-// delle cuffie. Il gemello di NowPlayingController.swift, sugli stessi
-// canali: "crocuta/now_playing" (update, clear) e "crocuta/remote_commands"
+// The current track in the Windows media controls (SMTC): the panel that
+// appears with the volume, the keyboard and headphone media keys. The twin
+// of NowPlayingController.swift, on the same channels:
+// "crocuta/now_playing" (update, clear) and "crocuta/remote_commands"
 // (play, pause, toggle, next, previous, seek).
 //
-// I tasti arrivano da Windows su un altro thread: si passano alla finestra
-// con PostMessage, e da li' a Dart sul thread giusto.
+// The keys arrive from Windows on another thread: they are passed to the
+// window with PostMessage, and from there to Dart on the right thread.
 class NowPlaying {
  public:
   static constexpr UINT kMessage = WM_APP + 0x43;
@@ -24,8 +24,8 @@ class NowPlaying {
   NowPlaying(flutter::BinaryMessenger* messenger, HWND window);
   ~NowPlaying();
 
-  // Da FlutterWindow::MessageHandler: un tasto premuto, gia' sul thread
-  // della finestra.
+  // From FlutterWindow::MessageHandler: a key pressed, already on the
+  // window thread.
   void HandleMessage(WPARAM command, LPARAM value);
 
  private:

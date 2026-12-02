@@ -11,29 +11,29 @@ import 'library_views.dart';
 import 'follows_controller.dart';
 import 'voice_assistant.dart';
 
-/// Il ponte con Siri, su iOS.
+/// The bridge with Siri, on iOS.
 ///
-/// Su iOS gli App Intents girano fuori da Flutter — a volte prima ancora che
-/// il motore Dart esista — quindi il giro non puo' essere una chiamata
-/// diretta. Funziona cosi', in due direzioni indipendenti:
+/// On iOS the App Intents run outside Flutter — sometimes before the Dart
+/// engine even exists — so the round trip can't be a direct call. It works
+/// like this, in two independent directions:
 ///
-///  * **In uscita** pubblichiamo un indice della libreria (brani, artisti
-///    seguiti, playlist). Le frasi di Siri non accettano testo libero: i
-///    valori devono essere *enumerabili*, e quell'indice e' l'elenco dei
-///    valori. E' il motivo per cui "riproduci X su Crocuta" funziona per
-///    la roba tua e non per il catalogo intero.
-///  * **In entrata** l'intent non ci parla: deposita il comando e basta.
-///    Noi lo ritiriamo con `takeCommand`, che legge e cancella in un colpo
-///    solo. Cosi' lo stesso comando non puo' essere eseguito due volte, e
-///    uno arrivato ad app spenta ci aspetta finche' non siamo pronti.
+///  * **Outbound** we publish an index of the library (tracks, followed
+///    artists, playlists). Siri phrases don't accept free text: the values
+///    must be *enumerable*, and that index is the list of values. It's why
+///    "play X on Crocuta" works for your own stuff and not for the whole
+///    catalog.
+///  * **Inbound** the intent doesn't talk to us: it just deposits the
+///    command. We pick it up with `takeCommand`, which reads and deletes in
+///    one go. That way the same command can't be executed twice, and one
+///    that arrived while the app was off waits for us until we're ready.
 ///
-/// Su macOS e Windows il canale non esiste e ogni chiamata e' un no-op.
+/// On macOS and Windows the channel doesn't exist and every call is a no-op.
 class SiriService {
   static const _channel = MethodChannel('crocuta/siri');
 
-  /// Quanti brani pubblicare. Siri genera una frase per ogni valore, quindi
-  /// l'elenco non e' gratis: oltre il migliaio l'indicizzazione rallenta e
-  /// il riconoscimento peggiora, perche' i titoli simili si accavallano.
+  /// How many tracks to publish. Siri generates a phrase for every value, so
+  /// the list isn't free: past a thousand the indexing slows down and the
+  /// recognition gets worse, because similar titles overlap.
   static const _maxSongs = 600;
 
   final Ref _ref;
@@ -42,20 +42,20 @@ class SiriService {
 
   SiriService(this._ref);
 
-  /// Attacca i listener e pubblica una prima volta.
+  /// Attaches the listeners and publishes a first time.
   void start() {
     if (_started) return;
     _started = true;
 
     _channel.setMethodCallHandler((call) async {
-      // L'unico messaggio che ci arriva e' "c'e' qualcosa da ritirare".
-      // Il contenuto lo andiamo a prendere noi, per non avere due copie
-      // dello stesso comando in giro.
+      // The only message that reaches us is "there's something to pick up".
+      // We go and fetch the content ourselves, so as not to have two copies
+      // of the same command around.
       if (call.method == 'poke') await takePendingCommand();
     });
 
-    // La libreria cambia, l'indice la segue. Sono quattro sorgenti perche'
-    // quattro sono le cose che Siri puo' nominare.
+    // The library changes, the index follows. There are four sources because
+    // four are the things Siri can name.
     for (final provider in [
       favoritesProvider,
       recentlyPlayedProvider,
@@ -67,26 +67,26 @@ class SiriService {
 
     _schedulePublish();
     unawaited(takePendingCommand());
-    // E una seconda volta poco dopo. All'avvio a freddo non e' garantito
-    // che l'intent abbia gia' depositato quando arriviamo qui: il sistema
-    // lancia l'app e fa girare `perform()` senza un ordine fisso fra i
-    // due. Il ritiro e' idempotente, quindi al massimo non trova niente.
+    // And a second time shortly after. On a cold start it isn't guaranteed
+    // that the intent has already deposited by the time we get here: the
+    // system launches the app and runs `perform()` in no fixed order between
+    // the two. The pickup is idempotent, so at worst it finds nothing.
     Timer(const Duration(seconds: 2), () => unawaited(takePendingCommand()));
   }
 
-  /// Pubblicare a ogni singola modifica vorrebbe dire riscrivere l'indice
-  /// cinque volte mentre aggiungi cinque preferiti.
+  /// Publishing on every single change would mean rewriting the index
+  /// five times while you add five favorites.
   void _schedulePublish() {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 600), publish);
   }
 
-  /// Manda a iOS l'elenco dei valori che Siri puo' nominare.
+  /// Sends iOS the list of values Siri can name.
   Future<void> publish() async {
     try {
       await _channel.invokeMethod('publish', {'index': jsonEncode(_index())});
     } catch (_) {
-      // Non siamo su iOS, o il canale non c'e': niente Siri, niente danni.
+      // Not on iOS, or the channel isn't there: no Siri, no harm.
     }
   }
 
@@ -97,13 +97,13 @@ class SiriService {
     artists: _ref.read(followsProvider),
   );
 
-  /// L'indice come dato puro, cosi' l'ordine e il taglio si possono
-  /// verificare senza iOS, senza Hive e senza un motore Flutter.
+  /// The index as pure data, so that the order and the cut can be verified
+  /// without iOS, without Hive and without a Flutter engine.
   ///
-  /// L'ordine dei brani e' l'ordine di probabilita': cio' che hai messo nei
-  /// preferiti e' piu' probabile che tu lo chieda a voce di un brano
-  /// passato una volta nella radio. Conta perche' in coda alla lista si
-  /// taglia, e a essere tagliato dev'essere il meno probabile.
+  /// The track order is the order of likelihood: what you put in your
+  /// favorites is more likely to be asked for by voice than a track that
+  /// played once on the radio. It matters because the list is cut at the
+  /// tail, and what gets cut must be the least likely.
   static Map<String, dynamic> buildIndex({
     required List<Track> favorites,
     required List<UserPlaylist> playlists,
@@ -135,8 +135,8 @@ class SiriService {
         for (final a in artists)
           if (a.name.trim().isNotEmpty) {'id': a.browseId, 'name': a.name},
       ],
-      // Una playlist vuota non si puo' riprodurre: nominarla a Siri
-      // porterebbe a un comando che non fa niente.
+      // An empty playlist can't be played: naming it to Siri would lead
+      // to a command that does nothing.
       'playlists': [
         for (var i = 0; i < playlists.length; i++)
           if (playlists[i].tracks.isNotEmpty)
@@ -145,10 +145,10 @@ class SiriService {
     };
   }
 
-  /// Ritira ed esegue il comando lasciato da un App Intent, se c'e'.
+  /// Picks up and executes the command left by an App Intent, if any.
   ///
-  /// Va chiamata anche al ritorno in primo piano: con l'app spenta l'intent
-  /// deposita e basta, e il comando resta li' ad aspettarci.
+  /// It must also be called on return to the foreground: with the app off
+  /// the intent just deposits, and the command stays there waiting for us.
   Future<void> takePendingCommand() async {
     Map<Object?, Object?>? command;
     try {
@@ -167,8 +167,8 @@ class SiriService {
     try {
       await _run(action, value);
     } catch (_) {
-      // Un comando che fallisce non deve portarsi dietro l'app: Siri ha
-      // gia' detto che stava partendo, al massimo non parte niente.
+      // A failing command must not take the app down with it: Siri has
+      // already said it was starting, at worst nothing starts.
     }
   }
 
@@ -202,12 +202,12 @@ class SiriService {
       case 'search':
         if (value != null && value.trim().isNotEmpty) await _search(value);
 
-      // "Avvia la radio di X": il brano, poi i simili.
+      // "Start the radio of X": the track, then similar ones.
       case 'radio':
         final track = _findSong(value);
         if (track != null) await player.startRadio(track);
 
-      // Una playlist intelligente, da Siri o dal widget "Play".
+      // A smart playlist, from Siri or the "Play" widget.
       case 'smart':
         final list = _ref
             .read(smartPlaylistsProvider)
@@ -220,12 +220,12 @@ class SiriService {
           );
         }
 
-      // crocuta://listen, dal tasto Azione: l'assistente vocale interno.
+      // crocuta://listen, from the Action button: the internal voice assistant.
       case 'listen':
         voiceRequests.value++;
 
-      // "Riprendi la musica": solo se non sta gia' suonando, altrimenti la
-      // metterebbe in pausa.
+      // "Resume the music": only if it isn't already playing, otherwise it
+      // would pause it.
       case 'resume':
         if (!_ref.read(playerProvider).isPlaying) await player.toggle();
     }
@@ -247,12 +247,12 @@ class SiriService {
     return null;
   }
 
-  /// "Riproduci Yeat": i suoi brani migliori, mescolati.
+  /// "Play Yeat": their best tracks, shuffled.
   ///
-  /// Mescolati e non in ordine perche' la domanda a voce e' generica — e'
-  /// il caso in cui non stai scegliendo un pezzo — e sentire sempre partire
-  /// lo stesso brano piu' ascoltato renderebbe la frase inutile la seconda
-  /// volta che la dici.
+  /// Shuffled and not in order because the spoken request is generic — it's
+  /// the case where you aren't picking a piece — and always hearing the
+  /// same most-played track start would make the phrase useless the second
+  /// time you say it.
   Future<void> _playArtist(String browseId) async {
     final page = await _ref
         .read(youtubeServiceProvider)
@@ -262,13 +262,13 @@ class SiriService {
     await _ref
         .read(playerProvider.notifier)
         .playTrack(songs.first, queue: songs);
-    // Con pochi brani migliori la coda finisce in un quarto d'ora: la radio
-    // la tiene viva, che e' cio' che ci si aspetta da un ascolto a voce.
+    // With few top tracks the queue ends in a quarter of an hour: the radio
+    // keeps it alive, which is what you expect from a spoken request.
     _ref.read(radioProvider.notifier).set(true);
   }
 
-  /// L'unico punto in cui il testo e' libero: qui la frase non porta il
-  /// valore, lo chiede Siri a voce dopo ("Cosa cerchi?").
+  /// The only place where the text is free: here the phrase doesn't carry
+  /// the value, Siri asks for it by voice afterwards ("What are you looking for?").
   Future<void> _search(String query) async {
     final sections = await _ref.read(youtubeServiceProvider).search(query);
     final songs = sections.songs;
@@ -291,7 +291,7 @@ class SiriService {
   }
 }
 
-/// Il ponte con Siri. Inerte finche' non si chiama `start()`.
+/// The bridge with Siri. Inert until `start()` is called.
 final siriServiceProvider = Provider<SiriService>((ref) {
   final service = SiriService(ref);
   ref.onDispose(service.dispose);

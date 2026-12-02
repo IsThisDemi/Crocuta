@@ -2,9 +2,9 @@ import AVKit
 import Cocoa
 import FlutterMacOS
 
-/// Il pulsante AirPlay di sistema su macOS: stesso `AVRoutePickerView`
-/// di iOS, qui come NSView. Sceglie l'uscita audio dell'app — un
-/// altoparlante AirPlay, un'altra scheda audio — e libmpv la segue.
+/// The system AirPlay button on macOS: the same `AVRoutePickerView` as on
+/// iOS, here as an NSView. It picks the app's audio output — an AirPlay
+/// speaker, another audio interface — and libmpv follows it.
 final class RoutePickerViewFactory: NSObject, FlutterPlatformViewFactory {
   static let viewType = "crocuta/route_picker"
 

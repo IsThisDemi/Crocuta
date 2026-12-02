@@ -4,14 +4,14 @@ import FlutterMacOS
 @main
 class AppDelegate: FlutterAppDelegate {
   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-    // Chiudere la finestra chiude l'app, tranne quando a nasconderla e' il
-    // mini player: li' l'app e' viva, solo piu' piccola.
+    // Closing the window quits the app, except when it was hidden by the
+    // mini player: there the app is alive, just smaller.
     return !MiniPlayerController.shared.holdsAppOpen
   }
 
-  // Clic sull'icona nel Dock con la finestra grande nascosta dal mini
-  // player: la si riporta. FlutterAppDelegate non lo implementa, quindi
-  // niente super.
+  // Click on the Dock icon with the big window hidden by the mini
+  // player: bring it back. FlutterAppDelegate doesn't implement this, so
+  // no super.
   override func applicationShouldHandleReopen(
     _ sender: NSApplication, hasVisibleWindows flag: Bool
   ) -> Bool {

@@ -11,13 +11,13 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
 /**
- * L'aggiornamento dell'APK dall'app (lib/services/app_update.dart): Crocuta
- * non sta su uno store, e la versione nuova la scarica l'app stessa. Qui
- * solo l'ultimo passo, consegnare il file all'installatore di Android, che
- * chiede conferma all'utente.
+ * The APK update from inside the app (lib/services/app_update.dart):
+ * Crocuta is not on a store, and the app downloads the new version
+ * itself. Here only the last step, handing the file to Android's
+ * installer, which asks the user for confirmation.
  *
- * La prima volta Android vuole il permesso di installare app da Crocuta:
- * si apre la sua pagina nelle impostazioni, e al ritorno si riprova.
+ * The first time Android wants the permission to install apps from
+ * Crocuta: its settings page is opened, and on return we try again.
  */
 object AppUpdater {
     fun register(activity: Activity, messenger: BinaryMessenger) {

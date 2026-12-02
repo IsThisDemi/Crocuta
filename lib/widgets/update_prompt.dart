@@ -15,8 +15,8 @@ import 'crocuta_mark.dart';
 import 'glass_surfaces.dart';
 import 'toast.dart';
 
-/// La versione di questa Crocuta, come `1.4.0 (6)`, o null dove non si
-/// sa (nei test non c'e' il lato nativo).
+/// This Crocuta's version, like `1.4.0 (6)`, or null where it is not
+/// known (in tests there is no native side).
 Future<String?> appVersionLabel() async {
   try {
     final info = await PackageInfo.fromPlatform();
@@ -28,12 +28,12 @@ Future<String?> appVersionLabel() async {
   }
 }
 
-/// Guarda se c'e' una Crocuta piu' nuova e, se c'e', lo dice.
+/// Checks whether there is a newer Crocuta and, if there is, says so.
 ///
-/// All'avvio ([manual] false) al massimo una volta al giorno, e mai piu'
-/// per una versione a cui si e' gia' risposto "Not Now". Dalle
-/// impostazioni ([manual] true) sempre, e dice anche quando non c'e'
-/// niente.
+/// At launch ([manual] false) at most once a day, and never again
+/// for a version already answered with "Not Now". From the
+/// settings ([manual] true) always, and it also says when there is
+/// nothing.
 Future<void> checkForUpdates(WidgetRef ref, {bool manual = false}) async {
   final storage = ref.read(storageServiceProvider);
   final service = ref.read(appUpdateServiceProvider);
@@ -54,8 +54,8 @@ Future<void> checkForUpdates(WidgetRef ref, {bool manual = false}) async {
   }
   await storage.setLastUpdateCheck(DateTime.now());
   if (!isNewerVersion(release.version, current)) {
-    // Quella installata e' l'ultima: l'APK scaricato per arrivarci non
-    // serve piu'.
+    // The installed one is the latest: the APK downloaded to get there is
+    // no longer needed.
     unawaited(service.cleanUp());
     if (manual) {
       showToast("You're Up to Date", icon: Icons.check_circle_rounded);
@@ -66,7 +66,7 @@ Future<void> checkForUpdates(WidgetRef ref, {bool manual = false}) async {
   await offerUpdate(ref, release);
 }
 
-/// Propone [release]: le novita' in breve, e "Update" o "Not Now".
+/// Offers [release]: the news in brief, and "Update" or "Not Now".
 Future<void> offerUpdate(WidgetRef ref, AppRelease release) async {
   final storage = ref.read(storageServiceProvider);
   final service = ref.read(appUpdateServiceProvider);
@@ -87,7 +87,7 @@ Future<void> offerUpdate(WidgetRef ref, AppRelease release) async {
       ),
     ],
   );
-  // Chiuso toccando fuori: si richiedera'. "Not Now": non per questa.
+  // Closed by tapping outside: it will ask again. "Not Now": not for this one.
   if (ok == false) await storage.setSkippedUpdate(release.version);
   if (ok != true) return;
   if (!android) {
@@ -110,7 +110,7 @@ Future<void> offerUpdate(WidgetRef ref, AppRelease release) async {
       );
     }
   } catch (e) {
-    debugPrint('aggiornamenti: APK non installato ($e)');
+    debugPrint('updates: APK not installed ($e)');
     showToast(
       'Update Failed',
       icon: Icons.error_outline_rounded,
@@ -125,8 +125,8 @@ Future<void> offerUpdate(WidgetRef ref, AppRelease release) async {
   }
 }
 
-/// Le novita' di una release nell'avviso: i titoli delle note, ognuno con
-/// la sua macchietta nel colore del brano, e sotto come si aggiorna.
+/// A release's news in the notice: the titles of the notes, each with
+/// its little blob in the track's colour, and below how to update.
 class _WhatsNew extends StatelessWidget {
   final AppRelease release;
   final bool android;

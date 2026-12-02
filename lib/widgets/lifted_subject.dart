@@ -10,19 +10,19 @@ import '../design/app_theme.dart';
 import '../design/spot.dart';
 import '../services/subject_lift.dart';
 
-/// Il soggetto di una copertina sopra la sua macchia: le copertine in
-/// rilievo.
+/// The subject of a cover above its blotch: the raised
+/// covers.
 ///
-/// Dentro la macchia resta la foto intera; sopra, non ritagliato, il solo
-/// soggetto (vedi [SubjectLift]), appena sollevato, con la sua ombra.
-/// Dove esce dalla macchia — la testa oltre un lobo — si vede
-/// che sta davanti. Respira con le macchie e sui colpi di basso si fa
-/// avanti, quindi la profondita' si sente anche da ferma.
+/// Inside the blotch the whole photo stays; above it, uncropped, only the
+/// subject (see [SubjectLift]), slightly lifted, with its shadow.
+/// Where it comes out of the blotch — the head beyond a lobe — you can see
+/// it's in front. It breathes with the blotches and on bass hits it comes
+/// forward, so the depth is felt even when still.
 ///
-/// Ai bordi della foto il soggetto sfuma, in basso di piu': il taglio
-/// dritto dell'immagine, fuori dalla macchia, non si deve vedere. Va messo
-/// sopra la macchia, grande quanto lei, con lo stesso [alignment] della
-/// foto dentro (BoxFit.cover).
+/// At the photo's edges the subject fades, more at the bottom: the straight
+/// cut of the image, outside the blotch, must not be seen. It goes above
+/// the blotch, as big as it, with the same [alignment] as the photo inside
+/// (BoxFit.cover).
 class LiftedSubject extends ConsumerWidget {
   final String url;
   final Alignment alignment;
@@ -51,10 +51,9 @@ class LiftedSubject extends ConsumerWidget {
   }
 }
 
-/// Il soggetto pronto da disegnare, calcolato una volta sola: sfumato ai
-/// bordi, e la sua ombra sfocata. A ogni fotogramma restano due immagini da
-/// disegnare spostate di qualche pixel — niente maschere ne' sfocature
-/// rifatte 60 volte al secondo.
+/// The subject ready to draw, computed only once: faded at the edges, and
+/// its blurred shadow. Each frame there remain two images to draw shifted
+/// by a few pixels — no masks or blurs redone 60 times a second.
 class _Layer extends StatefulWidget {
   final File file;
   final Alignment alignment;
@@ -93,8 +92,8 @@ class _LayerState extends State<_Layer> {
         return image;
       }
 
-      // Sfumato ai bordi: poco ai lati e in cima, di piu' in basso, dove
-      // una persona e' tagliata dalla foto.
+      // Faded at the edges: little at the sides and top, more at the bottom,
+      // where a person is cut off by the photo.
       final subject = draw((c) {
         c.saveLayer(rect, Paint());
         c.drawImage(src, Offset.zero, Paint());
@@ -134,7 +133,7 @@ class _LayerState extends State<_Layer> {
         _shadow = shadow;
       });
     } catch (e) {
-      debugPrint('rilievo: immagine non letta ($e)');
+      debugPrint('relief: image not read ($e)');
     }
   }
 
@@ -205,8 +204,8 @@ class _LiftPainter extends CustomPainter {
     final side = math.min(size.width, size.height);
     final t = time?.value;
     final bass = (music?.value ?? silentMusic).pulse.clamp(0.0, 2.0);
-    // L'ombra, ferma dove sta la foto: il soggetto sollevato la lascia
-    // sotto di se'.
+    // The shadow, still where the photo is: the lifted subject leaves it
+    // beneath itself.
     paintImage(
       canvas: canvas,
       rect: rect,
@@ -215,10 +214,10 @@ class _LiftPainter extends CustomPainter {
       alignment: alignment,
       filterQuality: FilterQuality.medium,
     );
-    // Appena sollevato e appena mosso: un millimetro, non di piu'. Con uno
-    // spostamento grande, o facendolo crescere, la foto sotto lascia
-    // vedere il suo soggetto accanto a quello sollevato (un secondo
-    // profilo). Sui colpi di basso si fa avanti di poco, dal suo centro.
+    // Barely lifted and barely moved: a millimeter, no more. With a large
+    // shift, or letting it grow, the photo below would show its subject
+    // next to the lifted one (a second profile). On bass hits it comes
+    // forward slightly, from its center.
     final dx = t == null ? 0.0 : math.sin(t * 0.45) * side * 0.002;
     final dy =
         -side * 0.006 -

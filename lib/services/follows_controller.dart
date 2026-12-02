@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/artist.dart';
 import '../providers.dart';
 
-/// Un artista seguito.
+/// A followed artist.
 class FollowedArtist {
   final String browseId;
   final String name;
@@ -22,20 +22,20 @@ class FollowedArtist {
   );
 }
 
-/// Un'uscita di un artista che segui.
+/// A release by an artist you follow.
 class NewRelease {
   final AlbumCard album;
   final String artistName;
 
-  /// L'anno dichiarato nel sottotitolo, quando c'e'. Serve a ordinare:
-  /// YouTube Music da' l'anno e non la data, quindi e' il massimo della
-  /// precisione disponibile.
+  /// The year declared in the subtitle, when present. Used for sorting:
+  /// YouTube Music gives the year and not the date, so it's the most
+  /// precision available.
   final int? year;
 
-  /// Non c'era l'ultima volta che abbiamo guardato.
+  /// Last time we looked: it wasn't there.
   final bool isNew;
 
-  /// Il giorno dell'uscita, quando si e' trovato: vedi
+  /// The release day, when found: see
   /// YoutubeService.releaseDateOf.
   final DateTime? date;
 
@@ -55,8 +55,8 @@ class NewRelease {
     date: d,
   );
 
-  /// Quando ordinarla: la data, o in mancanza meta' del suo anno; senza
-  /// nemmeno l'anno, in fondo.
+  /// When to sort it: the date, or failing that the middle of its year;
+  /// with not even the year, at the bottom.
   DateTime get sortKey =>
       date ?? (year == null ? DateTime(1900) : DateTime(year!, 7));
 
@@ -79,9 +79,9 @@ class FollowsController extends Notifier<List<FollowedArtist>> {
 
   bool isFollowing(String browseId) => state.any((a) => a.browseId == browseId);
 
-  /// Seguendo si registra cio' che l'artista ha pubblicato finora, ma non
-  /// per nasconderlo: serve solo a sapere, la volta dopo, cosa e' comparso
-  /// nel frattempo e metterlo davanti.
+  /// When following, what the artist has published so far is recorded, but
+  /// not to hide it: it only serves to know, next time, what appeared in
+  /// the meantime and put it first.
   Future<void> follow(ArtistPage page) async {
     final storage = ref.read(storageServiceProvider);
     await storage.follow(
@@ -101,29 +101,29 @@ class FollowsController extends Notifier<List<FollowedArtist>> {
   }
 }
 
-/// Le ultime uscite degli artisti che segui.
+/// The latest releases from the artists you follow.
 ///
-/// Mostra le piu' recenti, non solo quelle mai viste. La prima versione
-/// faceva il contrario — seguendo un artista si segnava tutto come gia'
-/// visto, per non inondare la Home della sua discografia — e il risultato
-/// era una sezione che restava vuota finche' quell'artista non pubblicava
-/// qualcosa. Mesi, potenzialmente. Una funzione che sembra rotta e' peggio
-/// di una che ripete qualcosa che conoscevi.
+/// Shows the most recent ones, not only those never seen. The first version
+/// did the opposite — following an artist marked everything as already
+/// seen, so as not to flood Home with their discography — and the result
+/// was a section that stayed empty until that artist published something.
+/// Months, potentially. A feature that looks broken is worse than one that
+/// repeats something you already knew.
 ///
-/// Dalla piu' recente, per giorno d'uscita: vedi sotto.
+/// From the most recent, by release day: see below.
 ///
-/// Costa una richiesta per artista seguito, quindi non si rifa' a ogni
-/// apertura.
-/// Per quante uscite di ogni artista si cerca la data esatta.
+/// It costs one request per followed artist, so it isn't redone on every
+/// open.
+/// How many releases per artist to look up the exact date for.
 const _datedPerArtist = 6;
 
 final latestReleasesProvider = FutureProvider<List<NewRelease>>((ref) async {
-  // Si guarda chi segui, non l'elenco in se': la sincronizzazione ricarica
-  // l'elenco a ogni passata — sul Mac ogni volta che la finestra perde il
-  // fuoco — e un elenco ricaricato e' un oggetto nuovo anche quando dentro
-  // c'e' la stessa gente. Bastava cliccare su un'altra app perche' qui si
-  // riscaricasse la pagina di ogni artista seguito, e intanto in Home la
-  // sezione spariva. Gli id uguali non cambiano niente.
+  // We watch who you follow, not the list itself: sync reloads the list on
+  // every pass — on the Mac each time the window loses focus — and a
+  // reloaded list is a new object even when it holds the same people.
+  // Just clicking on another app was enough to re-download the page of
+  // every followed artist here, and meanwhile the Home section vanished.
+  // Equal ids change nothing.
   ref.watch(followsProvider.select((f) => f.map((a) => a.browseId).join('|')));
   final follows = ref.read(followsProvider);
   if (follows.isEmpty) return const [];
@@ -131,7 +131,7 @@ final latestReleasesProvider = FutureProvider<List<NewRelease>>((ref) async {
   final storage = ref.read(storageServiceProvider);
   final service = ref.read(youtubeServiceProvider);
   final seenIds = <String>{};
-  // Una fila per artista, nell'ordine in cui YouTube Music le restituisce.
+  // One row per artist, in the order YouTube Music returns them.
   final perArtist = <List<NewRelease>>[];
 
   for (final artist in follows) {
@@ -139,13 +139,13 @@ final latestReleasesProvider = FutureProvider<List<NewRelease>>((ref) async {
       final page = await service.getArtistPage(artist.browseId);
       final known = storage.seenReleases(artist.browseId);
       final mine = <NewRelease>[];
-      // Album e singoli alternati, cosi' un artista che pubblica soprattutto
-      // singoli non resta indietro rispetto a uno che fa dischi.
+      // Albums and singles alternating, so an artist who mostly publishes
+      // singles doesn't fall behind one who makes albums.
       final a = page.albums;
       final si = page.singles;
       for (var i = 0; i < (a.length > si.length ? a.length : si.length); i++) {
         for (final r in [if (i < a.length) a[i], if (i < si.length) si[i]]) {
-          // Lo stesso disco puo' comparire sotto due artisti seguiti.
+          // The same album can appear under two followed artists.
           if (!seenIds.add(r.browseId)) continue;
           mine.add(
             NewRelease(
@@ -159,17 +159,17 @@ final latestReleasesProvider = FutureProvider<List<NewRelease>>((ref) async {
       }
       if (mine.isNotEmpty) perArtist.add(mine);
     } catch (_) {
-      // Un artista che non risponde non deve far sparire gli altri.
+      // An artist that doesn't respond mustn't make the others disappear.
     }
   }
 
-  // Dalla piu' recente, per data vera. Prima erano a turno fra gli
-  // artisti — la piu' recente di ciascuno, poi la seconda — e un disco di
-  // tre anni fa di uno finiva davanti al singolo di ieri di un altro.
+  // From the most recent, by real date. Before, they took turns among the
+  // artists — each one's most recent, then the second — and a three-year-old
+  // album by one ended up ahead of another's single from yesterday.
   //
-  // La data esatta la si chiede solo per le prime uscite di ogni artista,
-  // che YouTube Music elenca gia' dalla piu' recente: le altre sono
-  // comunque vecchie. Una volta trovata resta in memoria.
+  // The exact date is only requested for each artist's first releases,
+  // which YouTube Music already lists from the most recent: the others are
+  // old anyway. Once found it stays in memory.
   final candidates = <String>[
     for (final list in perArtist)
       for (final r in list.take(_datedPerArtist)) r.album.browseId,

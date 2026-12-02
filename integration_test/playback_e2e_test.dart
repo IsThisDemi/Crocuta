@@ -9,18 +9,18 @@ import 'package:crocuta/models/track.dart' as track_model;
 import 'package:crocuta/providers.dart';
 import 'package:crocuta/services/storage_service.dart';
 
-/// Test end-to-end su macOS: ricerca reale + riproduzione completa.
-/// Verifica che una canzone superi il minuto senza tagli né riavvii.
+/// End-to-end test on macOS: real search + full playback.
+/// Checks that a song gets past the one-minute mark without cuts or restarts.
 ///
-/// I videoId singoli possono essere flaggati da Google dopo i test ripetuti
-/// (403 da byte 0 = nessuno stream). Per questo ogni brano "FALLITO con 0
-/// stream" viene saltato e si passa al successivo: il criterio è che ALMENO
-/// una canzone suoni fino in fondo.
+/// Individual videoIds can be flagged by Google after repeated tests
+/// (403 from byte 0 = no stream). That's why every track "FAILED with 0
+/// streams" is skipped and the next one is tried: the criterion is that AT
+/// LEAST one song plays all the way through.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
 
-  testWidgets('riproduzione completa e2e', (tester) async {
+  testWidgets('full playback e2e', (tester) async {
     final storage = StorageService();
     await storage.init();
 
@@ -38,11 +38,11 @@ void main() {
     final service = container.read(youtubeServiceProvider);
 
     final results = await service.search('never gonna give you up');
-    expect(results.songs, isNotEmpty, reason: 'nessun risultato di ricerca');
+    expect(results.songs, isNotEmpty, reason: 'no search results');
 
-    // Video di controllo: il brano "Crash Out" di Tinashe (w24EE2ns2UM)
-    // che prima si fermava a 1:04. Ora con l'header X-Goog-Visitor-Id + il
-    // client VISIONOS deve suonare INTERO.
+    // Control video: Tinashe's "Crash Out" (w24EE2ns2UM) which used to
+    // stop at 1:04. Now, with the X-Goog-Visitor-Id header + the VISIONOS
+    // client, it must play IN FULL.
     final control = track_model.Track(
       id: 'w24EE2ns2UM',
       title: 'Tinashe - Crash Out (control)',
@@ -53,7 +53,7 @@ void main() {
 
     for (final track in playable) {
       // ignore: avoid_print
-      print('=== BRANO: ${track.title} (${track.id}) ===');
+      print('=== TRACK: ${track.title} (${track.id}) ===');
       await container.read(playerProvider.notifier).playTrack(track);
 
       var restarts = 0;
@@ -71,19 +71,19 @@ void main() {
             'dur=${st.duration.inSeconds}s err=$lastErr',
           );
         }
-        // Nessuno stream disponibile: brano flaggato, salta.
+        // No stream available: flagged track, skip it.
         if (i >= 3 &&
             st.position == Duration.zero &&
             st.error != null &&
             st.error != '-') {
           // ignore: avoid_print
-          print('ESITO ${track.id}: NESSUN STREAM (flaggato), salto');
+          print('RESULT ${track.id}: NO STREAM (flagged), skipping');
           break;
         }
         if (st.position < lastPos && lastPos > const Duration(seconds: 5)) {
           restarts++;
           // ignore: avoid_print
-          print('!!! RIAVVIO #$restarts da ${lastPos.inSeconds}s');
+          print('!!! RESTART #$restarts from ${lastPos.inSeconds}s');
         }
         lastPos = st.position;
         if (st.position >= const Duration(seconds: 70) && restarts == 0) {
@@ -93,10 +93,10 @@ void main() {
       }
       // ignore: avoid_print
       print(
-        'ESITO ${track.id}: ${ok ? "OK ✓" : "FALLITO (restarts=$restarts, pos=${lastPos.inSeconds}s, err=$lastErr)"}',
+        'RESULT ${track.id}: ${ok ? "OK ✓" : "FAILED (restarts=$restarts, pos=${lastPos.inSeconds}s, err=$lastErr)"}',
       );
       if (ok) return;
     }
-    fail('nessun brano ha superato i 70s senza tagli');
+    fail('no track got past 70s without cuts');
   }, timeout: const Timeout(Duration(minutes: 6)));
 }

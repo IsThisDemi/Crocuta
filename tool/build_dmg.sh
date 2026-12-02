@@ -1,26 +1,26 @@
 #!/usr/bin/env bash
 #
-# Prepara un DMG di Crocuta per un altro Mac Apple Silicon: si apre, si
-# trascina l'app in Applicazioni, fatto.
+# Prepares a Crocuta DMG for another Apple Silicon Mac: open it, drag the
+# app into Applications, done.
 #
-# Solo arm64: la build di Flutter e' universale, e la parte Intel si toglie
-# nella copia per il DMG (ditto --arch arm64). Togliere un'architettura
-# invalida la firma, quindi si rifirma tutto ad-hoc: prima le librerie,
-# poi l'app con le sue autorizzazioni (sandbox e rete) — senza, l'app non
-# potrebbe aprire il proxy dello streaming.
+# arm64 only: Flutter's build is universal, and the Intel part is removed
+# in the copy for the DMG (ditto --arch arm64). Removing an architecture
+# invalidates the signature, so everything is re-signed ad-hoc: first the
+# libraries, then the app with its entitlements (sandbox and network) --
+# without them, the app could not open the streaming proxy.
 #
-# Firma ad-hoc = nessun account sviluppatore a pagamento: al primo avvio
-# macOS la blocca una volta, e il "Leggimi" nel DMG spiega come sbloccarla.
+# Ad-hoc signing = no paid developer account: on first launch macOS blocks
+# it once, and the "Read Me" in the DMG explains how to unblock it.
 #
-# Uso:  ./tool/build_dmg.sh            (ricompila e prepara il DMG)
-#       ./tool/build_dmg.sh --no-build (usa l'app gia' compilata)
+# Usage: ./tool/build_dmg.sh            (rebuilds and prepares the DMG)
+#        ./tool/build_dmg.sh --no-build (uses the already built app)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 [ "${1:-}" = "--no-build" ] || ./tool/build_macos.sh
 
 SRC="build/macos/Build/Products/Release/Crocuta.app"
-[ -d "$SRC" ] || { echo "manca $SRC: compila prima" >&2; exit 1; }
+[ -d "$SRC" ] || { echo "missing $SRC: build first" >&2; exit 1; }
 VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$SRC/Contents/Info.plist")
 OUT="build/dmg"
 DMG="$OUT/Crocuta-$VERSION-apple-silicon.dmg"
@@ -28,41 +28,41 @@ STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 APP="$STAGE/Crocuta.app"
 
-echo "==> copia solo arm64"
+echo "==> copying arm64 only"
 ditto --arch arm64 "$SRC" "$APP"
 
-echo "==> rifirmo ad-hoc"
-# Dall'interno verso l'esterno: una firma esterna vale solo se quelle
-# interne sono gia' valide.
+echo "==> re-signing ad-hoc"
+# From the inside out: an outer signature is only valid if the inner
+# ones are already valid.
 find "$APP/Contents/Frameworks" -maxdepth 1 \( -name "*.framework" -o -name "*.dylib" \) -print0 |
   while IFS= read -r -d '' f; do codesign --force --sign - --timestamp=none "$f"; done
 codesign --force --sign - --timestamp=none \
   --entitlements macos/Runner/Release.entitlements "$APP"
 codesign --verify --deep --strict "$APP"
 
-ln -s /Applications "$STAGE/Applicazioni"
-cat > "$STAGE/Leggimi.txt" <<'TXT'
-CROCUTA — installazione
+ln -s /Applications "$STAGE/Applications"
+cat > "$STAGE/Read Me.txt" <<'TXT'
+CROCUTA — installing
 
-1. Trascina Crocuta nella cartella Applicazioni qui accanto.
-2. Apri Crocuta da Applicazioni.
+1. Drag Crocuta onto the Applications folder next to it.
+2. Open Crocuta from Applications.
 
-Al primo avvio macOS dice che non puo' verificare lo sviluppatore (l'app
-non passa dall'App Store e non e' notarizzata da Apple). Si sblocca una
-volta sola, in uno di questi due modi:
+The first time, macOS says it can't verify the developer (the app doesn't
+come from the App Store and isn't notarized by Apple). You unblock it once,
+in one of these two ways:
 
-  A) Impostazioni di Sistema > Privacy e sicurezza: in fondo compare
-     "Crocuta e' stata bloccata": premi "Apri comunque" e conferma.
+  A) System Settings > Privacy & Security: at the bottom it says
+     "Crocuta was blocked": click "Open Anyway" and confirm.
 
-  B) Se invece dice che l'app "e' danneggiata", apri il Terminale e scrivi:
+  B) If it says instead that the app "is damaged", open Terminal and type:
         xattr -dr com.apple.quarantine /Applications/Crocuta.app
-     poi riapri Crocuta.
+     then open Crocuta again.
 
-Serve un Mac Apple Silicon (M1 o successivo) con macOS 14 o piu' recente.
-Il vetro "Liquid Glass" vero compare da macOS 26 in poi.
+It needs an Apple Silicon Mac (M1 or later) with macOS 14 or newer.
+The real Liquid Glass look appears from macOS 26 onwards.
 TXT
 
 mkdir -p "$OUT"
 rm -f "$DMG"
 hdiutil create -volname "Crocuta" -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null
-echo "✓ DMG pronto: $DMG ($(du -h "$DMG" | cut -f1))"
+echo "✓ DMG ready: $DMG ($(du -h "$DMG" | cut -f1))"

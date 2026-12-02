@@ -36,7 +36,7 @@ Future<void> main() async {
   // Initialize media_kit (libmpv) — required before creating any Player.
   MediaKit.ensureInitialized();
 
-  // Su Windows e Linux i messaggi dell'app vanno anche su file.
+  // On Windows and Linux the app's messages also go to a file.
   await AppLog.start();
 
   // Preload the Liquid Glass shaders (non-blocking async I/O).
@@ -44,15 +44,15 @@ Future<void> main() async {
 
   final storage = StorageService();
   if (readmeShotsEnabled) {
-    // Le foto del README su una libreria finta: la vera non si apre.
+    // The README photos on a fake library: the real one doesn't open.
     await openReadmeDemoStorage(storage);
   } else {
     await storage.init();
   }
   await SyncService.load(storage);
-  // Prima che il servizio legga gli abbinamenti: la regola che riconosce
-  // le versioni canzone e' cambiata (v2: anche le radio edit), e i video
-  // che la vecchia aveva scartato vanno riprovati.
+  // Before the service reads the matches: the rule that recognizes
+  // song versions has changed (v2: radio edits too), and the videos
+  // the old one discarded must be retried.
   await storage.retireUnmatchedBefore(2);
 
   runApp(
@@ -77,24 +77,24 @@ class CrocutaApp extends StatelessWidget {
       navigatorKey: rootNavigatorKey,
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
-      // Niente barre di scorrimento, in tutta l'app: sul desktop comparivano
-      // sul bordo di ogni lista e rompevano l'immersione — copertine e
-      // velature che arrivano al bordo, e una striscia grigia sopra. Si
-      // scorre lo stesso, col trackpad, la rotella o trascinando.
+      // No scrollbars, across the whole app: on desktop they appeared
+      // on the edge of every list and broke the immersion — covers and
+      // scrims that reach the edge, and a gray strip over them. You
+      // still scroll, with trackpad, wheel or dragging.
       scrollBehavior: const MaterialScrollBehavior().copyWith(
         scrollbars: false,
       ),
       // builder sits above the Navigator, so the shortcuts apply on every
       // route, including the full-screen player and the lyrics.
-      // L'orologio delle macchie vive, uno per tutta l'app (vedi
-      // SpotMotionHost): qui, sotto il MaterialApp, perche' deve sapere se
-      // il movimento ridotto e' attivo, e sopra ogni pagina e foglio.
+      // The live blobs' clock, one for the whole app (see
+      // SpotMotionHost): here, under the MaterialApp, because it must know whether
+      // reduced motion is on, and above every page and sheet.
       builder: (context, child) => _ReadmeShotsBoundary(
         child: TapOriginTracker(
           child: Consumer(
             builder: (context, ref, child) => SpotMotionHost(
-              // Le macchie si muovono col brano in ascolto, quanto dicono
-              // le Impostazioni.
+              // The blobs move with the track playing, as much as
+              // Settings say.
               beat: ref.read(playerProvider.notifier).beatPulse,
               intensity: ref.watch(spotsMusicProvider),
               child: TextPulse(
@@ -102,10 +102,10 @@ class CrocutaApp extends StatelessWidget {
                 child: child!,
               ),
             ),
-            // Il colore del brano in ascolto per tutto cio' che si apre sopra
-            // le pagine — menu, fogli, avvisi, il player — che vive sul
-            // navigatore radice, fuori dalla shell e dal suo AccentScope. Senza,
-            // i menu del player avevano le icone del viola di ripiego.
+            // The color of the playing track for everything that opens over
+            // the pages — menus, sheets, alerts, the player — which lives on the
+            // root navigator, outside the shell and its AccentScope. Without it,
+            // the player's menus had the icons in the fallback purple.
             child: Consumer(
               builder: (context, ref, child) => AccentScope(
                 artworkUrl: ref.watch(
@@ -127,16 +127,16 @@ class CrocutaApp extends StatelessWidget {
   }
 }
 
-/// Lo Scaffold radice, trasparente, che serve solo a mostrare le SnackBar.
+/// The root Scaffold, transparent, which only serves to show SnackBars.
 ///
-/// ScaffoldMessenger le disegna soltanto nello Scaffold piu' esterno, e
-/// l'app non ne aveva uno: le pagine usano GlassScaffold, che Scaffold non
-/// e'. Cosi' "Playing next", "Sync failed" o l'"Undo" dopo aver tolto un
-/// brano restavano in coda senza comparire — e saltavano fuori tutte
-/// insieme aprendo il player, l'unica schermata con uno Scaffold vero.
+/// ScaffoldMessenger draws them only in the outermost Scaffold, and
+/// the app had none: the pages use GlassScaffold, which is not a
+/// Scaffold. So "Playing next", "Sync failed" or the "Undo" after removing a
+/// track stayed queued without appearing — and all popped up
+/// together on opening the player, the only screen with a real Scaffold.
 ///
-/// Sta sopra il Navigator, quindi vale per ogni pagina, e solleva la
-/// SnackBar sopra tab bar e mini player, che altrimenti la coprirebbero.
+/// It sits above the Navigator, so it applies to every page, and lifts the
+/// SnackBar above the tab bar and mini player, which would otherwise cover it.
 class _SnackBarHost extends ConsumerWidget {
   final Widget child;
 
@@ -158,8 +158,8 @@ class _SnackBarHost extends ConsumerWidget {
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        // La tastiera la gestiscono le pagine: qui ridimensionare sposterebbe
-        // l'intera app, tab bar compresa.
+        // The keyboard is handled by the pages: resizing here would move
+        // the whole app, tab bar included.
         resizeToAvoidBottomInset: false,
         body: child,
       ),
@@ -191,22 +191,22 @@ class _SessionGateState extends ConsumerState<_SessionGate> {
     voiceRequests.addListener(_openVoice);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(playerProvider.notifier).restoreSession();
-      // Siri: pubblica l'indice della libreria e ritira l'eventuale
-      // comando lasciato da un App Intent mentre l'app era spenta.
+      // Siri: publishes the library index and picks up any
+      // command left by an App Intent while the app was off.
       ref.read(siriServiceProvider).start();
-      // Crocuta Connect: questo dispositivo si annuncia sulla rete di casa e
-      // cerca gli altri.
+      // Crocuta Connect: this device announces itself on the home network and
+      // looks for the others.
       unawaited(ref.read(connectServiceProvider).start());
       // Bounded cache housekeeping, off the critical path.
       unawaited(ref.read(songPreloaderProvider).prune());
-      // I video salvati in libreria rivestiti da canzone, in sottofondo.
+      // The videos saved in the library re-dressed as songs, in the background.
       ref.read(libraryTidyProvider);
-      // Una passata all'avvio, cosi' quello che hai aggiunto sull'altro
-      // dispositivo e' gia' li' quando apri la libreria. Silenziosa: se
-      // non e' configurata o la rete manca, non succede niente.
+      // One pass at startup, so what you added on the other
+      // device is already there when you open the library. Silent: if it
+      // is not configured or the network is missing, nothing happens.
       unawaited(runSync(ref));
-      // Una versione nuova su GitHub: qualche secondo dopo l'avvio, a
-      // musica gia' ripartita.
+      // A new version on GitHub: a few seconds after startup, with
+      // music already resumed.
       if (!readmeShotsEnabled &&
           !Platform.environment.containsKey('FLUTTER_TEST')) {
         Future<void>.delayed(const Duration(seconds: 8), () {
@@ -216,8 +216,8 @@ class _SessionGateState extends ConsumerState<_SessionGate> {
     });
 
     _lifecycle = AppLifecycleListener(
-      // "Riproduci X su Crocuta" con l'app gia' aperta ci riporta qui:
-      // il comando e' stato depositato un istante fa e va ritirato ora.
+      // "Play X on Crocuta" with the app already open brings us here:
+      // the command was deposited a moment ago and must be picked up now.
       onResume: () =>
           unawaited(ref.read(siriServiceProvider).takePendingCommand()),
       onInactive: _save,
@@ -233,8 +233,8 @@ class _SessionGateState extends ConsumerState<_SessionGate> {
 
   void _save() {
     ref.read(playerProvider.notifier).persistNow();
-    // E una quando l'app si ferma: e' il momento in cui quello che hai
-    // fatto qui deve partire verso gli altri dispositivi.
+    // And one when the app stops: it is the moment when what you
+    // did here must head out to the other devices.
     unawaited(runSync(ref));
   }
 
@@ -254,9 +254,9 @@ class _SessionGateState extends ConsumerState<_SessionGate> {
   Widget build(BuildContext context) => widget.child;
 }
 
-/// In debug, con `--dart-define=README_SHOTS=...`, avvolge l'app nel
-/// confine che lib/dev/readme_shots.dart fotografa e lancia il giro delle
-/// schermate. Altrimenti non fa niente.
+/// In debug, with `--dart-define=README_SHOTS=...`, wraps the app in the
+/// boundary that lib/dev/readme_shots.dart photographs and launches the tour of the
+/// screens. Otherwise it does nothing.
 class _ReadmeShotsBoundary extends ConsumerStatefulWidget {
   final Widget child;
 

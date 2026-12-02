@@ -14,43 +14,43 @@ import 'stem_mix.dart';
 import 'stem_separator.dart';
 import 'vocal_pause.dart';
 
-/// Il modello di separazione, nelle risorse dell'app.
+/// The separation model, in the app's resources.
 const stemModelAsset = 'assets/models/voc_ft.onnx';
 
-/// Prepara il tratto del brano uscente per un mix con voce e base separate.
+/// Prepares the outgoing track's section for a mix with separated vocals
+/// and backing.
 ///
-/// Solo il tratto che serve, non il brano intero: come in kumone, separare
-/// trenta secondi costa una decina di secondi sul Mac, e c'e' tutto il
-/// brano per farlo. Il risultato non si conserva: ogni transizione si
-/// rifa' da capo, come le altre scelte di AutoMix.
+/// Only the section that is needed, not the whole track: as in kumone,
+/// separating thirty seconds costs about ten seconds on the Mac, and the
+/// whole track is there to do it in. The result is not kept: every
+/// transition is redone from scratch, like AutoMix's other choices.
 class StemService {
   final Future<File?> Function(String audioId) fileFor;
 
   StemService({required this.fileFor});
 
-  /// Il file del tratto uscente per [plan], o null se non si riesce.
+  /// The outgoing section's file for [plan], or null if it fails.
   ///
-  /// Col file torna il piano come l'ha lasciato la voce separata: se lo
-  /// spegnimento della voce cadeva a meta' frase, spostato nella pausa piu'
-  /// vicina (vedi placeVocalHandover), e la riga del registro che lo dice.
-  /// Il tratto e' gia' calcolato col piano nuovo; il tratto dell'entrante va
-  /// chiesto con quello.
+  /// With the file comes the plan as the separated vocals left it: if the
+  /// vocals' switch-off fell mid-phrase, moved to the nearest pause (see
+  /// placeVocalHandover), and the log line that says so. The section is
+  /// already computed with the new plan; the incoming section must be
+  /// requested with that one.
   Future<({File file, BeatMixPlan plan, String note})?> renderOutgoing(
     String audioId,
     BeatMixPlan plan,
   ) => _render(audioId, plan, incoming: false);
 
-  /// Il file del tratto entrante per il passaggio di voce di [plan].
+  /// The incoming section's file for the vocal handover of [plan].
   Future<File?> renderIncoming(String audioId, BeatMixPlan plan) async =>
       (await _render(audioId, plan, incoming: true))?.file;
 
-  /// La base del brano intero, senza voce, per il karaoke: un wav nella
-  /// cartella temporanea, lungo quanto il brano.
+  /// The backing of the whole track, without vocals, for karaoke: a wav in
+  /// the temporary folder, as long as the track.
   ///
-  /// In un isolate a parte, come il mix, ma lanciato a mano: cosi' puo'
-  /// raccontare a che punto e' con [onProgress]. Un brano intero richiede
-  /// decine di secondi, e aspettare senza sapere quanto si legge come un
-  /// blocco.
+  /// In a separate isolate, like the mix, but launched by hand: so it can
+  /// report how far along it is with [onProgress]. A whole track takes tens
+  /// of seconds, and waiting without knowing how long reads like a freeze.
   Future<File?> renderInstrumental(
     String audioId, {
     void Function(double progress)? onProgress,
@@ -92,7 +92,7 @@ class StemService {
     errors.close();
     if (wav == null) return null;
     debugPrint(
-      'karaoke: base di $audioId separata in ${sw.elapsedMilliseconds} ms',
+      'karaoke: backing of $audioId separated in ${sw.elapsedMilliseconds} ms',
     );
     final tmp = await getTemporaryDirectory();
     final file = File('${tmp.path}/karaoke_$audioId.wav');
@@ -100,10 +100,10 @@ class StemService {
     return file;
   }
 
-  /// Il tratto dell'uscente per il cambio secco, con l'eco d'uscita.
+  /// The outgoing track's section for the hard cut, with the exit echo.
   ///
-  /// Niente separazione: solo decodifica e un'eco calcolata, pronta in una
-  /// frazione di secondo.
+  /// No separation: only decoding and a computed echo, ready in a fraction
+  /// of a second.
   Future<File?> renderEchoOut(String audioId, BeatMixPlan plan) async {
     final beat = plan.echoBeat;
     if (beat == null) return null;
@@ -118,7 +118,7 @@ class StemService {
       beat,
       plan.length,
     ));
-    debugPrint('eco: pronta in ${sw.elapsedMilliseconds} ms');
+    debugPrint('echo: ready in ${sw.elapsedMilliseconds} ms');
     final tmp = await getTemporaryDirectory();
     final file = File(
       '${tmp.path}/echo_${audioId}_${DateTime.now().millisecondsSinceEpoch}.wav',
@@ -142,16 +142,16 @@ class StemService {
     final left = TransferableTypedData.fromList([samples.$1]);
     final right = TransferableTypedData.fromList([samples.$2]);
     final sw = Stopwatch()..start();
-    // Top-level e con dati trasferibili: una closure qui si porterebbe
-    // dietro il servizio, che a un altro isolate non si puo' spedire.
+    // Top-level and with transferable data: a closure here would carry the
+    // service along, which cannot be sent to another isolate.
     final (wav, placed, note) = await heavyWork(
       () => Isolate.run(
         () => _separateAndRender(modelBytes, left, right, plan, incoming),
       ),
     );
     debugPrint(
-      'stem: ${incoming ? 'entrante' : 'uscente'} '
-      '${(window.end - window.start).toStringAsFixed(1)} s separati '
+      'stem: ${incoming ? 'incoming' : 'outgoing'} '
+      '${(window.end - window.start).toStringAsFixed(1)} s separated '
       'in ${sw.elapsedMilliseconds} ms',
     );
     final tmp = await getTemporaryDirectory();
@@ -163,12 +163,12 @@ class StemService {
     return (file: file, plan: placed, note: note);
   }
 
-  /// Il tratto [start, end) del brano, stereo float a [stemRate].
+  /// The section [start, end) of the track, stereo float at [stemRate].
   ///
-  /// Con lo stesso lettore nascosto dell'analisi dei battiti, che scrive
-  /// su file invece di suonare. Il salto e' preciso al campione (hr-seek):
-  /// il tratto deve combaciare con quello che il player sta suonando, o il
-  /// cambio di player a inizio mix si sentirebbe.
+  /// With the same hidden reader as the beat analysis, which writes to a
+  /// file instead of playing. The seek is sample-accurate (hr-seek): the
+  /// section must match what the player is playing, or the player swap at
+  /// the start of the mix would be heard.
   Future<(Float32List, Float32List)?> _decode(
     String audioId,
     double start,
@@ -200,8 +200,8 @@ class StemService {
             'aformat=sample_fmts=flt:channel_layouts=stereo]',
       );
       await player.open(mk.Media(file.path));
-      // Un brano intero si decodifica in qualche secondo, un tratto in
-      // meno di uno: il margine e' per i telefoni piu' lenti.
+      // A whole track decodes in a few seconds, a section in less than one:
+      // the margin is for the slower phones.
       await done.future.timeout(Duration(seconds: end == null ? 120 : 30));
       await sub.cancel();
     } finally {
@@ -212,8 +212,8 @@ class StemService {
     try {
       pcm.deleteSync();
     } catch (_) {}
-    // sublistView conta in elementi della sorgente, cioe' byte: fino
-    // all'ultimo fotogramma intero, otto byte per due canali float.
+    // sublistView counts in elements of the source, that is bytes: up to
+    // the last whole frame, eight bytes for two float channels.
     final all = Float32List.sublistView(bytes, 0, bytes.length ~/ 8 * 8);
     final n = all.length ~/ 2;
     final l = Float32List(n), r = Float32List(n);
@@ -225,11 +225,11 @@ class StemService {
   }
 }
 
-/// Nell'isolate: separa, e per l'uscente misura la voce e sposta il suo
-/// spegnimento nella pausa piu' vicina prima di calcolare il tratto — la
-/// voce sola c'e' solo qui, e il tratto va calcolato col piano giusto. Il
-/// piano torna indietro, con la riga del registro; per l'entrante torna
-/// com'era.
+/// In the isolate: separates, and for the outgoing track measures the
+/// vocals and moves their switch-off to the nearest pause before computing
+/// the section (the vocals alone exist only here, and the section must be
+/// computed with the right plan). The plan comes back, with the log line;
+/// for the incoming track it comes back as it was.
 (TransferableTypedData, BeatMixPlan, String) _separateAndRender(
   TransferableTypedData model,
   TransferableTypedData left,
@@ -246,9 +246,9 @@ class StemService {
     var placed = plan;
     var note = '';
     if (!incoming) {
-      // Il tratto separato comincia a outgoingWindow(plan).start, che col
-      // loop dell'eco puo' stare prima del mix: la voce del mix comincia
-      // a outStart, come la legge renderOutgoing.
+      // The separated section starts at outgoingWindow(plan).start, which
+      // with the echo loop may lie before the mix: the mix's vocals start
+      // at outStart, as renderOutgoing reads it.
       final env = vocalEnvelope(
         stems.vocalsL,
         stems.vocalsR,
@@ -274,8 +274,8 @@ class StemService {
   }
 }
 
-/// Il lavoro del karaoke, nell'isolate: separa il brano intero e rimanda
-/// l'avanzamento, poi il wav della sola base.
+/// The karaoke job, in the isolate: separates the whole track and sends
+/// back the progress, then the wav of the backing alone.
 void _instrumentalWorker(
   (
     SendPort,
@@ -293,7 +293,7 @@ void _instrumentalWorker(
       left.materialize().asFloat32List(),
       right.materialize().asFloat32List(),
       onBlock: (p) {
-        // Un messaggio ogni due punti percentuali: di piu' non si vede.
+        // One message every two percentage points: more is not visible.
         if (p - last < 0.02 && p < 1) return;
         last = p;
         port.send(p);

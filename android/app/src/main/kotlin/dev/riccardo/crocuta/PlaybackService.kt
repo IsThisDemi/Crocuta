@@ -7,9 +7,9 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 
 /**
- * Il servizio della musica: tiene la sessione di [NowPlaying] e, mentre
- * suona, l'app in primo piano per Android, cosi' a schermo spento non la
- * chiude. La notifica la disegna Media3.
+ * The music service: holds the [NowPlaying] session and, while
+ * playing, keeps the app in the foreground for Android, so that with
+ * the screen off it doesn't close it. The notification is drawn by Media3.
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
@@ -30,7 +30,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
-    /** Tolta dalle app recenti mentre e' in pausa: niente da tenere vivo. */
+    /** Removed from recent apps while paused: nothing to keep alive. */
     override fun onTaskRemoved(rootIntent: Intent?) {
         if (!NowPlaying.player.isPlayingNow()) stopSelf()
     }

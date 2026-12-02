@@ -5,17 +5,17 @@ import '../design/app_theme.dart';
 import '../design/chrome.dart';
 import 'liquid.dart';
 
-/// La cornice delle pagine di un disco o di una playlist.
+/// The frame of the pages of an album or a playlist.
 ///
-/// Nessuna barra in cima, come nella pagina artista e come in Apple Music:
-/// una barra, anche di vetro, e' una riga stesa sopra la copertina che
-/// ripeteva "Album" sopra un album. Resta il solo tasto indietro, e il
-/// titolo compare nella riga in alto quando la copertina e' scorsa via —
-/// quello lo disegna [MediaDetailPage], che sa dov'e' il titolo grande.
+/// No bar at the top, as on the artist page and as in Apple Music: a bar,
+/// even a glass one, is a row laid over the cover that repeated "Album"
+/// above an album. Only the back button remains, and the title appears in
+/// the top row when the cover has scrolled away; that is drawn by
+/// [MediaDetailPage], which knows where the big title is.
 class DetailScaffold extends StatelessWidget {
   final Widget body;
 
-  /// Pulsanti di vetro in alto a destra, di fronte al tasto indietro.
+  /// Glass buttons at the top right, opposite the back button.
   final List<Widget> actions;
 
   const DetailScaffold({
@@ -24,7 +24,7 @@ class DetailScaffold extends StatelessWidget {
     this.actions = const [],
   });
 
-  /// Di quanto il tasto indietro sta sotto l'area sicura.
+  /// How far the back button sits below the safe area.
   static const double backButtonOffset = AppSpacing.xs;
 
   @override
@@ -68,13 +68,13 @@ class DetailScaffold extends StatelessWidget {
   }
 }
 
-/// Il nero sotto l'orologio, che compare quando la pagina scorre.
+/// The black under the clock, which appears when the page scrolls.
 ///
-/// A pagina ferma non c'e': le testate (la foto dell'artista, la copertina)
-/// devono arrivare fino al bordo dello schermo. Appena si scorre, il nero
-/// della pagina sale sotto la barra di stato, come sotto i titoli piccoli,
-/// e le righe non passano piu' sotto l'ora. Solo dove c'e' una barra di
-/// stato ([hasStatusBarFade]).
+/// With the page still it is not there: the headers (the artist's photo,
+/// the cover) must reach the edge of the screen. As soon as it scrolls, the
+/// page's black rises under the status bar, as under small titles, and the
+/// rows no longer pass under the time. Only where there is a status bar
+/// ([hasStatusBarFade]).
 class StatusBarScrim extends StatefulWidget {
   final Widget child;
 

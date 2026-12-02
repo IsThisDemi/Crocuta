@@ -8,26 +8,26 @@ import '../models/track.dart';
 import 'storage_service.dart';
 import 'listen_cap.dart';
 
-/// Sincronizza libreria e ascolti fra i tuoi dispositivi, passando da una
-/// Web App di Google Apps Script che scrive su un file del tuo Drive.
+/// Syncs library and listens between your devices, through a
+/// Google Apps Script Web App that writes to a file in your Drive.
 ///
-/// Perche' Apps Script: non c'e' niente da pagare ne' da mantenere, gira
-/// sul tuo account e i dati restano su Drive tuo. Il limite da conoscere e'
-/// che una Web App pubblicata "accessibile a chiunque" e' protetta solo
-/// dalla segretezza dell'URL: il segreto condiviso aggiunge una barriera,
-/// ma non e' autenticazione vera. Va bene per preferiti e ascolti, non per
-/// qualcosa che ti dispiacerebbe far leggere.
+/// Why Apps Script: there's nothing to pay for or maintain, it runs on
+/// your account and the data stays in your own Drive. The limit to know
+/// is that a Web App published as "accessible to anyone" is protected only
+/// by the secrecy of the URL: the shared secret adds a barrier,
+/// but it isn't real authentication. Fine for favorites and listens, not for
+/// anything you'd mind having read.
 ///
-/// Indirizzo e segreto NON stanno nel codice: ognuno li scrive nelle
-/// Impostazioni del proprio dispositivo, e l'app si puo' dare agli amici
-/// senza che finiscano tutti sul Drive di chi l'ha compilata. Un `.env`
-/// al momento della compilazione (`--dart-define-from-file=.env`) fa solo
-/// da valore iniziale, la prima volta che l'app parte.
+/// Address and secret are NOT in the code: each person writes them in the
+/// Settings of their own device, and the app can be given to friends
+/// without everything ending up on the Drive of whoever built it. A `.env`
+/// at build time (`--dart-define-from-file=.env`) only serves
+/// as the initial value, the first time the app starts.
 class SyncService {
   static const _envUrl = String.fromEnvironment('CROCUTA_SYNC_URL');
   static const _envSecret = String.fromEnvironment('CROCUTA_SYNC_SECRET');
 
-  /// La configurazione in uso; le Impostazioni e la Libreria la ascoltano.
+  /// The configuration in use; Settings and Library listen to it.
   static final config = ValueNotifier<SyncConfig>(const SyncConfig('', ''));
 
   final StorageService _storage;
@@ -36,16 +36,16 @@ class SyncService {
   SyncService(this._storage, {http.Client? client})
     : _client = client ?? http.Client();
 
-  /// Spenta finche' non ci sono indirizzo e segreto.
+  /// Off until there are an address and a secret.
   static bool get isConfigured => config.value.isComplete;
 
-  /// Il segreto in uso: lo usa anche Crocuta Connect per riconoscere i
-  /// dispositivi della stessa persona.
+  /// The secret in use: Crocuta Connect also uses it to recognize the
+  /// same person's devices.
   static String get secret => config.value.secret;
 
-  /// Carica la configurazione salvata. La prima volta, se la build porta
-  /// un `.env`, lo si adotta e lo si salva: da li' in poi vale quello che
-  /// c'e' sul dispositivo, anche con una build che non ne ha.
+  /// Loads the saved configuration. The first time, if the build carries
+  /// a `.env`, it's adopted and saved: from then on what's on the
+  /// device counts, even with a build that doesn't have one.
   static Future<void> load(StorageService storage) async {
     var url = storage.syncUrl;
     var secret = storage.syncSecret;
@@ -57,17 +57,17 @@ class SyncService {
     config.value = SyncConfig(url ?? '', secret ?? '');
   }
 
-  /// Salva una configurazione nuova; vuota spegne la sincronizzazione.
+  /// Saves a new configuration; an empty one turns sync off.
   static Future<void> configure(StorageService storage, SyncConfig c) async {
     await storage.setSyncConfig(c.url, c.secret);
     config.value = c;
   }
 
-  /// Legge il remoto, fonde, riscrive in locale e rimanda su il risultato.
+  /// Reads the remote, merges, rewrites locally and sends the result back up.
   ///
-  /// Una passata sola per entrambe le direzioni: due dispositivi che si
-  /// sincronizzano a turno convergono sullo stesso stato, perche' ognuno
-  /// carica gia' il risultato della fusione e non solo la propria meta'.
+  /// A single pass for both directions: two devices syncing in
+  /// turn converge on the same state, because each one
+  /// already uploads the merge result and not just its own half.
   Future<SyncOutcome> sync() async {
     if (!isConfigured) return SyncOutcome.disabled;
     try {
@@ -84,7 +84,7 @@ class SyncService {
   }
 
   // -------------------------------------------------------------------
-  // Trasporto
+  // Transport
   // -------------------------------------------------------------------
 
   Future<Map<String, dynamic>> _pull() async {
@@ -94,18 +94,18 @@ class SyncService {
     ).replace(queryParameters: {'secret': c.secret, 'action': 'get'});
     final resp = await _client.get(uri).timeout(const Duration(seconds: 20));
     if (resp.statusCode != 200) {
-      throw Exception('il server ha risposto ${resp.statusCode}');
+      throw Exception('the server responded ${resp.statusCode}');
     }
     final body = jsonDecode(resp.body);
-    if (body is! Map) throw Exception('risposta non riconosciuta');
+    if (body is! Map) throw Exception('unrecognized response');
     return Map<String, dynamic>.from(body);
   }
 
   Future<void> _push(Map<String, dynamic> data) async {
     final c = config.value;
     final uri = Uri.parse(c.url);
-    // Apps Script risponde con un redirect alla propria origine: il client
-    // lo segue da se', ma solo se il corpo e' semplice testo.
+    // Apps Script answers with a redirect to its own origin: the client
+    // follows it by itself, but only if the body is plain text.
     final resp = await _client
         .post(
           uri,
@@ -113,19 +113,17 @@ class SyncService {
           body: jsonEncode({'secret': c.secret, 'action': 'put', 'data': data}),
         )
         .timeout(const Duration(seconds: 20));
-    // Si accetta qualunque esito sotto 400, non solo 200: Apps Script
-    // risponde alla POST con un redirect verso googleusercontent e una
-    // pagina HTML, mentre la scrittura e' gia' avvenuta. Pretendere 200
-    // avrebbe fatto fallire una sincronizzazione riuscita.
+    // Any outcome below 400 is accepted, not only 200: Apps Script
+    // answers the POST with a redirect to googleusercontent and an HTML
+    // page, while the write has already happened. Demanding 200
+    // would have made a successful sync fail.
     if (resp.statusCode >= 400) {
-      throw Exception(
-        'il server ha rifiutato il salvataggio (${resp.statusCode})',
-      );
+      throw Exception('the server refused the save (${resp.statusCode})');
     }
   }
 
   // -------------------------------------------------------------------
-  // Istantanea locale
+  // Local snapshot
   // -------------------------------------------------------------------
 
   Map<String, dynamic> _snapshot() => {
@@ -152,7 +150,7 @@ class SyncService {
   };
 
   // -------------------------------------------------------------------
-  // Fusione
+  // Merge
   // -------------------------------------------------------------------
 
   static Map<String, int> _ts(Map<String, dynamic> side, String box, String k) {
@@ -164,13 +162,13 @@ class SyncService {
     };
   }
 
-  /// Fonde due istantanee.
+  /// Merges two snapshots.
   ///
-  /// La regola e' sempre la stessa: per ogni voce vince la data piu'
-  /// recente fra "aggiunta" e "cancellata", da qualunque dispositivo
-  /// arrivi. E' per questo che le cancellazioni sono registrate: senza,
-  /// bastava che un dispositivo non avesse mai saputo della rimozione
-  /// perche' la rimandasse su e il preferito tornasse da solo.
+  /// The rule is always the same: for each entry the most recent date
+  /// between "added" and "deleted" wins, whichever device it comes
+  /// from. That's why deletions are recorded: without that, it was enough
+  /// for one device to never have heard of the removal
+  /// to send it back up and the favorite would return on its own.
   static Map<String, dynamic> _merge({
     required Map<String, dynamic> local,
     required Map<String, dynamic> remote,
@@ -192,8 +190,8 @@ class SyncService {
       for (final side in [remote, local]) {
         for (final raw in (side[key] as List?) ?? const []) {
           final t = Track.fromJson(Map<String, dynamic>.from(raw as Map));
-          // Il locale passa per secondo e quindi vince sulle copie, ma solo
-          // fondendosi: una copertina di ripiego non scalza quella vera.
+          // Local goes second and so wins over the copies, but only
+          // by merging: a fallback cover doesn't dislodge the real one.
           byId[t.id] = byId[t.id]?.refreshedFrom(t) ?? t;
         }
       }
@@ -213,9 +211,9 @@ class SyncService {
       _put(out, 'graves', kind, graves);
     }
 
-    // Playlist: per ognuna vince la versione con la data piu' recente,
-    // intera. Fondere i brani di due versioni diverse della stessa playlist
-    // produrrebbe un ordine che nessuno dei due ha scelto.
+    // Playlists: for each one the version with the most recent date wins,
+    // whole. Merging the tracks of two different versions of the same playlist
+    // would produce an order that neither device chose.
     final plMarks = _maxOf(
       _ts(local, 'marks', 'pl'),
       _ts(remote, 'marks', 'pl'),
@@ -252,9 +250,9 @@ class SyncService {
     });
     _put(out, 'graves', 'pl', plGraves);
 
-    // Artisti seguiti: presenza e basta, nessun contenuto da fondere.
-    // Vale la stessa regola: vince la data piu' recente fra seguito e
-    // smesso di seguire.
+    // Followed artists: presence only, no content to merge.
+    // The same rule applies: the most recent date between followed and
+    // unfollowed wins.
     final arMarks = _maxOf(
       _ts(local, 'marks', 'artist'),
       _ts(remote, 'marks', 'artist'),
@@ -284,28 +282,28 @@ class SyncService {
     });
     _put(out, 'graves', 'artist', arGraves);
 
-    // Com'erano fatti i brani ascoltati: senza, un ascolto fatto
-    // sull'altro dispositivo contava nel totale ma non in classifica.
+    // What the listened tracks looked like: without it, a listen made
+    // on the other device counted in the total but not in the ranking.
     final statTracks = {
       ...((remote['statTracks'] as Map?) ?? const {}),
       ...((local['statTracks'] as Map?) ?? const {}),
     };
-    // Il tetto di ogni ascolto, dalla durata del brano. Anche qui e non
-    // solo quando si registra: la fusione tiene il valore piu' alto dei
-    // due dispositivi, e un ascolto sbagliato rimasto sull'altro tornerebbe
-    // a ogni passata.
+    // The cap of each listen, from the track's duration. Here too and not
+    // only when recording: the merge keeps the higher value of the
+    // two devices, and a wrong listen left on the other one would come back
+    // on every pass.
     int capOf(String id) {
       final t = statTracks[id];
       return listenCap(t is Map ? (t['duration'] as num?)?.toInt() : null);
     }
 
-    // Statistiche: si tiene il valore piu' alto per ogni campo.
+    // Statistics: the higher value is kept for each field.
     //
-    // Non e' la somma, di proposito: sommare due dispositivi che si sono
-    // gia' sincronizzati conterebbe due volte gli stessi ascolti, e il
-    // numero crescerebbe da solo a ogni passata. Il massimo sottostima
-    // quando ascolti lo stesso brano su due dispositivi senza
-    // sincronizzare in mezzo, ed e' un errore che non si accumula.
+    // Not the sum, on purpose: summing two devices that have already
+    // synced would count the same listens twice, and the
+    // number would grow by itself on every pass. The maximum underestimates
+    // when you listen to the same track on two devices without
+    // syncing in between, and that's an error that doesn't accumulate.
     final stats = <String, Map<String, dynamic>>{};
     for (final side in [local, remote]) {
       final raw = (side['stats'] as Map?) ?? const {};
@@ -325,12 +323,12 @@ class SyncService {
     }
     out['stats'] = stats;
 
-    // Il registro dei singoli ascolti: qui si puo' unire, non solo prendere
-    // il massimo. Un ascolto e' un brano partito in un certo secondo, e lo
-    // stesso ascolto che torna indietro da Drive e' lo stesso, non un
-    // altro: l'unione non conta mai due volte, per quante passate si
-    // facciano. Due dispositivi che fanno partire lo stesso brano nello
-    // stesso secondo sono l'unico caso che si perde.
+    // The log of single listens: here we can union, not just take
+    // the maximum. A listen is a track that started at a certain second, and the
+    // same listen coming back from Drive is the same one, not
+    // another: the union never counts twice, however many passes
+    // are made. Two devices starting the same track in the
+    // same second are the only case that gets lost.
     final log = <String, Map<int, int>>{};
     for (final side in [local, remote]) {
       final raw = (side['log'] as Map?) ?? const {};
@@ -384,7 +382,7 @@ class SyncService {
   }
 
   // -------------------------------------------------------------------
-  // Scrittura locale
+  // Local write
   // -------------------------------------------------------------------
 
   Future<void> _restore(Map<String, dynamic> data) async {
@@ -415,10 +413,10 @@ class SyncService {
             [((p as List)[0] as num).toInt(), (p[1] as num).toInt()],
         ],
     };
-    // Si riscrive solo se l'altro dispositivo ha portato qualcosa: la
-    // fusione contiene sempre almeno tutto il locale, quindi a parita' di
-    // numero e' lo stesso registro, e riscriverlo a ogni passata — sul Mac
-    // a ogni cambio di finestra — sarebbe lavoro buttato.
+    // Rewrite only if the other device brought something: the
+    // merge always contains at least all of the local, so at equal
+    // count it's the same log, and rewriting it on every pass — on the Mac
+    // on every window change — would be wasted work.
     final merged = log.values.fold<int>(0, (n, l) => n + l.length);
     if (merged != _storage.playLogLength) await _storage.replacePlayLog(log);
     await _storage.addStatTracks({
@@ -431,7 +429,7 @@ class SyncService {
     }
   }
 
-  /// Esposta per i test: la fusione e' la parte che vale la pena provare.
+  /// Exposed for tests: the merge is the part worth testing.
   static Map<String, dynamic> mergeForTest({
     required Map<String, dynamic> local,
     required Map<String, dynamic> remote,
@@ -440,7 +438,7 @@ class SyncService {
 
 enum SyncOutcome { done, failed, disabled }
 
-/// Dove sta lo script e con quale segreto gli si parla.
+/// Where the script is and which secret is used to talk to it.
 class SyncConfig {
   final String url;
   final String secret;
@@ -449,16 +447,16 @@ class SyncConfig {
 
   bool get isComplete => url.isNotEmpty && secret.isNotEmpty;
 
-  /// Il codice da incollare sull'altro dispositivo: indirizzo e segreto in
-  /// una riga sola, cosi' sul telefono non si ricopia un URL lungo a mano.
+  /// The code to paste on the other device: address and secret in
+  /// one line, so on the phone a long URL isn't copied by hand.
   String get setupCode =>
       'crocuta:${base64Url.encode(utf8.encode(jsonEncode({'u': url, 's': secret})))}';
 
-  /// Il contrario di [setupCode]; `null` se il testo non e' un codice.
+  /// The opposite of [setupCode]; `null` if the text isn't a code.
   static SyncConfig? fromSetupCode(String text) {
     final t = text.trim();
-    // Il prefisso senza badare alle maiuscole: le tastiere dei telefoni
-    // mettono la maiuscola a inizio frase. Il resto no: e' base64.
+    // The prefix regardless of case: phone keyboards
+    // capitalize the start of a sentence. The rest doesn't: it's base64.
     if (!t.toLowerCase().startsWith('crocuta:')) return null;
     try {
       final m = jsonDecode(

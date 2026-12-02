@@ -1,7 +1,7 @@
-# ONNX Runtime per Linux: nessun codice da compilare, solo la libreria
-# precompilata di Microsoft (1.30, x64 o arm64), che tool/build_linux.sh
-# scarica qui con l'impronta controllata e che finisce nella cartella lib
-# accanto all'eseguibile.
+# ONNX Runtime for Linux: no code to compile, just Microsoft's prebuilt
+# library (1.30, x64 or arm64), which tool/build_linux.sh downloads here
+# with the checksum verified and which ends up in the lib folder next to
+# the executable.
 cmake_minimum_required(VERSION 3.10)
 
 set(PROJECT_NAME "onnxruntime")

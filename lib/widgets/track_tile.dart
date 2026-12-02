@@ -15,7 +15,7 @@ String formatDuration(Duration? d) {
   if (d == null) return '--:--';
   final h = d.inHours;
   final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-  // Senza lo zero davanti ai minuti: "2:55", non "02:55".
+  // Without a leading zero on the minutes: "2:55", not "02:55".
   if (h > 0) {
     final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
     return '$h:$m:$s';
@@ -40,39 +40,39 @@ class TrackTile extends ConsumerWidget {
   final bool isCurrent;
   final bool isPlaying;
 
-  /// Extra entries appended to the context menu, e.g. "Rimuovi dalla coda".
+  /// Extra entries appended to the context menu, e.g. "Remove from queue".
   final List<TrackMenuAction> extraMenuActions;
 
   /// Lists that genuinely should not offer the menu can opt out.
   final bool enableContextMenu;
 
-  /// Scorrere la riga di lato: a destra "riproduci dopo", a sinistra
-  /// "aggiungi alla coda". Spento dove non ha senso — nella coda stessa,
-  /// aggiungere alla coda duplicherebbe il brano che stai guardando.
+  /// Swiping the row sideways: right is "play next", left is "add to
+  /// queue". Off where it makes no sense — in the queue itself, adding to
+  /// the queue would duplicate the track you are looking at.
   final bool enableSwipeActions;
 
-  /// Quando c'e', scorrere a sinistra toglie il brano dalla raccolta invece
-  /// di aggiungerlo alla coda, e la riga se ne va davvero.
+  /// When present, swiping left removes the track from the collection
+  /// instead of adding it to the queue, and the row really goes away.
   final VoidCallback? onSwipeRemove;
 
-  /// Il numero della traccia al posto della copertina.
+  /// The track number in place of the cover.
   ///
-  /// Solo negli album: li' ogni riga ripeteva la stessa identica copertina,
-  /// cioe' un quadrato che non diceva niente ripetuto quattordici volte.
-  /// Apple ci mette il numero, che invece dice dove sei nel disco.
+  /// Only in albums: there every row repeated the exact same cover, i.e. a
+  /// square that said nothing repeated fourteen times. Apple puts the
+  /// number, which does tell you where you are in the record.
   final int? number;
 
-  /// L'artista del disco, nelle righe di un album.
+  /// The album's artist, in the rows of an album.
   ///
-  /// La riga allora si fa come in Apple: il titolo, e sotto gli interpreti
-  /// solo quando non sono gli stessi del disco — in "early life crisis"
-  /// ogni riga ripeteva "Nettspend", e l'unica informazione vera era
-  /// l'ospite di "pain talk". Riproduzioni e durata vanno a destra.
+  /// The row is then built like Apple's: the title, and below the performers
+  /// only when they aren't the same as the album's — in "early life crisis"
+  /// every row repeated "Nettspend", and the only real information was the
+  /// guest on "pain talk". Plays and duration go to the right.
   final String? albumArtist;
 
-  /// Riproduzioni e durata a destra, in colonne allineate, invece della
-  /// durata in coda agli interpreti: la disposizione delle pagine di una
-  /// raccolta — album, playlist, brani piaciuti — perche' si somiglino.
+  /// Plays and duration on the right, in aligned columns, instead of the
+  /// duration trailing the performers: the layout of the pages of a
+  /// collection — album, playlist, liked songs — so that they look alike.
   final bool columns;
 
   const TrackTile({
@@ -93,7 +93,7 @@ class TrackTile extends ConsumerWidget {
     this.columns = false,
   });
 
-  /// Stesso nome, a meno di maiuscole e spazi.
+  /// Same name, ignoring case and spaces.
   static bool _sameArtist(String a, String b) =>
       a.trim().toLowerCase() == b.trim().toLowerCase();
 
@@ -120,8 +120,8 @@ class TrackTile extends ConsumerWidget {
         track.author,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        // Gli interpreti nel colore del disco spento, come sotto le
-        // copertine: la riga si legge in due toni, il brano e di chi e'.
+        // The performers in the muted album color, like under the covers:
+        // the row reads in two tones, the track and whose it is.
         style: context.texts.bodyMedium?.copyWith(
           color: context.colors.accentMuted,
           fontWeight: onArtistTap != null ? FontWeight.w600 : null,
@@ -134,8 +134,8 @@ class TrackTile extends ConsumerWidget {
             width: 34,
             height: 52,
             child: Center(
-              // Il brano che suona prende le barrette al posto del numero:
-              // la riga dice che e' questa.
+              // The playing track gets the little bars in place of the number:
+              // the row says it's this one.
               child: isCurrent
                   ? EqualizerBars(color: accent, animating: isPlaying)
                   : Text(
@@ -149,14 +149,14 @@ class TrackTile extends ConsumerWidget {
           )
         : SizedBox.square(
             dimension: 56,
-            // Una macchia piccola sta piu' tonda (wobble 0.6): a 56px una
-            // forma molto storta si legge come un errore. Il seme e'
-            // l'indirizzo della copertina, come in [SpotThumbnail], cosi' la
-            // riga ha la stessa macchia della coda e del dettaglio.
+            // A small blob sits rounder (wobble 0.6): at 56px a very lopsided
+            // shape reads as a mistake. The seed is the cover's address, as
+            // in [SpotThumbnail], so the row has the same blob as the queue
+            // and the detail.
             child: Spot(
               seed: track.thumbnailUrl,
               wobble: 0.6,
-              // Il brano in ascolto ha il contorno nel colore del brano.
+              // The track being listened to has an outline in the track's color.
               rim: isCurrent ? accent : Colors.white.withValues(alpha: 0.08),
               rimWidth: isCurrent ? 2.5 : 1.2,
               child: Stack(
@@ -183,8 +183,8 @@ class TrackTile extends ConsumerWidget {
         : Row(
             children: [
               Flexible(child: titleText),
-              // Nell'album il bollino segue il titolo: sotto, la riga degli
-              // interpreti di solito non c'e'.
+              // In the album the badge follows the title: below, the row of
+              // performers usually isn't there.
               if (track.isExplicit) ...[
                 const SizedBox(width: AppSpacing.xs),
                 const _ExplicitBadge(),
@@ -195,8 +195,8 @@ class TrackTile extends ConsumerWidget {
     final Widget? subtitle = album == null
         ? Row(
             children: [
-              // Il bollino sta davanti agli interpreti, non accanto al
-              // titolo: li' competerebbe con il nome del brano.
+              // The badge sits before the performers, not next to the title:
+              // there it would compete with the track name.
               if (track.isExplicit) ...[
                 const _ExplicitBadge(),
                 const SizedBox(width: AppSpacing.xxs),
@@ -210,15 +210,15 @@ class TrackTile extends ConsumerWidget {
         ? null
         : artistText;
 
-    // Le riproduzioni in colonna a destra: dentro la riga dei metadati si
-    // contenderebbero lo spazio con il nome degli artisti.
+    // The plays in a column on the right: inside the metadata row they
+    // would contend for space with the artists' names.
     final Widget end =
         trailing ??
         (album == null && !columns
             ? _Plays(track: track)
-            // La durata sopra, chiara e col carattere dei titoli, e sotto gli
-            // ascolti nel colore del brano: la stessa struttura di titolo e
-            // artista a sinistra.
+            // The duration on top, light and in the titles' typeface, and
+            // below the plays in the track's color: the same structure as
+            // title and artist on the left.
             : SizedBox(
                 width: 78,
                 child: Column(
@@ -232,8 +232,8 @@ class TrackTile extends ConsumerWidget {
                         fontFeatures: AppTypography.tabular,
                       ),
                     ),
-                    // Senza ascolti la riga sotto resta vuota: cosi' la
-                    // durata sta sempre all'altezza del titolo.
+                    // Without plays the row below stays empty: that way the
+                    // duration is always level with the title.
                     if (track.playsShort == null)
                       const SizedBox(height: 20)
                     else
@@ -273,15 +273,16 @@ class TrackTile extends ConsumerWidget {
   }
 }
 
-/// Le due azioni a scorrimento, come in Apple Music.
+/// The two swipe actions, like in Apple Music.
 ///
-/// La riga non se ne va: `confirmDismiss` esegue l'azione e risponde di no,
-/// cosi' torna al suo posto. Dismissible e' fatto per togliere, ma qui la
-/// sua fisica serve solo a dare al gesto soglia e ritorno elastico.
+/// The row doesn't go away: `confirmDismiss` performs the action and answers
+/// no, so it returns to its place. Dismissible is made for removing, but
+/// here its physics only serve to give the gesture a threshold and an
+/// elastic return.
 ///
-/// La chiave non deve essere unica nella lista: il Dismissible e' l'unico
-/// figlio di questa riga, quindi non ha fratelli con cui confondersi —
-/// anche quando lo stesso brano compare due volte.
+/// The key doesn't have to be unique in the list: the Dismissible is the
+/// only child of this row, so it has no siblings to be confused with —
+/// even when the same track appears twice.
 class _Swipe extends ConsumerWidget {
   final Track track;
   final Widget child;
@@ -317,8 +318,8 @@ class _Swipe extends ConsumerWidget {
               label: 'Add to queue',
               alignment: Alignment.centerRight,
             ),
-      // Togliere va solo a sinistra, e la riga esce davvero: chi la toglie
-      // la leva anche dalla lista nello stesso fotogramma.
+      // Removing only goes left, and the row really goes away: whoever
+      // removes it also takes it out of the list in the same frame.
       onDismissed: (_) => onRemove?.call(),
       confirmDismiss: (direction) async {
         if (onRemove != null && direction == DismissDirection.endToStart) {
@@ -331,8 +332,8 @@ class _Swipe extends ConsumerWidget {
         } else {
           player.addToQueue(track);
         }
-        // La riga torna indietro subito: senza un riscontro l'azione
-        // sembrerebbe non essere successa.
+        // The row comes back right away: without feedback the action
+        // would seem not to have happened.
         HapticFeedback.mediumImpact();
         showToast(
           next ? 'Playing Next' : 'Added to Queue',
@@ -383,7 +384,7 @@ class _SwipeBackground extends StatelessWidget {
   }
 }
 
-/// Il numero di riproduzioni del brano, quando YouTube Music lo dichiara.
+/// The number of plays of the track, when YouTube Music declares it.
 class _Plays extends StatelessWidget {
   final Track track;
 
@@ -394,8 +395,8 @@ class _Plays extends StatelessWidget {
     final plays = track.playsShort;
     if (plays == null) return const SizedBox.shrink();
     final color = context.colors.accentMuted;
-    // Gli ascolti nel colore del brano, con il piccolo triangolo del play
-    // davanti: si capisce cosa conta quel numero senza scriverlo.
+    // The plays in the track's color, with the small play triangle in front:
+    // it's clear what that number counts without writing it out.
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -417,10 +418,10 @@ class _Plays extends StatelessWidget {
   }
 }
 
-/// Il bollino di contenuto esplicito.
+/// The explicit-content badge.
 ///
-/// Un glifo, non la parola: e' la convenzione di ogni app musicale, e in
-/// una riga alta quaranta punti una parola intera non ci sta.
+/// A glyph, not the word: it's the convention of every music app, and in a
+/// row forty points tall a whole word doesn't fit.
 class _ExplicitBadge extends StatelessWidget {
   const _ExplicitBadge();
 
@@ -449,10 +450,10 @@ class _ExplicitBadge extends StatelessWidget {
   }
 }
 
-/// La riga di un brano: niente fondo, niente separatori, niente riquadro
-/// al passaggio del mouse. Col mouse sopra la copertina si ingrandisce un
-/// poco e titolo e artista scivolano appena a destra: la riga si sporge
-/// verso di te. Premendo, la copertina si stringe.
+/// A track row: no background, no separators, no box on mouse hover. With
+/// the mouse over, the cover grows slightly and title and artist slide a
+/// little to the right: the row leans toward you. When pressed, the cover
+/// shrinks.
 class _TrackRow extends StatefulWidget {
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;

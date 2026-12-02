@@ -14,16 +14,16 @@ void main() {
   ];
   final dates = {'p': 5000000, 'y': 6000000};
 
-  test('niente doppioni: stesso id, stesso brano con id diverso, ripetuti', () {
+  test('no duplicates: same id, same song with another id, repeats', () {
     final plan = planLibraryImport(
       existing: crocuta,
       existingAddedAt: dates,
       incoming: [
-        _t('y', 'ON NOTHING', 'Yeat'), // stesso id
-        // Lo stesso brano, preso dal videoclip.
+        _t('y', 'ON NOTHING', 'Yeat'), // same id
+        // The same song, taken from the music video.
         _t('p-video', 'Passion (Official Video)', 'PinkPantheress'),
         _t('a', 'After the Storm (feat. Tyler)', 'Kali Uchis'),
-        _t('a2', 'After The Storm', 'Kali Uchis, Tyler'), // ripetuto
+        _t('a2', 'After The Storm', 'Kali Uchis, Tyler'), // repeated
         _t('b', 'Homewrecker', 'MARINA'),
       ],
       now: 9000000,
@@ -31,7 +31,7 @@ void main() {
     expect(plan.tracks.map((t) => t.id), ['a', 'b']);
   });
 
-  test('gli importati vengono dopo quelli di Crocuta, nel loro ordine', () {
+  test('imported ones come after Crocuta\'s, in their own order', () {
     final plan = planLibraryImport(
       existing: crocuta,
       existingAddedAt: dates,
@@ -42,7 +42,7 @@ void main() {
       ],
       now: 9000000,
     );
-    // Tutti prima del piu' vecchio di Crocuta, e in ordine decrescente.
+    // All before Crocuta's oldest, and in decreasing order.
     expect(plan.addedAt, [4999000, 4998000, 4997000]);
 
     final all = [...plan.tracks.reversed, ...crocuta];
@@ -60,7 +60,7 @@ void main() {
     ]);
   });
 
-  test('senza piaciuti su Crocuta si parte da adesso', () {
+  test('with no liked songs on Crocuta it starts from now', () {
     final plan = planLibraryImport(
       existing: const [],
       existingAddedAt: const {},
@@ -70,7 +70,7 @@ void main() {
     expect(plan.addedAt, [8999000]);
   });
 
-  test('i piaciuti senza data restano sopra gli importati, nel loro ordine', () {
+  test('undated liked songs stay above the imported ones, in order', () {
     final existing = [
       _t('nuovo', 'Nuovo', 'X'),
       _t('vecchio1', 'Vecchio uno', 'X'),
@@ -90,7 +90,7 @@ void main() {
     final all = [...existing, ...plan.tracks];
     expect(recentlyAdded(all, merged).map((t) => t.id), [
       'nuovo',
-      // Nell'ordine in cui "Recently Added" li mostrava gia'.
+      // In the order "Recently Added" already showed them.
       'vecchio2',
       'vecchio1',
       'a',

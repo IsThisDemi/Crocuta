@@ -17,17 +17,17 @@ import '../widgets/large_title.dart';
 import '../widgets/spot_controls.dart';
 import '../widgets/section_header.dart';
 
-/// La coda, con la forma di quella di Apple Music.
+/// The queue, shaped like Apple Music's.
 ///
-/// In cima il brano che suona e le tre modalita' che decidono cosa viene
-/// dopo; sotto, solo cio' che deve ancora suonare. Prima era un elenco unico
-/// dal primo brano all'ultimo: quelli gia' ascoltati stavano in mezzo a
-/// quelli da ascoltare, e con una coda lunga il brano in corso finiva
-/// fuori schermo — proprio la riga che serve per orientarsi.
+/// At the top the track playing and the three modes that decide what comes
+/// next; below, only what is still to play. Before it was a single list
+/// from the first track to the last: the ones already heard sat among the
+/// ones still to hear, and with a long queue the current track ended up
+/// off screen — exactly the row you need to get oriented.
 class QueueScreen extends ConsumerStatefulWidget {
-  /// Dentro il player, al posto della copertina. Li' brano in corso e
-  /// barre di sistema li ha gia' il player attorno: la coda mostra le
-  /// modalita' e cio' che viene prima e dopo.
+  /// Inside the player, in place of the cover. There the current track and
+  /// the system bars are already provided by the player around it: the queue
+  /// shows the modes and what comes before and after.
   final bool embedded;
 
   const QueueScreen({super.key, this.embedded = false});
@@ -37,7 +37,7 @@ class QueueScreen extends ConsumerStatefulWidget {
 }
 
 class _QueueScreenState extends ConsumerState<QueueScreen> {
-  /// La cronologia sta chiusa: e' la parte che si guarda di rado.
+  /// The history stays closed: it is the part you rarely look at.
   bool _showHistory = false;
 
   @override
@@ -47,28 +47,28 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
     final current = player.currentIndex;
     final notifier = ref.read(playerProvider.notifier);
 
-    // I brani dopo quello in corso, e quelli prima. Senza brano in corso
-    // (coda ripristinata e mai avviata) e' tutto "dopo".
+    // The tracks after the current one, and those before. Without a current
+    // track (queue restored and never started) it is all "after".
     final start = current < 0 ? 0 : current + 1;
     final upcoming = start < queue.length
         ? queue.sublist(start)
         : const <Track>[];
     final history = current > 0 ? queue.sublist(0, current) : const <Track>[];
 
-    // Niente SafeArea: il rientro in cima lo da' topContentInset, che sa
-    // anche quando qualcun altro l'ha gia' messo. Dentro la SubPage aperta
-    // dal brano in riproduzione una SafeArea sommava la propria altezza a
-    // quella della barra di vetro, e la coda si apriva con duecento pixel
-    // di vuoto sopra il titolo.
+    // No SafeArea: the top inset is given by topContentInset, which knows
+    // even when someone else has already added it. Inside the SubPage opened
+    // from the playing track a SafeArea added its own height to
+    // that of the glass bar, and the queue opened with two hundred pixels
+    // of empty space above the title.
     final embedded = widget.embedded;
     return Padding(
-      // Dentro il player la lista sfuma in cima: si scende un poco, cosi'
-      // le modalita' stanno nel tratto pieno e non sotto la sfumatura.
+      // Inside the player the list fades at the top: it goes down a little, so
+      // the modes sit in the solid stretch and not under the fade.
       padding: EdgeInsets.only(
         top: embedded ? AppSpacing.xl : topContentInset(context),
       ),
-      // Colonna centrata: su una finestra larga il contenuto si stirava
-      // da bordo a bordo, con meta' schermo vuoto a destra.
+      // Centered column: on a wide window the content stretched
+      // from edge to edge, with half the screen empty on the right.
       child: ContentWidth(
         maxWidth: ContentWidth.wide,
         child: Column(
@@ -114,8 +114,8 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
                         ? AppSpacing.lg
                         : listBottomPadding(context, ref),
                   ),
-                  // Su desktop la maniglia serve: senza, trascinare una
-                  // riga e scorrere l'elenco sarebbero lo stesso gesto.
+                  // On desktop the handle is needed: without it, dragging a
+                  // row and scrolling the list would be the same gesture.
                   buildDefaultDragHandles: false,
                   header: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -123,10 +123,10 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
                       if (!embedded)
                         if (player.current case final now?)
                           _NowPlaying(track: now, isPlaying: player.isPlaying),
-                      // Le modalita' anche dentro il player: li' gli
-                      // interruttori sono passati nel menu "…", e questo e'
-                      // il posto dove servono, come nella coda di Apple
-                      // Music — si vede subito l'effetto sull'elenco sotto.
+                      // The modes inside the player too: there the
+                      // toggles have moved into the "…" menu, and this is
+                      // the place where they are needed, as in Apple's
+                      // queue — you see the effect on the list below at once.
                       _Modes(player: player),
                       if (history.isNotEmpty) ...[
                         _HistoryToggle(
@@ -145,19 +145,19 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
                       ],
                       _SectionTitle(
                         upcoming.isEmpty ? 'Nothing up next' : 'Up next',
-                        // A caso l'ordine non conta: il prossimo lo sceglie
-                        // la sorte, non la lista.
+                        // With random the order does not matter: the next
+                        // is chosen by chance, not by the list.
                         trailing: upcoming.length > 2 && !player.shuffle
                             ? const _SmartReorderButton()
                             : null,
                       ),
                     ],
                   ),
-                  // Gli indici della lista contano da dopo il brano in
-                  // corso; la coda vera li vuole assoluti. Lo stesso scarto
-                  // su origine e destinazione, quindi la convenzione di
-                  // ReorderableListView resta quella che resolveMove sa
-                  // gia' leggere.
+                  // The list's indices count from after the current
+                  // track; the real queue wants them absolute. The same offset
+                  // on origin and destination, so ReorderableListView's
+                  // convention stays the one resolveMove already
+                  // knows how to read.
                   onReorder: (from, to) =>
                       notifier.moveInQueue(start + from, start + to),
                   itemCount: upcoming.length,
@@ -167,9 +167,9 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
                     return TrackTile(
                       key: ValueKey('${track.id}_$i'),
                       track: track,
-                      // Nella coda "aggiungi alla coda" duplicherebbe il
-                      // brano, e il trascinamento di lato si confonderebbe
-                      // con quello per riordinare.
+                      // In the queue "add to queue" would duplicate the
+                      // track, and the sideways drag would be confused
+                      // with the one for reordering.
                       enableSwipeActions: false,
                       onTap: () => notifier.playAt(i),
                       extraMenuActions: [
@@ -212,7 +212,7 @@ class _QueueScreenState extends ConsumerState<QueueScreen> {
   }
 }
 
-/// Il brano che suona, in cima.
+/// The track playing, at the top.
 class _NowPlaying extends StatelessWidget {
   final Track track;
   final bool isPlaying;
@@ -221,9 +221,9 @@ class _NowPlaying extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Il brano che suona come la cosa piu' grande della coda: la sua
-    // macchia con i satelliti e il titolo grande. E' il punto da cui si
-    // legge tutto quello che viene sotto.
+    // The playing track as the biggest thing in the queue: its
+    // blob with the satellites and the big title. It is the point from which
+    // everything below is read.
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.gutter,
@@ -281,10 +281,10 @@ class _NowPlaying extends StatelessWidget {
   }
 }
 
-/// Shuffle, Repeat e Autoplay, come le tre capsule della coda di Apple.
+/// Shuffle, Repeat and Autoplay, like the three capsules of Apple's queue.
 ///
-/// Stanno qui oltre che nel player perche' e' qui che si decide cosa viene
-/// dopo: guardando la coda si vede anche l'effetto di ognuna.
+/// They are here as well as in the player because this is where what comes
+/// next is decided: looking at the queue you also see the effect of each.
 class _Modes extends ConsumerWidget {
   final PlayerState player;
 
@@ -301,9 +301,9 @@ class _Modes extends ConsumerWidget {
         AppSpacing.gutter,
         AppSpacing.sm,
       ),
-      // Una riga sola, che si stringe se non ci sta: e' una frase,
-      // "shuffle, repeat, autoplay", e a capo su un telefono stretto
-      // diventava una parola sola sotto le altre due.
+      // A single row, which tightens if it does not fit: it is a sentence,
+      // "shuffle, repeat, autoplay", and wrapped on a narrow phone
+      // it became a single word under the other two.
       child: Align(
         alignment: Alignment.centerLeft,
         child: FittedBox(
@@ -329,8 +329,8 @@ class _Modes extends ConsumerWidget {
                 active: player.repeat != RepeatMode.off,
                 onTap: notifier.toggleRepeat,
               ),
-              // L'infinito: quando la coda finisce, continua con brani simili
-              // invece di fermarsi.
+              // The infinite: when the queue ends, it continues with similar
+              // tracks instead of stopping.
               _ModePill(
                 icon: Icons.all_inclusive_rounded,
                 label: 'Autoplay',
@@ -360,9 +360,9 @@ class _ModePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Una parola che si accende: spenta e' grigia, accesa prende il colore
-    // del brano e la sua macchiolina davanti. Niente capsule: le tre
-    // modalita' si leggono come una frase, "shuffle, repeat, autoplay".
+    // A word that lights up: off it is grey, on it takes the track's
+    // colour and its little blob in front. No capsules: the three
+    // modes read as a sentence, "shuffle, repeat, autoplay".
     final colors = context.colors;
     final fg = active ? colors.accent : colors.textFaint;
     return Semantics(
@@ -457,9 +457,9 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-/// Riordina cio' che viene dopo, per tempo e tonalita': con AutoMix ogni
-/// passaggio scorre meglio. Il brano in corso resta dov'e'. Mentre analizza
-/// il pulsante si riempie; premuto di nuovo, annulla.
+/// Reorders what comes next, by tempo and key: with AutoMix every
+/// transition flows better. The current track stays where it is. While it
+/// analyzes the button fills up; pressed again, it cancels.
 class _SmartReorderButton extends ConsumerWidget {
   const _SmartReorderButton();
 

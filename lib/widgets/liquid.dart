@@ -142,22 +142,22 @@ class GlassCircleIconButton extends StatefulWidget {
   final Color? iconColor;
   final Color? background;
 
-  /// Queste icone da sole non si spiegano: senza etichetta nessuno indovina
-  /// cosa sia il crossfade o la radio.
+  /// These icons can't explain themselves alone: without a label nobody
+  /// guesses what the crossfade or the radio is.
   final String? tooltip;
 
-  /// Vetro di sistema invece di quello disegnato da Flutter.
+  /// System glass instead of the one drawn by Flutter.
   ///
-  /// Di norma si': tab bar, brano in riproduzione e barre in alto sono tutti
-  /// `NativeGlass`, e un tasto indietro fatto con lo shader del pacchetto
-  /// accanto a loro si legge come un materiale diverso — piu' piatto, con
-  /// un bordo suo. E' la stessa ragione per cui quelle barre esistono al
-  /// posto di quelle del pacchetto.
+  /// Normally yes: tab bar, now-playing and top bars are all
+  /// `NativeGlass`, and a back button made with the package's shader
+  /// next to them reads as a different material: flatter, with
+  /// its own border. It's the same reason those bars exist
+  /// instead of the package's.
   ///
-  /// `false` solo per i tasti che stanno dentro una lista che scorre: ogni
-  /// vetro di sistema e' una platform view, e spostarne mezza dozzina a
-  /// ogni fotogramma su iPhone e' un costo che la schermata in
-  /// riproduzione, appena liberata dagli scatti, non deve riprendersi.
+  /// `false` only for buttons inside a scrolling list: every
+  /// system glass is a platform view, and moving half a dozen of them
+  /// every frame on iPhone is a cost that the now-playing screen,
+  /// just freed from jank, must not take back.
   final bool native;
 
   const GlassCircleIconButton({
@@ -175,10 +175,10 @@ class GlassCircleIconButton extends StatefulWidget {
   State<GlassCircleIconButton> createState() => _GlassCircleIconButtonState();
 }
 
-/// In Macchia il tasto tondo e' una macchia scura: indietro, statistiche,
-/// impostazioni sono comandi come il play, solo spenti. Col mouse sopra si
-/// accende del colore del brano, con l'icona nera, come il play. La forma
-/// dipende dall'icona: lo stesso comando ha sempre la stessa macchia.
+/// In Macchia the round button is a dark blot: back, stats,
+/// settings are commands like play, just switched off. With the mouse over it
+/// lights up in the song's color, with a black icon, like play. The shape
+/// depends on the icon: the same command always has the same blot.
 class _GlassCircleIconButtonState extends State<GlassCircleIconButton> {
   bool _hover = false;
   bool _down = false;

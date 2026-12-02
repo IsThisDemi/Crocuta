@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Costruisce l'app macOS in release, firmata ad-hoc.
+# Builds the macOS app in release, ad-hoc signed.
 #
 # Uso:  ./tool/build_macos.sh [--debug] [--with-env]
 #
@@ -17,37 +17,37 @@ for arg in "$@"; do
   case "$arg" in
     --debug) MODE="--debug" ;;
     --with-env) WITH_ENV=1 ;;
-    *) echo "opzione sconosciuta: $arg" >&2; exit 1 ;;
+    *) echo "unknown option: $arg" >&2; exit 1 ;;
   esac
 done
 
-# Indirizzo e segreto della sincronizzazione si scrivono nelle Impostazioni
-# dell'app, su ogni dispositivo: la build di serie non ne porta, e si puo'
-# dare agli amici. Con --with-env il .env entra nella build come valore
-# iniziale, adottato e salvato al primo avvio — solo per i tuoi dispositivi.
+# The sync address and secret are written in the app's Settings,
+# on each device: the stock build carries none, and can be
+# given to friends. With --with-env the .env goes into the build as the initial
+# value, adopted and saved on first launch — only for your own devices.
 ENV_FLAG=()
 if [ "$WITH_ENV" = 1 ]; then
-  [ -f .env ] || { echo "--with-env ma manca .env" >&2; exit 1; }
+  [ -f .env ] || { echo "--with-env but .env is missing" >&2; exit 1; }
   ENV_FLAG=(--dart-define-from-file=.env)
-  echo "==> uso .env: build SOLO per i tuoi dispositivi, non da condividere"
+  echo "==> using .env: build ONLY for your own devices, not to be shared"
 fi
 
-# Il modello voce/base di AutoMix, se manca.
+# AutoMix's voice/backing model, if missing.
 ./tool/fetch_models.sh
 
 "$FLUTTER" build macos "$MODE" "${ENV_FLAG[@]}"
 
-# Rifirma ad-hoc, dall'interno verso l'esterno. La firma che esce da
-# Xcode non regge: App.framework viene toccato dopo essere stato firmato,
-# e la verifica stretta boccia l'app intera ("nested code is modified").
-# Una firma esterna vale solo se quelle interne sono gia' valide.
+# Re-sign ad-hoc, from the inside out. The signature coming out of
+# Xcode doesn't hold: App.framework is touched after being signed,
+# and strict verification rejects the whole app ("nested code is modified").
+# An outer signature is only valid if the inner ones are already valid.
 if [ "$MODE" = "--release" ]; then
   APP="build/macos/Build/Products/Release/Crocuta.app"
-  echo "==> rifirmo ad-hoc"
+  echo "==> re-signing ad-hoc"
   find "$APP/Contents/Frameworks" -maxdepth 1 \( -name "*.framework" -o -name "*.dylib" \) -print0 |
     while IFS= read -r -d '' f; do codesign --force --sign - --timestamp=none "$f"; done
-  # Il widget, con la sua sandbox e l'eccezione per leggere il brano in
-  # corso: un'estensione senza sandbox macOS non la carica.
+  # The widget, with its sandbox and the exception to read the current
+  # track: macOS won't load an extension without a sandbox.
   for ext in "$APP/Contents/PlugIns/"*.appex; do
     [ -e "$ext" ] || continue
     codesign --force --sign - --timestamp=none \
@@ -56,5 +56,5 @@ if [ "$MODE" = "--release" ]; then
   codesign --force --sign - --timestamp=none \
     --entitlements macos/Runner/Release.entitlements "$APP"
   codesign --verify --deep --strict "$APP"
-  echo "==> firma valida"
+  echo "==> valid signature"
 fi

@@ -27,12 +27,12 @@ struct PreviousTrackIntent: AppIntent {
   }
 }
 
-/// Il brano in riproduzione, sulla scrivania e nel Centro Notifiche del Mac.
+/// The playing track, on the desktop and in the Mac's Notification Center.
 ///
-/// Gemello di quello dell'iPhone (ios/CrocutaWidget). I dati li scrive
-/// l'app nella cartella condivisa a ogni cambio di brano o di play/pausa,
-/// e chiede al sistema di ridisegnare. I pulsanti mandano il comando
-/// all'app con una notifica di sistema: sul Mac girano nel widget.
+/// Twin of the iPhone one (ios/CrocutaWidget). The app writes the data
+/// to the shared folder on every track or play/pause change,
+/// and asks the system to redraw. The buttons send the command
+/// to the app with a system notification: on the Mac they run in the widget.
 struct NowPlayingEntry: TimelineEntry {
   let date: Date
   let info: CrocutaShared.NowPlaying?
@@ -52,7 +52,7 @@ struct NowPlayingProvider: TimelineProvider {
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<NowPlayingEntry>) -> Void) {
-    // .never: aggiorna l'app, quando cambia qualcosa.
+    // .never: the app refreshes it, when something changes.
     completion(Timeline(entries: [current()], policy: .never))
   }
 
@@ -61,7 +61,7 @@ struct NowPlayingProvider: TimelineProvider {
   }
 }
 
-/// La copertina, o un riquadro scuro con la nota se non c'e'.
+/// The cover, or a dark square with the note if there isn't one.
 struct Cover: View {
   let image: NSImage?
   var radius: CGFloat = 10
@@ -163,8 +163,8 @@ struct CrocutaNowPlayingWidget: Widget {
     StaticConfiguration(kind: "CrocutaNowPlaying", provider: NowPlayingProvider()) { entry in
       CrocutaWidgetView(entry: entry)
         .containerBackground(for: .widget) {
-          // La copertina sfocata dietro, come il player: il widget ha il
-          // colore del brano.
+          // The blurred cover behind, like the player: the widget has the
+          // track's color.
           ZStack {
             Color.black
             if let art = entry.artwork {

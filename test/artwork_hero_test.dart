@@ -10,7 +10,7 @@ Widget art({bool enabled = true}) => ArtworkHero(
   child: const SizedBox.square(dimension: 40),
 );
 
-/// Una pagina con dei mini player, e un pulsante che apre il "player".
+/// A page with some mini players, and a button that opens the "player".
 Widget app(List<Widget> minis) => MaterialApp(
   home: Scaffold(
     body: Builder(
@@ -40,25 +40,24 @@ Widget app(List<Widget> minis) => MaterialApp(
 );
 
 void main() {
-  testWidgets('spento, non porta il tag', (tester) async {
+  testWidgets('when off, it does not carry the tag', (tester) async {
     await tester.pumpWidget(MaterialApp(home: art(enabled: false)));
     expect(find.byType(Hero), findsNothing);
   });
 
-  testWidgets('la copertina vola dal mini player al player', (tester) async {
+  testWidgets('the cover flies from the mini player to the player', (
+    tester,
+  ) async {
     await tester.pumpWidget(app([art()]));
     await tester.tap(find.text('apri'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 120));
 
-    // A meta' volo la copertina sta fra le due misure: e' in viaggio, non
-    // e' ne' la miniatura ne' la copertina grande.
+    // Halfway through the flight the cover is between the two sizes: it is
+    // in transit, neither the thumbnail nor the big cover.
     final flying = tester.getSize(
       find
-          .descendant(
-            of: find.byType(Overlay),
-            matching: find.byType(ClipPath),
-          )
+          .descendant(of: find.byType(Overlay), matching: find.byType(ClipPath))
           .last,
     );
     expect(flying.width, greaterThan(40));
@@ -67,24 +66,24 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('due mini player, uno solo col tag: il volo parte', (
+  testWidgets('two mini players, only one with the tag: the flight starts', (
     tester,
   ) async {
-    // Con la barra compressa i mini player sono due. Questo e' il caso
-    // giusto: il tag lo porta uno solo.
+    // With the bar collapsed there are two mini players. This is the right
+    // case: only one of them carries the tag.
     await tester.pumpWidget(app([art(), art(enabled: false)]));
     await tester.tap(find.text('apri'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('due mini player col tag: e il motivo per cui ne serve uno', (
+  testWidgets('two mini players with the tag: the reason only one is needed', (
     tester,
   ) async {
     await tester.pumpWidget(app([art(), art()]));
     await tester.tap(find.text('apri'));
     await tester.pump();
-    // Flutter rifiuta due Hero con lo stesso tag nella stessa route.
+    // Flutter rejects two Heroes with the same tag in the same route.
     expect(tester.takeException(), isNotNull);
   });
 }

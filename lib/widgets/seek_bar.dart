@@ -14,23 +14,23 @@ import 'spot_slider.dart';
 
 /// The playback scrubber, with elapsed and remaining time.
 ///
-/// La barra e' una [SpotSlider] a onda: l'onda del brano, accesa fin dove
-/// si e' arrivati, e tenendola la goccia col tempo. Con AutoMix sotto
-/// l'onda c'e' il segno di dove partira' il mix, e durante il mix la barra
-/// mostra i due brani che si incrociano ([_MixingBar]).
+/// The bar is a wave [SpotSlider]: the track's wave, lit up as far as
+/// we have got, and holding it the drop with the time. With AutoMix under
+/// the wave there is the mark of where the mix will start, and during the mix
+/// the bar shows the two tracks crossing ([_MixingBar]).
 ///
 /// Holds the drag position locally while scrubbing. Seeking on every
 /// onChanged fought the position stream, making the thumb jump back under
 /// the finger.
 class SeekBar extends ConsumerStatefulWidget {
-  /// Senza i margini laterali: la barra va da bordo a bordo del suo spazio,
-  /// allineata al testo sopra. Per la tana, dove la colonna e' stretta.
+  /// Without the side margins: the bar goes from edge to edge of its space,
+  /// aligned with the text above. For the den, where the column is narrow.
   final bool dense;
 
   const SeekBar({super.key, this.dense = false});
 
-  /// L'altezza della barra senza i tempi: la stessa col mix in corso, cosi'
-  /// niente sotto si sposta.
+  /// The bar's height without the times: the same with the mix in progress, so
+  /// nothing below moves.
   static double barHeight({bool dense = false}) => dense ? 32 : 40;
 
   @override
@@ -40,8 +40,8 @@ class SeekBar extends ConsumerStatefulWidget {
 class _SeekBarState extends ConsumerState<SeekBar> {
   double? _dragging;
 
-  /// L'anteprima del mix, rifatta solo quando cambia il piano: le liste
-  /// restano le stesse e la barra non ridisegna a ogni passo.
+  /// The mix preview, redone only when the plan changes: the lists
+  /// stay the same and the bar does not redraw at every step.
   SliderMixPreview? _cachedPreview;
   MixPlanInfo? _previewOf;
   double _previewSeconds = 0;
@@ -76,9 +76,9 @@ class _SeekBarState extends ConsumerState<SeekBar> {
 
   @override
   Widget build(BuildContext context) {
-    // Durante una transizione di AutoMix non c'e' un punto da cercare: due
-    // brani suonano insieme. Come in Apple, la barra si riempie e dice che
-    // sta mixando.
+    // During an AutoMix transition there is no point to seek to: two
+    // tracks play together. As in Apple's, the bar fills up and says it
+    // is mixing.
     if (ref.watch(playerProvider.select((s) => s.mixing))) {
       return _MixingBar(dense: widget.dense);
     }
@@ -154,19 +154,19 @@ class _SeekBarState extends ConsumerState<SeekBar> {
   }
 }
 
-/// La barra durante un mix AutoMix: i due brani che si passano la mano,
-/// dal vivo.
+/// The bar during an AutoMix mix: the two tracks handing over to
+/// each other, live.
 ///
-/// La barra e' il tratto del mix, dall'inizio alla fine, come due deck:
-/// sopra la riga il brano che esce, nel suo colore, sotto quello che entra,
-/// nel suo. Ogni barretta e' divisa in bassi (scuri, vicino alla riga),
-/// medi e acuti (chiari, fuori), ognuno alto quanto suona in quel punto del
-/// brano per quanto lo lascia passare AutoMix — equalizzatore, filtri,
-/// volume. Si vedono i bassi che passano dall'uno all'altro, i filtri che
-/// chiudono, l'eco che si allontana, e un filo per la voce di ognuno
-/// finche' canta. Fin dove il mix e' arrivato le barrette sono accese, e un
-/// taglio bianco segna il punto. Sotto, solo "AutoMix", nel colore dei
-/// due mescolati.
+/// The bar is the stretch of the mix, from start to end, like two decks:
+/// above the line the track going out, in its colour, below the one coming in,
+/// in its own. Each little bar is split into bass (dark, near the line),
+/// mids and highs (light, outside), each as tall as it sounds at that point of
+/// the track given how much AutoMix lets it through — equalizer, filters,
+/// volume. You see the bass passing from one to the other, the filters
+/// closing, the echo drifting away, and a thread for each one's voice
+/// while it sings. As far as the mix has got the little bars are lit, and a
+/// white cut marks the point. Below, only "AutoMix", in the colour of the
+/// two mixed.
 class _MixingBar extends ConsumerWidget {
   final bool dense;
 
@@ -187,7 +187,7 @@ class _MixingBar extends ConsumerWidget {
               accent;
     final p = mix?.progress ?? 0;
     final both = Color.lerp(from, to, p)!;
-    // Il piano e' quello di questo mix solo se va verso lo stesso brano.
+    // The plan is this mix's only if it goes towards the same track.
     final matching = plan != null && mix != null && plan.to.id == mix.to.id
         ? plan
         : null;
@@ -250,7 +250,7 @@ class _MixPainter extends CustomPainter {
     required this.music,
   }) : super(repaint: Listenable.merge([time, music]));
 
-  /// La banda [v] al secondo [sec], a [rate] valori al secondo.
+  /// Band [v] at second [sec], at [rate] values per second.
   static double _at(List<double> v, double rate, double sec) {
     if (v.isEmpty) return 0.5;
     final x = (sec * rate).clamp(0.0, v.length - 1.0);
@@ -276,8 +276,8 @@ class _MixPainter extends CustomPainter {
     final count = math.max(8, (w / pitch).floor());
     final step = w / count;
     final bar = math.min(3.4, step * 0.58);
-    // Ogni corsia (sopra chi esce, sotto chi entra) e' alta al massimo
-    // tanto, e le tre bande si spartiscono l'altezza.
+    // Each lane (above the one going out, below the one coming in) is at most
+    // this tall, and the three bands share the height.
     final lane = math.min(15.0, size.height / 2 - 5);
     const gap = 0.6;
 
@@ -289,7 +289,7 @@ class _MixPainter extends CustomPainter {
       final jump = 1 + 0.35 * bass * near;
       for (final up in [true, false]) {
         final stages = pl == null ? null : (up ? pl.outStages : pl.inStages);
-        // Senza il piano: una dissolvenza qualunque.
+        // Without the plan: any fade.
         final stage = stages == null
             ? MixStage(
                 volume: up
@@ -309,10 +309,10 @@ class _MixPainter extends CustomPainter {
         final mi = bands == null ? 0.6 : _at(bands.mid, rate, sec);
         final hi = bands == null ? 0.6 : _at(bands.high, rate, sec);
         final c = up ? from : to;
-        // Dalla riga verso fuori: bassi (scuri), medi, acuti (chiari).
-        // Ognuna ha la sua parte della corsia (i bassi la piu' grande):
-        // insieme non escono mai, e il filo della voce resta libero. Una
-        // barretta sola, arrotondata, con le tre bande di colore dentro.
+        // From the line outwards: bass (dark), mids, highs (light).
+        // Each has its part of the lane (the bass the biggest):
+        // together they never go out, and the voice thread stays free. A
+        // single rounded little bar, with the three bands of colour inside.
         final segs = [
           for (final (level, gain, color, share) in [
             (lo, g.low, _shade(c, -0.45), 0.42),
@@ -348,8 +348,8 @@ class _MixPainter extends CustomPainter {
           }
           canvas.restore();
         }
-        // L'eco sull'uscente: ripetizioni sempre piu' piccole che si
-        // allontanano.
+        // The echo on the outgoing one: ever smaller repetitions that
+        // drift away.
         if (up && stage.echo > 0.04 && i % 3 == 0) {
           for (var k = 1; k <= 3; k++) {
             final gx = cx + k * step * 1.4;
@@ -367,8 +367,9 @@ class _MixPainter extends CustomPainter {
       }
     }
 
-    // La voce: un filo sopra chi esce finche' canta, e sotto chi entra da
-    // quando tocca a lui. Solo se le voci si incontrano nel mix.
+    // The voice: a thread above the one going out while it sings, and below
+    // the one coming in from when it is its turn. Only if the voices meet in
+    // the mix.
     final off = pl?.voiceOff;
     if (pl != null && off != null) {
       final swap = pl.voiceSwap ?? off;
@@ -385,7 +386,7 @@ class _MixPainter extends CustomPainter {
       voice(swap, 1, cy + lane + 3, to);
     }
 
-    // Il punto del mix.
+    // The mix point.
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromCenter(center: Offset(x, cy), width: 3, height: lane * 2 + 8),

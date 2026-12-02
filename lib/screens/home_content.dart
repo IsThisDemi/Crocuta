@@ -34,43 +34,44 @@ class HomeContent extends ConsumerWidget {
     final recent = ref.watch(recentlyPlayedProvider);
     final favorites = ref.watch(favoritesProvider);
     final picks = ref.watch(topPicksProvider);
-    // La scheda "riprendi" solo se nel player non c'e' gia' niente: quasi
-    // sempre la sessione ripristinata ha gia' messo quel brano nel mini
-    // player, e la Home lo mostrava due volte, una sopra l'altra.
+    // The "resume" card only if there is nothing in the player already: almost
+    // always the restored session has already put that track in the mini
+    // player, and Home showed it twice, one above the other.
     final hasTrack = ref.watch(playerProvider.select((s) => s.current != null));
 
     void push(Widget page) =>
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
 
-    // Le ricerche recenti sono passate nella scheda Cerca, dove le
-    // riscriveresti: erano l'unica cosa in Home che non parlava di ascolto.
+    // Recent searches have moved to the Search tab, where you would
+    // retype them: they were the only thing in Home that did not talk
+    // about listening.
     final isEmpty = recent.isEmpty && favorites.isEmpty;
 
     void play(Track t) => ref.read(playerProvider.notifier).playTrack(t);
 
-    // La cornice sta fuori dalla SafeArea: deve vedere l'area sicura vera
-    // per mettere il titolo piccolo sotto l'orologio, e dentro la SafeArea
-    // quel margine risulterebbe gia' consumato.
+    // The frame sits outside the SafeArea: it must see the real safe area
+    // to put the small title under the clock, and inside the SafeArea
+    // that margin would already be used up.
     return CollapsingTitleFrame(
       title: 'Home',
       child: SafeArea(
         bottom: false,
-        // Colonna centrata: su una finestra larga il contenuto si stirava
-        // da bordo a bordo, con meta' schermo vuoto a destra. La colonna la
-        // fanno i singoli blocchi, non la lista: i caroselli cosi' corrono
-        // fino al bordo della finestra.
+        // Centered column: on a wide window the content stretched
+        // from edge to edge, with half the screen empty on the right. The
+        // column is made by the individual blocks, not the list: the
+        // carousels thus run to the edge of the window.
         child: BleedListFrame(
           builder: (context, column) => ListView(
-            // I semafori della finestra non li scansa piu' la shell: li'
-            // sopra ci passa lo sfondo di ogni pagina, e a scansarli tocca a
-            // chi disegna il contenuto.
+            // The shell no longer steers clear of the window's traffic lights:
+            // every page's background passes up there, and it is up to
+            // whoever draws the content to avoid them.
             padding: EdgeInsets.only(
               top: topWindowInset(context),
               bottom: listBottomPadding(context, ref),
             ),
             children: [
-              // Il titolo grande e, di fronte, la voce: "chiedi un brano" e'
-              // il modo piu' rapido di cominciare da qui.
+              // The big title and, opposite, the voice: "ask for a song" is
+              // the quickest way to start from here.
               column(
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
@@ -93,10 +94,10 @@ class HomeContent extends ConsumerWidget {
               if (recent.isNotEmpty && !hasTrack)
                 column(_ResumeCard(track: recent.first)),
 
-              // "Ascolta di nuovo" e' il manto: le copertine che hai
-              // suonato, di misure diverse e incastrate. E' la prima cosa
-              // perche' e' la piu' tua, e la sezione che da' il carattere
-              // alla pagina.
+              // "Listen again" is the coat: the covers you have
+              // played, of different sizes and interlocked. It is the
+              // first thing because it is the most yours, and the section
+              // that gives the page its character.
               if (recent.length > 1) ...[
                 column(
                   SectionHeader(
@@ -133,11 +134,11 @@ class HomeContent extends ConsumerWidget {
                 ),
               ],
 
-              // Le uscite nuove: una griglia di righe con la data, perche'
-              // qui conta il quando — e' la sola cosa della pagina che puo'
-              // essere cambiata da ieri. Se non c'e' niente di nuovo la
-              // sezione non compare.
-              // valueOrNull: mentre si ricarica tiene le uscite di prima.
+              // The new releases: a grid of rows with the date, because
+              // here the when matters — it is the only thing on the page
+              // that can have changed since yesterday. If there is nothing
+              // new the section does not appear.
+              // valueOrNull: while reloading it keeps the previous releases.
               switch (ref.watch(latestReleasesProvider).valueOrNull) {
                 null => const SizedBox.shrink(),
                 final releases =>
@@ -174,14 +175,14 @@ class HomeContent extends ConsumerWidget {
                         ),
               },
 
-              // Le stazioni degli artisti che ascolti di piu'.
+              // The stations of the artists you listen to most.
               if (picks.isNotEmpty) ...[
                 column(const SectionHeader(title: 'Stations for you')),
                 TopPicksRail(picks: picks),
               ],
 
-              // Le playlist che si fanno da sole dai tuoi ascolti, come
-              // grappoli delle loro copertine.
+              // The playlists that make themselves from your listening, as
+              // clusters of their covers.
               if (ref.watch(smartPlaylistsProvider).isNotEmpty) ...[
                 column(const SectionHeader(title: 'Mixes for you')),
                 const SmartPlaylistRail(),
@@ -251,9 +252,9 @@ class _ResumeCard extends ConsumerWidget {
           onTap: () => ref.read(playerProvider.notifier).playTrack(track),
           child: Row(
             children: [
-              // La copertina non tocca piu' il bordo della scheda: una
-              // macchia tagliata dal pannello perderebbe la sua forma.
-              // L'altezza resta 76.
+              // The cover no longer touches the card's edge: a
+              // blob cut by the panel would lose its shape.
+              // The height stays 76.
               SizedBox.square(
                 dimension: 76,
                 child: Padding(
@@ -305,8 +306,8 @@ const _months = [
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ];
 
-/// "Yeat · Oct 9" per le uscite degli ultimi due mesi, "Yeat · 2024" per
-/// le altre: di una novita' conta il giorno, di un disco vecchio l'anno.
+/// "Yeat · Oct 9" for releases from the last two months, "Yeat · 2024" for
+/// the others: for something new the day matters, for an old record the year.
 @visibleForTesting
 String releaseSubtitle(NewRelease r, {DateTime? now}) {
   final d = r.date;
@@ -318,25 +319,25 @@ String releaseSubtitle(NewRelease r, {DateTime? now}) {
   return r.year == null ? r.artistName : '${r.artistName} · ${r.year}';
 }
 
-/// Una voce di "Recently played": un brano, o un album di cui ne hai
-/// ascoltati piu' d'uno.
+/// An entry of "Recently played": a track, or an album of which you have
+/// played more than one.
 @immutable
 class RecentItem {
-  /// Il brano piu' recente della voce: da' copertina e artista.
+  /// The entry's most recent track: gives the cover and artist.
   final Track track;
   final bool isAlbum;
 
   const RecentItem(this.track, {this.isAlbum = false});
 }
 
-/// Gli ascolti recenti come li mostra Apple Music: per disco, non per brano.
+/// Recent plays as Apple Music shows them: by record, not by track.
 ///
-/// Ascoltando un album dall'inizio la riga si riempiva di sei copertine
-/// identiche — sei brani dello stesso disco — e quello che si era ascoltato
-/// prima finiva fuori dallo schermo. Qui due o piu' brani dello stesso album
-/// diventano una sola voce, al posto del piu' recente, che apre l'album; un
-/// brano solo resta un brano, che si fa ripartire. Lo stesso brano ascoltato
-/// due volte conta una.
+/// Listening to an album from the start the row filled with six identical
+/// covers — six tracks of the same record — and what had been heard
+/// before ended up off the screen. Here two or more tracks of the same album
+/// become a single entry, in place of the most recent one, which opens the
+/// album; a single track stays a track, which gets restarted. The same track
+/// heard twice counts once.
 @visibleForTesting
 List<RecentItem> groupRecentlyPlayed(List<Track> recent) {
   final perAlbum = <String, int>{};
@@ -361,7 +362,7 @@ List<RecentItem> groupRecentlyPlayed(List<Track> recent) {
   return out;
 }
 
-/// "Ask for a song": la voce, accanto al titolo della Home.
+/// "Ask for a song": the voice, next to the Home title.
 class _AskButton extends StatelessWidget {
   final VoidCallback onTap;
 
@@ -382,9 +383,9 @@ class _AskButton extends StatelessWidget {
   }
 }
 
-/// Le uscite nuove in griglia: tre colonne sul Mac, una sul telefono, al
-/// massimo sei voci. Ogni voce e' una macchia piccola con titolo, artista e
-/// quando e' uscita.
+/// The new releases in a grid: three columns on the Mac, one on the phone, at
+/// most six entries. Each entry is a small blob with title, artist and
+/// when it came out.
 class ReleaseGrid extends StatelessWidget {
   final List<NewRelease> releases;
 

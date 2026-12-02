@@ -13,7 +13,7 @@ Track _t(String id, String author, {String? artistId}) => Track(
 );
 
 void main() {
-  test("l'artista principale conta una volta sola, anche in feat", () {
+  test("the main artist counts once, even with a feat", () {
     final picks = topPicks(
       stats: const {
         'a': TrackStats(playCount: 3),
@@ -30,11 +30,11 @@ void main() {
     );
 
     expect(picks.map((p) => p.artist), ['Yeat', 'Nettspend']);
-    // Yeat: 3 + 5, e il seme e' il suo brano piu' ascoltato.
+    // Yeat: 3 + 5, and the seed is his most played track.
     expect(picks.first.plays, 8);
     expect(picks.first.seed.id, 'b');
     expect(picks.first.artistId, 'UCyeat');
-    // Un solo ascolto non basta per una stazione.
+    // A single play is not enough for a station.
     expect(picks.any((p) => p.artist == 'Kid Yugi'), isFalse);
   });
 }

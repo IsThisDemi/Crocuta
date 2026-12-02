@@ -1,16 +1,16 @@
 import Flutter
 import UIKit
 
-/// Il Liquid Glass di Apple (`UIGlassEffect`, iOS 26+) dentro una platform
-/// view, gemello della versione macOS in `macos/Runner/GlassPlatformView.swift`.
+/// Apple's Liquid Glass (`UIGlassEffect`, iOS 26+) inside a platform
+/// view, twin of the macOS version in `macos/Runner/GlassPlatformView.swift`.
 ///
-/// Sotto iOS 26 ricade su `UIBlurEffect`, così la chrome resta leggibile
-/// anche sui sistemi più vecchi invece di sparire.
+/// Below iOS 26 it falls back to `UIBlurEffect`, so the chrome stays
+/// readable on older systems instead of vanishing.
 ///
-/// Due regole di UIKit che qui non sono facoltative: l'opacità della vista
-/// va lasciata a 1, e il raggio degli angoli si dichiara con
-/// `cornerConfiguration`. Violarne una fa sembrare rotto il vetro senza
-/// nessun errore a schermo.
+/// Two UIKit rules that are not optional here: the view's opacity must be
+/// left at 1, and the corner radius is declared with
+/// `cornerConfiguration`. Breaking either makes the glass look broken with
+/// no error on screen.
 class GlassPlatformView: NSObject, FlutterPlatformView {
   private let container: UIVisualEffectView
 
@@ -22,19 +22,19 @@ class GlassPlatformView: NSObject, FlutterPlatformView {
     let clear = params["clear"] as? Bool ?? false
 
     if #available(iOS 26.0, *) {
-      // Il vetro "clear" e' quello della lente che Apple mette sotto il
-      // dito: quasi niente materiale, solo la rifrazione dei bordi.
+      // The "clear" glass is the lens Apple puts under the finger: almost no
+      // material, just the refraction at the edges.
       let effect = UIGlassEffect(style: clear ? .clear : .regular)
       if let tint = params["tintArgb"] as? NSNumber {
         effect.tintColor = GlassPlatformView.color(from: tint.uint32Value)
       }
       container = UIVisualEffectView(effect: effect)
-      // Da iOS 26 il vetro ignora `layer.cornerRadius` e prende una forma
-      // predefinita: il raggio si dichiara con `cornerConfiguration`.
-      // Ritagliare il layer, oltre a non servire, tagliava via i riflessi
-      // che il materiale disegna appena fuori dai bordi.
-      // La capsula segue l'altezza da sola: la lente della barra cresce e
-      // si ritrae, e un raggio fisso a meta' animazione non tornerebbe.
+      // From iOS 26 the glass ignores `layer.cornerRadius` and takes a
+      // default shape: the radius is declared with `cornerConfiguration`.
+      // Clipping the layer, besides being unnecessary, cut off the reflections
+      // the material draws just outside the edges.
+      // The capsule follows the height by itself: the bar's lens grows and
+      // shrinks, and a fixed radius mid-animation wouldn't hold up.
       container.cornerConfiguration = capsule
         ? .capsule() : .corners(radius: .fixed(Double(radius)))
     } else {
@@ -48,23 +48,23 @@ class GlassPlatformView: NSObject, FlutterPlatformView {
 
     container.frame = frame
 
-    // NIENTE alpha, al contrario della versione macOS. Apple documenta che
-    // un'alpha < 1 su una UIVisualEffectView (o su un suo antenato) obbliga
-    // il sistema a comporla in un passaggio fuori schermo, e l'effetto
-    // degrada a una velatura piatta: era il motivo per cui su iPhone si
-    // vedeva il ripiego invece del vetro. Il grado di trasparenza, se
-    // servisse, va messo sul tintColor dell'effetto.
+    // NO alpha, unlike the macOS version. Apple documents that an alpha < 1
+    // on a UIVisualEffectView (or one of its ancestors) forces the system to
+    // compose it in an offscreen pass, and the effect degrades to a flat
+    // veil: it was the reason the fallback showed on iPhone instead of the
+    // glass. The degree of transparency, if needed, goes on the effect's
+    // tintColor.
 
-    // Il vetro e' decorazione, non un comando. Senza questo la platform
-    // view intercetta i tocchi e il GestureDetector che la sopravanza non
-    // riceve piu' il tap: premendo la barra del brano in riproduzione non
-    // si apriva il player.
+    // The glass is decoration, not a control. Without this the platform
+    // view intercepts touches and the GestureDetector above it no longer
+    // receives the tap: pressing the now-playing bar didn't open the
+    // player.
     container.isUserInteractionEnabled = false
 
-    // Sempre la variante scura. Su iOS 26 il vetro si adatta a cio' che ha
-    // dietro e sopra una copertina chiara passava al vetro chiaro, anche in
-    // un'app scura: la barra e il brano in riproduzione diventavano
-    // lattiginosi. Sul Mac lo stesso lo ottiene NSApp.appearance = darkAqua.
+    // Always the dark variant. On iOS 26 the glass adapts to what is behind
+    // it, and over a light cover it switched to light glass, even in a dark
+    // app: the bar and the now-playing song turned milky. On the Mac the
+    // same is achieved by NSApp.appearance = darkAqua.
     container.overrideUserInterfaceStyle = .dark
 
     container.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -101,7 +101,7 @@ class GlassPlatformViewFactory: NSObject, FlutterPlatformViewFactory {
     GlassPlatformView(frame: frame, args: args)
   }
 
-  // Su iOS il protocollo lo vuole non opzionale, al contrario di macOS.
+  // On iOS the protocol wants it non-optional, unlike macOS.
   func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol {
     FlutterStandardMessageCodec.sharedInstance()
   }

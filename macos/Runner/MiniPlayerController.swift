@@ -2,22 +2,22 @@ import Cocoa
 import FlutterMacOS
 import SwiftUI
 
-/// Il mini player del Mac, come Finestra ▸ Mini Player di Apple Music.
+/// The Mac mini player, like Window ▸ Mini Player in Apple Music.
 ///
-/// E' nativo, non una seconda finestra Flutter: un secondo motore Flutter
-/// costa decine di MB e uno stato da tenere in sincronia, mentre tutto quello
-/// che serve qui (titolo, artista, copertina, posizione, play) arriva gia'
-/// dal canale `crocuta/now_playing` che alimenta il Centro di Controllo.
-/// `NowPlayingController` lo gira anche a noi, e i comandi tornano a Dart
-/// dalla stessa strada dei tasti F7–F9 (`crocuta/remote_commands`): il player
-/// non sa nemmeno che il mini player esiste.
+/// It's native, not a second Flutter window: a second Flutter engine
+/// costs tens of MB and state to keep in sync, while everything needed
+/// here (title, artist, cover, position, play) already arrives
+/// from the `crocuta/now_playing` channel that feeds Control Center.
+/// `NowPlayingController` forwards it to us too, and commands go back to
+/// Dart the same way as the F7–F9 keys (`crocuta/remote_commands`): the
+/// player doesn't even know the mini player exists.
 ///
-/// La finestra e' un `NSPanel` *non attivante*, ed e' una scelta voluta: il
-/// mini player e' un telecomando che si usa mentre si lavora in un'altra
-/// app, e un clic su "avanti" non deve portare Crocuta in primo piano ne'
-/// rubare la tastiera al documento su cui si sta scrivendo. Un pannello
-/// normale attiverebbe l'app a ogni clic. Il prezzo e' che non riceve tasti
-/// finche' non diventa chiave, ma qui non c'e' niente da scrivere.
+/// The window is a *non-activating* `NSPanel`, and that's deliberate: the
+/// mini player is a remote control used while working in another
+/// app, and a click on "next" must neither bring Crocuta to the front nor
+/// steal the keyboard from the document being written. A normal panel
+/// would activate the app on every click. The price is that it receives no
+/// keys until it becomes key, but there's nothing to type here.
 final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidation {
   static let shared = MiniPlayerController()
 
@@ -26,7 +26,7 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
     static let hidesMainWindow = "miniPlayer.hidesMainWindow"
   }
 
-  /// Nome con cui AppKit salva posizione e misura nelle preferenze.
+  /// Name under which AppKit saves position and size in the preferences.
   private static let frameName = "CrocutaMiniPlayer"
 
   let model = MiniPlayerModel()
@@ -34,16 +34,16 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
   private var panel: MiniPlayerPanel?
   private var applyTint: ((NSColor?) -> Void)?
 
-  /// Vero solo se la finestra principale l'abbiamo nascosta noi: chiudendo
-  /// il mini player si rimette a posto quello che abbiamo tolto, non si
-  /// tira fuori una finestra che l'utente aveva messo nel Dock.
+  /// True only if we hid the main window ourselves: when closing
+  /// the mini player we put back what we removed, we don't bring out a
+  /// window the user had put in the Dock.
   private var hidMainWindow = false
 
-  /// Vero mentre il mini player e' l'unica finestra di Crocuta perche' ha
-  /// nascosto lui quella grande. AppKit non conta i pannelli come finestre:
-  /// dopo l'orderOut della finestra grande concludeva "chiusa l'ultima
-  /// finestra" e, con applicationShouldTerminateAfterLastWindowClosed a
-  /// true, chiudeva l'app proprio mentre il mini player si apriva.
+  /// True while the mini player is Crocuta's only window because it
+  /// hid the big one. AppKit doesn't count panels as windows:
+  /// after the big window's orderOut it concluded "last window
+  /// closed" and, with applicationShouldTerminateAfterLastWindowClosed
+  /// true, quit the app just as the mini player was opening.
   var holdsAppOpen: Bool { hidMainWindow && isVisible }
 
   private var artworkKey = ""
@@ -52,8 +52,8 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
 
   var isVisible: Bool { panel?.isVisible == true }
 
-  /// Sopra tutte le finestre, anche delle altre app. Di serie si', come in
-  /// Apple Music: un mini player che sparisce dietro al browser non serve.
+  /// Above all windows, even those of other apps. On by default, as in
+  /// Apple Music: a mini player that disappears behind the browser is useless.
   var alwaysOnTop: Bool {
     get { UserDefaults.standard.object(forKey: Keys.alwaysOnTop) as? Bool ?? true }
     set {
@@ -62,9 +62,9 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
     }
   }
 
-  /// Aprire il mini player nasconde la finestra grande, e chiuderlo la
-  /// riporta: e' lo scambio che fa Apple Music. Si puo' spegnere per
-  /// tenerle entrambe.
+  /// Opening the mini player hides the big window, and closing it
+  /// brings it back: it's the swap Apple Music does. It can be turned off to
+  /// keep both.
   var hidesMainWindow: Bool {
     get {
       UserDefaults.standard.object(forKey: Keys.hidesMainWindow) as? Bool ?? true
@@ -72,7 +72,7 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
     set { UserDefaults.standard.set(newValue, forKey: Keys.hidesMainWindow) }
   }
 
-  // MARK: - Registrazione
+  // MARK: - Registration
 
   static func register(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(
@@ -104,14 +104,14 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
     }
     shared.model.perform = { action in shared.perform(action) }
     shared.installKeyMonitor()
-    // Il menu del xib e' gia' caricato, ma l'app non ha ancora finito di
-    // partire: al giro dopo NSApp.windowsMenu e' di sicuro al suo posto.
+    // The xib's menu is already loaded, but the app hasn't finished
+    // launching: on the next turn NSApp.windowsMenu is surely in place.
     DispatchQueue.main.async { shared.installMenuItems() }
   }
 
-  /// La musica del brano da `MiniPlayerWindow.setMusic`: tre Float32List
-  /// e la loro frequenza. Nil (brano cambiato, musica non ancora pronta)
-  /// e la macchia respira soltanto.
+  /// The track's music from `MiniPlayerWindow.setMusic`: three Float32List
+  /// and their rate. Nil (track changed, music not ready yet)
+  /// and the blob just breathes.
   private static func musicTrack(_ args: Any?) -> SpotMusicTrack? {
     guard let a = args as? [String: Any], let rate = a["rate"] as? Double else { return nil }
     func floats(_ key: String) -> [Float]? {
@@ -123,11 +123,11 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
     return SpotMusicTrack(rate: rate, pulse: pulse, snap: snap, energy: energy)
   }
 
-  // MARK: - Dati da Now Playing
+  // MARK: - Data from Now Playing
 
-  /// Chiamato da `NowPlayingController` a ogni `update` di Dart. Gli
-  /// aggiornamenti arrivano ogni ~2 s (piu' i cambi di brano e di stato):
-  /// la barra in mezzo la fa scorrere la vista per conto suo.
+  /// Called by `NowPlayingController` on every `update` from Dart. Updates
+  /// arrive every ~2 s (plus track and state changes):
+  /// the view makes the bar slide in between on its own.
   func nowPlayingDidUpdate(_ args: [String: Any]) {
     model.apply(
       title: args["title"] as? String ?? "",
@@ -146,7 +146,7 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
     applyTint?(nil)
   }
 
-  // MARK: - Mostrare e nascondere
+  // MARK: - Show and hide
 
   func toggle() {
     isVisible ? hide() : show()
@@ -157,10 +157,10 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
     self.panel = panel
     applyLevel()
     model.visible = true
-    // Se compare gia' sotto il puntatore non arriva nessun mouseEntered.
+    // If it appears already under the pointer, no mouseEntered arrives.
     model.hovering = panel.frame.contains(NSEvent.mouseLocation)
-    // orderFrontRegardless: dalla scorciatoia globale l'app non e' attiva,
-    // e orderFront da solo non porterebbe la finestra sopra le altre app.
+    // orderFrontRegardless: from the global shortcut the app isn't active,
+    // and orderFront alone wouldn't bring the window above other apps.
     panel.orderFrontRegardless()
     panel.invalidateShadow()
 
@@ -172,8 +172,8 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
     }
   }
 
-  /// Chiude il mini player. Se aveva nascosto la finestra grande la
-  /// riporta, salvo `restoreMain: false` (chi chiama la mostra da se').
+  /// Closes the mini player. If it had hidden the big window it
+  /// brings it back, unless `restoreMain: false` (the caller shows it itself).
   func hide(restoreMain: Bool = true) {
     guard let panel, panel.isVisible else { return }
     panel.orderOut(nil)
@@ -184,16 +184,16 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
     if restore { showMainWindow() }
   }
 
-  /// Torna all'app grande, come il pulsante con le frecce di Apple Music.
+  /// Back to the big app, like Apple Music's arrows button.
   func expandToMainWindow() {
     hide(restoreMain: false)
     showMainWindow()
   }
 
-  /// Clic sull'icona nel Dock mentre la finestra grande e' nascosta da noi:
-  /// la si riporta (il mini player resta). Senza, il clic non farebbe
-  /// niente, perche' una finestra tolta con orderOut per AppKit non e'
-  /// ridotta a icona ne' chiusa: semplicemente non c'e'.
+  /// Click on the Dock icon while the big window is hidden by us:
+  /// we bring it back (the mini player stays). Without this, the click would do
+  /// nothing, because for AppKit a window removed with orderOut is neither
+  /// minimized nor closed: it simply isn't there.
   func handleReopen() -> Bool {
     guard hidMainWindow, let main = mainWindow, !main.isVisible else {
       return true
@@ -218,15 +218,15 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
     guard let panel else { return }
     let onTop = alwaysOnTop
     panel.level = onTop ? .floating : .normal
-    // Sopra tutto vuol dire anche su ogni scrivania e sopra le app a tutto
-    // schermo; sotto, il mini player e' una finestra come le altre.
+    // Above everything also means on every desktop and above full-screen
+    // apps; otherwise, the mini player is a window like the others.
     panel.collectionBehavior =
       onTop
       ? [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
       : [.managed, .ignoresCycle]
   }
 
-  // MARK: - Azioni dalla vista
+  // MARK: - Actions from the view
 
   private func perform(_ action: MiniPlayerAction) {
     switch action {
@@ -243,7 +243,7 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
     NowPlayingController.shared?.send(command, args)
   }
 
-  // MARK: - Finestra
+  // MARK: - Window
 
   private func makePanel() -> MiniPlayerPanel {
     let width = MiniPlayerLayout.defaultWidth
@@ -251,31 +251,31 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
       contentRect: NSRect(
         x: 0, y: 0, width: width,
         height: MiniPlayerLayout.height(forWidth: width)),
-      // Senza barra del titolo: niente semafori, solo vetro. .resizable
-      // da' comunque i bordi per ridimensionare, con le proporzioni
-      // tenute da windowWillResize.
+      // No title bar: no traffic lights, only glass. .resizable
+      // still gives the edges for resizing, with the proportions
+      // kept by windowWillResize.
       styleMask: [.borderless, .nonactivatingPanel, .resizable],
       backing: .buffered,
       defer: false
     )
-    // I pannelli di serie spariscono quando l'app passa in secondo piano:
-    // proprio il momento in cui un mini player serve.
+    // Stock panels disappear when the app goes to the background:
+    // exactly when a mini player is needed.
     panel.hidesOnDeactivate = false
     panel.becomesKeyOnlyIfNeeded = true
     panel.isReleasedWhenClosed = false
     panel.isOpaque = false
     panel.backgroundColor = .clear
     panel.hasShadow = true
-    // Detto esplicitamente, anche se e' il valore di partenza: una finestra
-    // trasparente lascia passare i clic dove il sistema non vede pixel suoi,
-    // e con la macchia disegnata da SwiftUI su un fondo vuoto li lasciava
-    // passare tutti — trascinando il mini player si spostavano le finestre
-    // sotto. Impostato a mano, la finestra riceve il mouse ovunque.
+    // Set explicitly, even though it's the starting value: a transparent
+    // window lets clicks through where the system sees none of its pixels,
+    // and with the blob drawn by SwiftUI on an empty background it let
+    // them all through — dragging the mini player moved the windows
+    // underneath. Set by hand, the window receives the mouse everywhere.
     panel.ignoresMouseEvents = false
-    // Il trascinamento lo fa WindowDragHandle, solo dove serve: col
-    // trascinamento "da sfondo" di AppKit anche la barra di avanzamento
-    // sposterebbe la finestra invece di cercare nel brano, perche' per
-    // AppKit la vista SwiftUI e' tutta sfondo.
+    // Dragging is done by WindowDragHandle, only where needed: with
+    // AppKit's "background" dragging the progress bar would also
+    // move the window instead of seeking in the track, because to
+    // AppKit the SwiftUI view is all background.
     panel.isMovableByWindowBackground = false
     panel.isExcludedFromWindowsMenu = true
     panel.animationBehavior = .utilityWindow
@@ -296,9 +296,9 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
       )
     )
     host.model = model
-    // La misura la decide la finestra (vedi windowWillResize), non SwiftUI:
-    // con le opzioni di serie la vista spingerebbe la sua misura ideale
-    // nella finestra come vincoli, e le due si contenderebbero il frame.
+    // The size is decided by the window (see windowWillResize), not SwiftUI:
+    // with the default options the view would push its ideal size
+    // into the window as constraints, and the two would fight over the frame.
     host.sizingOptions = []
     panel.contentView = makeBackground(containing: host)
 
@@ -307,13 +307,13 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
     return panel
   }
 
-  /// Il vetro sotto a tutto: NSGlassEffectView su macOS 26, il materiale
-  /// HUD prima. Raggio grande, e la copertina dentro usa quello concentrico
-  /// (raggio esterno meno margine), come vuole Liquid Glass.
+  /// The glass under everything: NSGlassEffectView on macOS 26, the HUD
+  /// material before. Large radius, and the cover inside uses the concentric
+  /// one (outer radius minus margin), as Liquid Glass wants.
   private func makeBackground(containing content: NSView) -> NSView {
-    // Macchia: la finestra non ha un fondo. La forma la disegna la vista
-    // (la macchia della copertina), il resto e' trasparente e l'ombra di
-    // sistema segue i pixel pieni, quindi la macchia.
+    // Blob: the window has no background. The shape is drawn by the view
+    // (the cover's blob), the rest is transparent and the system
+    // shadow follows the solid pixels, hence the blob.
     content.translatesAutoresizingMaskIntoConstraints = false
     let base = NSView()
     base.addSubview(content)
@@ -321,10 +321,10 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
     return base
   }
 
-  /// NSGlassEffectView promette solo di mettere contentView "dentro il
-  /// vetro", non dove ne' quanto grande: i vincoli lo tengono a filo. Se la
-  /// vista non fosse ancora nella sua gerarchia, attivarli farebbe cadere
-  /// l'app (nessun antenato comune): allora si ripiega sull'autoresizing.
+  /// NSGlassEffectView only promises to put contentView "inside the
+  /// glass", not where or how big: the constraints keep it flush. If the
+  /// view weren't yet in its hierarchy, activating them would crash
+  /// the app (no common ancestor): so we fall back to autoresizing.
   private func pin(_ view: NSView, to container: NSView) {
     guard view.isDescendant(of: container) else {
       view.translatesAutoresizingMaskIntoConstraints = true
@@ -340,8 +340,8 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
     ])
   }
 
-  /// Maschera ad angoli tondi per il materiale pre-26: con le capInsets si
-  /// stira a qualsiasi misura senza ridisegnarla.
+  /// Rounded-corner mask for the pre-26 material: with capInsets it
+  /// stretches to any size without being redrawn.
   private static func roundedMask(radius: CGFloat) -> NSImage {
     let side = radius * 2 + 1
     let image = NSImage(size: NSSize(width: side, height: side), flipped: false) {
@@ -356,8 +356,8 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
     return image
   }
 
-  /// La posizione salvata, se c'e' ed e' ancora su uno schermo; se no in
-  /// alto a destra, dove Apple Music apre il suo.
+  /// The saved position, if there is one and it's still on a screen; otherwise
+  /// top right, where Apple Music opens its own.
   private func placeInitially(_ panel: NSPanel) {
     if panel.setFrameUsingName(Self.frameName) {
       var frame = panel.frame
@@ -387,9 +387,9 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
 
   // MARK: - NSWindowDelegate
 
-  /// La finestra e' quadrata (la macchia ci sta dentro): l'altezza si
-  /// ricava dalla larghezza. Se si trascina un bordo orizzontale, comanda
-  /// l'altezza.
+  /// The window is square (the blob fits inside): the height is
+  /// derived from the width. If a horizontal edge is dragged, the
+  /// height rules.
   func windowWillResize(_ sender: NSWindow, to frameSize: NSSize) -> NSSize {
     let extra = MiniPlayerLayout.height(forWidth: 0)
     let byWidth = frameSize.width
@@ -424,7 +424,7 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
       action: #selector(menuToggleAlwaysOnTop(_:)), keyEquivalent: "")
     onTop.target = self
 
-    // Subito dopo Minimizza / Zoom, prima di "Porta tutto in primo piano".
+    // Right after Minimize / Zoom, before "Bring All to Front".
     let zoom = menu.items.firstIndex {
       $0.action == #selector(NSWindow.performZoom(_:))
     }
@@ -435,11 +435,11 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
     }
   }
 
-  /// ⌥⌘M dentro l'app. Lo si prende prima che arrivi a finestre e menu: il
-  /// menu Finestra di sistema puo' avere "Riduci tutto" come alternativa
-  /// nascosta di Minimizza proprio su ⌥⌘M, e la vista Flutter si prende
-  /// tutti i tasti con ⌘ prima del menu. Cosi' vale sempre, da qualsiasi
-  /// finestra di Crocuta, e una volta sola.
+  /// ⌥⌘M inside the app. It's caught before it reaches windows and menus: the
+  /// system Window menu may have "Minimize All" as a hidden
+  /// alternative of Minimize on ⌥⌘M itself, and the Flutter view takes
+  /// all ⌘ keys before the menu. This way it always works, from any
+  /// Crocuta window, and only once.
   private func installKeyMonitor() {
     guard keyMonitor == nil else { return }
     keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) {
@@ -494,13 +494,13 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
     return true
   }
 
-  // MARK: - Copertina
+  // MARK: - Cover
 
-  /// La copertina la scarica il mini player per conto suo, piu' grande di
-  /// quella del Centro di Controllo: l'URL che arriva da Dart e' spesso la
-  /// miniatura da 120 px dei risultati di ricerca, che a 260 pt su Retina
-  /// e' una macchia. Se la versione grande non c'e' si scende alla
-  /// successiva, fino all'URL originale.
+  /// The mini player downloads the cover on its own, bigger than
+  /// the Control Center one: the URL coming from Dart is often the
+  /// 120 px thumbnail from search results, which at 260 pt on Retina
+  /// is a smear. If the large version isn't there we fall back to the
+  /// next, down to the original URL.
   private func loadArtwork(_ url: String) {
     guard url != artworkKey else { return }
     artworkKey = url
@@ -510,10 +510,10 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
       applyTint?(nil)
       return
     }
-    // La copertina vecchia resta finche' arriva la nuova (di solito un
-    // attimo, e cosi' non lampeggia il segnaposto a ogni brano), ma non
-    // oltre un secondo: se il download fallisce, meglio il segnaposto che
-    // la copertina del brano prima.
+    // The old cover stays until the new one arrives (usually an
+    // instant, and so the placeholder doesn't flash on every track), but no
+    // more than a second: if the download fails, better the placeholder than
+    // the previous track's cover.
     let expiry = DispatchWorkItem { [weak self] in
       self?.model.setArtwork(nil)
       self?.applyTint?(nil)
@@ -538,8 +538,8 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
         self.artworkExpiry?.cancel()
         self.model.setArtwork(prepared.image)
         self.model.setPalette(seed: key, accent: prepared.accent, second: prepared.second)
-        // Cambiata la macchia, l'ombra va ricalcolata: AppKit la ricava dai
-        // pixel della finestra solo quando glielo si chiede.
+        // When the blob changes, the shadow must be recomputed: AppKit derives it
+        // from the window's pixels only when asked.
         for delay in [0.05, 0.5] {
           DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             self?.panel?.invalidateShadow()
@@ -550,17 +550,17 @@ final class MiniPlayerController: NSObject, NSWindowDelegate, NSMenuItemValidati
   }
 }
 
-/// Il pannello: puo' diventare chiave (per Esc) senza mai attivare l'app.
+/// The panel: it can become key (for Esc) without ever activating the app.
 final class MiniPlayerPanel: NSPanel {
   var onCancel: (() -> Void)?
 
-  /// Lo spostamento si fa qui, sugli eventi della finestra, e non in una
-  /// vista: la finestra e' una macchia, e una volta che SwiftUI ha preso il
-  /// clic segue il mouse da solo, senza che i movimenti passino di qui.
-  /// Quindi al clic si guarda cosa succede prima di consegnarlo: se il
-  /// pulsante si rilascia subito era un clic, e va alla vista com'era; se
-  /// il mouse si muove, e' uno spostamento della finestra, e la vista non
-  /// ne sa niente. Dalla barra di avanzamento invece si cerca nel brano.
+  /// The move is done here, on the window's events, and not in a
+  /// view: the window is a blob, and once SwiftUI has taken the
+  /// click it follows the mouse by itself, without the movements passing through here.
+  /// So on click we look at what happens before delivering it: if the
+  /// button is released right away it was a click, and goes to the view as it was; if
+  /// the mouse moves, it's a window move, and the view knows
+  /// nothing about it. From the progress bar, instead, we seek in the track.
   override func sendEvent(_ event: NSEvent) {
     guard event.type == .leftMouseDown, !onProgressBar(event.locationInWindow)
     else {
@@ -576,7 +576,7 @@ final class MiniPlayerPanel: NSPanel {
     {
       if next.type == .leftMouseUp {
         if !moving {
-          // Era un clic: lo si consegna intero, pressione e rilascio.
+          // It was a click: we deliver it whole, press and release.
           super.sendEvent(event)
           super.sendEvent(next)
         }
@@ -590,37 +590,37 @@ final class MiniPlayerPanel: NSPanel {
     }
   }
 
-  /// La barra di avanzamento: centrata, in basso nella macchia (vedi
+  /// The progress bar: centered, at the bottom of the blob (see
   /// MiniPlayerView.info).
   private func onProgressBar(_ p: NSPoint) -> Bool {
     let w = frame.width, h = frame.height
     return p.x > w * 0.24 && p.x < w * 0.76 && p.y > h * 0.07 && p.y < h * 0.2
   }
 
-  // Un pannello senza bordo di serie non diventa mai chiave.
+  // A borderless panel by default never becomes key.
   override var canBecomeKey: Bool { true }
   override var canBecomeMain: Bool { false }
 
   override func cancelOperation(_ sender: Any?) { onCancel?() }
 }
 
-/// La vista SwiftUI dentro al pannello, con due ritocchi che SwiftUI da
-/// sola non da'.
+/// The SwiftUI view inside the panel, with two touch-ups that SwiftUI
+/// doesn't give on its own.
 final class MiniPlayerHostingView: NSHostingView<MiniPlayerView> {
   weak var model: MiniPlayerModel?
   private var hoverArea: NSTrackingArea?
 
-  /// Il primo clic deve gia' premere il pulsante: l'app di solito non e'
-  /// attiva quando si usa il mini player, e senza questo il primo clic
-  /// andrebbe solo a "svegliare" la finestra.
+  /// The first click must already press the button: the app is usually not
+  /// active when the mini player is used, and without this the first click
+  /// would only "wake up" the window.
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
   override var mouseDownCanMoveWindow: Bool { false }
 
-  /// Il passaggio del mouse lo si segue qui con .activeAlways, perche' deve
-  /// funzionare anche quando Crocuta e' in secondo piano, cioe' quasi
-  /// sempre; .onHover di SwiftUI non lo garantisce in una finestra non
-  /// chiave di un'app inattiva.
+  /// Mouse hover is tracked here with .activeAlways, because it must
+  /// work even when Crocuta is in the background, i.e. almost
+  /// always; SwiftUI's .onHover doesn't guarantee that in a non-key
+  /// window of an inactive app.
   override func updateTrackingAreas() {
     super.updateTrackingAreas()
     if let hoverArea { removeTrackingArea(hoverArea) }
@@ -643,8 +643,8 @@ final class MiniPlayerHostingView: NSHostingView<MiniPlayerView> {
   }
 }
 
-/// Copertina pronta per il mini player: URL piu' grandi da provare,
-/// bande nere tolte, colore medio per il vetro.
+/// Cover ready for the mini player: bigger URLs to try,
+/// black bars removed, average color for the glass.
 enum MiniPlayerArtwork {
   struct Prepared {
     let image: NSImage
@@ -652,12 +652,12 @@ enum MiniPlayerArtwork {
     let second: NSColor?
   }
 
-  /// Gli URL da provare in ordine, l'originale per ultimo. Stesse due forme
-  /// di `hiResArtwork` in lib/services/artwork.dart.
+  /// The URLs to try in order, the original last. The same two forms
+  /// as `hiResArtwork` in lib/services/artwork.dart.
   static func candidates(for raw: String) -> [URL] {
     var urls: [String] = []
     let full = NSRange(raw.startIndex..., in: raw)
-    // Copertine di YouTube Music: "=w120-h120-l90-rj" -> 600 px.
+    // YouTube Music covers: "=w120-h120-l90-rj" -> 600 px.
     if let re = try? NSRegularExpression(pattern: "=w\\d+-h\\d+"),
       re.firstMatch(in: raw, range: full) != nil
     {
@@ -665,7 +665,7 @@ enum MiniPlayerArtwork {
         re.stringByReplacingMatches(
           in: raw, range: full, withTemplate: "=w600-h600"))
     }
-    // Miniature dei video: maxresdefault e' 16:9 pieno, senza bande.
+    // Video thumbnails: maxresdefault is full 16:9, without bars.
     if let re = try? NSRegularExpression(
       pattern: "(/vi/[A-Za-z0-9_-]+/)(?:mq|hq|sd)?default\\.jpg"),
       re.firstMatch(in: raw, range: full) != nil
@@ -679,14 +679,14 @@ enum MiniPlayerArtwork {
     return urls.filter { seen.insert($0).inserted }.compactMap(URL.init(string:))
   }
 
-  /// Gira fuori dal main thread (dentro il completamento di URLSession).
+  /// Runs off the main thread (inside URLSession's completion).
   static func prepare(_ image: NSImage, from url: URL) -> Prepared? {
     guard var cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
     else { return nil }
-    // YouTube rifiuta maxresdefault con un'immagine grigia 120x90 e 404,
-    // gia' scartata; ma hqdefault e' 4:3 con il video 16:9 in mezzo e due
-    // bande nere sopra e sotto. Riempendo il quadrato si vedrebbero: si
-    // tiene solo la fascia 16:9 centrale.
+    // YouTube rejects maxresdefault with a gray 120x90 image and a 404,
+    // already discarded; but hqdefault is 4:3 with the 16:9 video in the middle and two
+    // black bars above and below. Filling the square they would show: we
+    // keep only the central 16:9 band.
     let w = CGFloat(cg.width)
     let h = CGFloat(cg.height)
     if url.path.contains("/vi/"), abs(w / h - 4.0 / 3.0) < 0.02 {

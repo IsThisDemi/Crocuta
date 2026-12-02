@@ -17,18 +17,17 @@ import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 
 /**
- * Il brano di adesso fuori dall'app: notifica, schermata di blocco, tasti
- * delle cuffie e del Bluetooth. Il gemello Android di
- * NowPlayingController.swift, sugli stessi canali.
+ * The current track outside the app: notification, lock screen, headphone
+ * and Bluetooth buttons. The Android twin of NowPlayingController.swift,
+ * on the same channels.
  *
- * La musica la suona mpv, nell'app; qui c'e' solo il suo riflesso,
- * [CrocutaSessionPlayer], dentro una sessione di Media3 tenuta da
- * [PlaybackService]. Il servizio tiene viva l'app mentre suona a schermo
- * spento, e la sessione disegna la notifica da se'.
+ * The music is played by mpv, in the app; here there is only its
+ * reflection, [CrocutaSessionPlayer], inside a Media3 session held by
+ * [PlaybackService]. The service keeps the app alive while it plays with
+ * the screen off, and the session draws the notification by itself.
  *
- * Fa anche quello che un lettore deve al sistema: si ferma se un'altra
- * app prende l'audio (una chiamata, un video) e quando si staccano le
- * cuffie.
+ * It also does what a player owes the system: it stops if another app
+ * takes the audio (a call, a video) and when the headphones are unplugged.
  */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 object NowPlaying {
@@ -57,7 +56,7 @@ object NowPlaying {
         }
     }
 
-    /** L'app si chiude: via la notifica e il servizio. */
+    /** The app closes: away with the notification and the service. */
     fun detach() {
         clear()
         controller?.let { MediaController.releaseFuture(it) }
@@ -99,8 +98,8 @@ object NowPlaying {
     }
 
     /**
-     * Ci si collega alla sessione: e' questo che avvia [PlaybackService].
-     * Una volta sola, al primo brano che suona.
+     * We connect to the session: this is what starts [PlaybackService].
+     * Only once, at the first track that plays.
      */
     private fun connect() {
         val ctx = context ?: return
@@ -109,7 +108,7 @@ object NowPlaying {
         controller = MediaController.Builder(ctx, token).buildAsync()
     }
 
-    // --- L'audio condiviso con le altre app ---
+    // --- Audio shared with the other apps ---
 
     private var focus: AudioFocusRequest? = null
     private var pausedForFocus = false
@@ -118,13 +117,13 @@ object NowPlaying {
     private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
         when (change) {
             AudioManager.AUDIOFOCUS_LOSS -> {
-                // Un'altra app suona per conto suo: ci si ferma e basta.
+                // Another app plays on its own: we just stop.
                 pausedForFocus = false
                 send("pause")
                 releaseAudio()
             }
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                // Una chiamata, un messaggio vocale: si riprende dopo.
+                // A call, a voice message: we resume afterwards.
                 if (player.isPlayingNow()) {
                     pausedForFocus = true
                     send("pause")
@@ -139,7 +138,7 @@ object NowPlaying {
         }
     }
 
-    /** Le cuffie staccate: la musica non deve uscire dall'altoparlante. */
+    /** Headphones unplugged: the music must not come out of the speaker. */
     private val noisy = object : BroadcastReceiver() {
         override fun onReceive(c: Context?, intent: Intent?) {
             if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) send("pause")
@@ -173,7 +172,7 @@ object NowPlaying {
         if (audio.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
             focus = request
         } else {
-            Log.i("Crocuta", "audio: focus non concesso")
+            Log.i("Crocuta", "audio: focus not granted")
         }
     }
 

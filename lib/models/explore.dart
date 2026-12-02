@@ -1,22 +1,22 @@
 import 'artist.dart';
 import 'track.dart';
 
-/// Cosa mettere davanti a chi apre la ricerca senza aver ancora scritto.
+/// What to put in front of whoever opens search without having typed yet.
 ///
-/// Sono le tre cose che ogni app musicale mette al posto di una pagina
-/// vuota: cosa va adesso, le classifiche e le uscite. Arrivano da due
-/// richieste diverse a YouTube Music, ma per chi guarda sono una cosa sola.
+/// They're the three things every music app puts in place of an empty
+/// page: what's hot now, the charts and the new releases. They come from two
+/// different requests to YouTube Music, but to the viewer they're one thing.
 class ExplorePage {
-  /// I brani del momento, riproducibili subito.
+  /// The songs of the moment, playable right away.
   final List<Track> trending;
 
-  /// Le classifiche del proprio paese, come playlist da aprire.
+  /// The charts of one's own country, as playlists to open.
   final List<AlbumCard> charts;
 
-  /// Le classifiche mondiali.
+  /// The worldwide charts.
   final List<AlbumCard> globalCharts;
 
-  /// Album e singoli appena usciti.
+  /// Albums and singles just released.
   final List<AlbumCard> newReleases;
 
   const ExplorePage({
@@ -33,16 +33,16 @@ class ExplorePage {
       newReleases.isEmpty;
 }
 
-/// Una categoria da sfogliare: "Chill", "Hip-Hop", "Workout".
+/// A category to browse: "Chill", "Hip-Hop", "Workout".
 ///
-/// Il colore e' quello che le da' YouTube Music: e' cio' che fa delle
-/// categorie una griglia che si riconosce a colpo d'occhio, come le
-/// "Browse Categories" della ricerca di Apple.
+/// The color is the one YouTube Music gives it: it's what makes the
+/// categories a grid you recognize at a glance, like Apple's
+/// "Browse Categories" in search.
 class BrowseCategory {
   final String title;
   final int color;
 
-  /// Cosa passare alla richiesta per aprirla.
+  /// What to pass to the request to open it.
   final String params;
 
   const BrowseCategory({
@@ -52,7 +52,7 @@ class BrowseCategory {
   });
 }
 
-/// Un gruppo di categorie: "Moods & moments", "Genres".
+/// A group of categories: "Moods & moments", "Genres".
 class CategoryGroup {
   final String title;
   final List<BrowseCategory> items;

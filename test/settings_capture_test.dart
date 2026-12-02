@@ -9,7 +9,7 @@ import 'support/capture.dart';
 import 'support/fake_player.dart';
 
 void main() {
-  testWidgets('cattura: impostazioni', (tester) async {
+  testWidgets('capture: settings', (tester) async {
     await capture(
       tester,
       const SettingsScreen(),
@@ -22,7 +22,7 @@ void main() {
     );
     expect(find.text('Animated Covers'), findsOneWidget);
     expect(find.text('Spots Follow the Music'), findsOneWidget);
-    // Piu' giu' della prima schermata, da quando Aspetto ha tre righe.
+    // Lower than the first screen, since Appearance has three rows.
     await tester.scrollUntilVisible(
       find.text('Crocuta Connect'),
       300,

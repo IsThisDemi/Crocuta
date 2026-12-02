@@ -7,12 +7,12 @@ import '../providers.dart';
 import 'discovery_controller.dart';
 import 'smart_playlists.dart';
 
-/// I preferiti dal piu' recente, come "Recently Added" di Apple.
+/// Favorites from the most recent, like Apple's "Recently Added".
 ///
-/// La data e' quella che la sincronizzazione gia' registra per ogni
-/// preferito. Quelli salvati prima che esistesse hanno data zero: restano
-/// in fondo, nell'ordine in cui stavano — che e' comunque quello in cui
-/// sono stati aggiunti, perche' la lista cresce in coda.
+/// The date is the one the sync already records for every favorite. Those
+/// saved before it existed have a zero date: they stay at the bottom, in
+/// the order they were in (which is anyway the one they were added in,
+/// because the list grows at the end).
 List<Track> recentlyAdded(List<Track> favorites, Map<String, int> addedAt) {
   final indexed = [
     for (var i = 0; i < favorites.length; i++) (i, favorites[i]),
@@ -24,12 +24,12 @@ List<Track> recentlyAdded(List<Track> favorites, Map<String, int> addedAt) {
   return [for (final (_, t) in indexed) t];
 }
 
-/// I dischi dei preferiti, come la voce "Albums" di Apple: aggiungendo un
-/// brano, il suo disco entra in libreria.
+/// The favorites' albums, like Apple's "Albums" entry: adding a track, its
+/// album enters the library.
 ///
-/// Solo i brani che sanno di che disco sono: senza l'id la scheda non
-/// saprebbe cosa aprire. Un disco compare una volta, anche con piu' brani
-/// salvati, e nell'ordine in cui e' entrato il primo.
+/// Only the tracks that know which album they are on: without the id the
+/// card would not know what to open. An album appears once, even with
+/// several saved tracks, and in the order in which the first one came in.
 List<AlbumCard> albumsOf(List<Track> tracks) {
   final seen = <String>{};
   return [
@@ -55,11 +55,11 @@ final libraryAlbumsProvider = Provider<List<AlbumCard>>(
   (ref) => albumsOf(ref.watch(recentlyAddedProvider)),
 );
 
-/// Come ordinare una raccolta di brani, le voci di "Sort By" in Apple.
+/// How to sort a collection of tracks, Apple's "Sort By" entries.
 ///
-/// La prima voce dipende dalla raccolta: i piaciuti hanno una data per
-/// ogni brano e partono dal piu' recente, una playlist ha l'ordine in cui
-/// l'hai costruita.
+/// The first entry depends on the collection: liked tracks have a date for
+/// each track and start from the most recent, a playlist has the order in
+/// which you built it.
 enum SongSort {
   added('Recently Added'),
   playlist('Playlist Order'),
@@ -71,20 +71,20 @@ enum SongSort {
 
   const SongSort(this.label);
 
-  /// Le voci per i piaciuti e per una playlist.
+  /// The entries for liked tracks and for a playlist.
   static const liked = [added, title, artist, album];
   static const ofPlaylist = [playlist, title, artist, album];
 
-  /// Una voce salvata, se e' fra quelle di [options]; altrimenti la prima.
+  /// A saved entry, if it is among [options]; otherwise the first.
   static SongSort byName(String? name, List<SongSort> options) =>
       options.firstWhere((s) => s.name == name, orElse: () => options.first);
 }
 
-/// Una raccolta ordinata e filtrata per la ricerca nella pagina.
+/// A collection sorted and filtered by the page's search.
 ///
-/// Il filtro guarda titolo, artisti e disco, senza maiuscole: e' "Find in
-/// Playlist" di Apple, che cerca in tutto quello che la riga mostra.
-/// [addedAt] serve solo a [SongSort.added].
+/// The filter looks at title, artists and album, ignoring case: it is
+/// Apple's "Find in Playlist", which searches everything the row shows.
+/// [addedAt] is only needed by [SongSort.added].
 List<Track> sortSongs(
   List<Track> tracks, {
   required SongSort sort,
@@ -117,8 +117,8 @@ List<Track> sortSongs(
     _ => t.title,
   }.trim().toLowerCase();
 
-  // A parita' di artista o disco, il titolo: altrimenti i brani dello
-  // stesso disco uscirebbero in un ordine qualunque.
+  // On a tie of artist or album, the title: otherwise the tracks of the
+  // same album would come out in any order.
   final sorted = [...matching]
     ..sort((a, b) {
       final byKey = key(a).compareTo(key(b));
@@ -126,8 +126,8 @@ List<Track> sortSongs(
           ? byKey
           : a.title.toLowerCase().compareTo(b.title.toLowerCase());
     });
-  // Senza disco in fondo, non in cima: una riga vuota come chiave li
-  // metterebbe prima della A.
+  // Without an album at the bottom, not at the top: an empty row as the key
+  // would put them before the A.
   if (sort == SongSort.album) {
     return [
       ...sorted.where((t) => (t.albumName ?? '').isNotEmpty),
@@ -137,10 +137,10 @@ List<Track> sortSongs(
   return sorted;
 }
 
-/// "21 songs, 52 minutes", come in fondo a una playlist di Apple.
+/// "21 songs, 52 minutes", like at the bottom of an Apple playlist.
 ///
-/// I minuti solo se si conosce la durata di tutti: una somma parziale
-/// direbbe un numero sbagliato con aria sicura.
+/// The minutes only if the duration of all of them is known: a partial sum
+/// would state a wrong number with a confident air.
 String songsSummary(List<Track> tracks) {
   final n = tracks.length;
   final songs = '$n song${n == 1 ? '' : 's'}';
@@ -154,8 +154,8 @@ String songsSummary(List<Track> tracks) {
   return '$songs, $time';
 }
 
-/// Le playlist intelligenti, rifatte a ogni ascolto e a ogni cuore. Quelle
-/// con meno di tre brani non si mostrano: una playlist da uno non invoglia.
+/// The smart playlists, redone on every listen and every heart. Those
+/// with fewer than three tracks are not shown: a playlist of one is not inviting.
 final smartPlaylistsProvider = Provider<List<SmartPlaylist>>((ref) {
   final stats = ref.watch(statsProvider);
   final favorites = ref.watch(favoritesProvider);
@@ -169,7 +169,7 @@ final smartPlaylistsProvider = Provider<List<SmartPlaylist>>((ref) {
       if (e.value.lastPlayed case final d?) e.key: d,
   };
   return [
-    // Prima la scoperta: e' la sola cosa qui dentro che non conosci gia'.
+    // Discovery first: it is the only thing in here you do not already know.
     ...ref.watch(discoveryProvider),
     for (final (kind, list) in [
       (SmartKind.onRepeat, onRepeat(log, tracks, now: now)),

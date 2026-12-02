@@ -2,16 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../design/app_theme.dart';
 
-/// La luce del brano sul fondo nero: Macchia non stende la copertina
-/// sfocata dietro le pagine, la base resta nera e il colore sale da un
-/// angolo come una luce. Il player, le pagine di album e playlist, i testi e
-/// l'equalizzatore la usano tutti, cosi' "pagina con un colore suo" ha un
-/// aspetto solo.
+/// The track's light on the black background: Macchia does not spread the
+/// blurred cover behind the pages, the base stays black and the colour
+/// rises from a corner like a light. The player, the album and playlist
+/// pages, the lyrics and the equalizer all use it, so "a page with a
+/// colour of its own" has a single look.
 class AccentGlow extends StatelessWidget {
-  /// Il colore principale, in alto a sinistra.
+  /// The main colour, at the top left.
   final Color color;
 
-  /// Un secondo colore della copertina, in basso a destra.
+  /// A second colour from the cover, at the bottom right.
   final Color? second;
 
   const AccentGlow({super.key, required this.color, this.second});

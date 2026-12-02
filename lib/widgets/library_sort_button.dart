@@ -7,13 +7,13 @@ import 'empty_state.dart';
 import 'glass_surfaces.dart';
 import 'liquid.dart';
 
-/// Dove una pagina della libreria ricorda come l'avevi lasciata.
+/// Where a library page remembers how you left it.
 ///
-/// Le raccolte di brani ([songs]) tengono l'ordinamento in `song_sort`,
-/// dove i piaciuti e le playlist lo salvavano gia': chi aveva scelto
-/// "Artist" lo ritrova. Dischi, artisti e playlist in `library_sort`. I
-/// filtri, per tutte, in `library_filters`. Senza [page] — una playlist
-/// che non ha ancora un id — la vista vale finche' la pagina e' aperta.
+/// Track collections ([songs]) keep the sort in `song_sort`,
+/// where liked tracks and playlists already saved it: whoever had chosen
+/// "Artist" finds it again. Albums, artists and playlists in `library_sort`. The
+/// filters, for all, in `library_filters`. Without [page] — a playlist
+/// that doesn't have an id yet — the view lasts while the page is open.
 class LibraryViewStore {
   final StorageService storage;
   final String? page;
@@ -52,26 +52,26 @@ class LibraryViewStore {
 
 enum _Clear { filters }
 
-/// "Sort By" e i filtri: un solo pulsante in alto a destra, con il menu di
-/// vetro dell'app.
+/// "Sort By" and the filters: a single button at the top right, with the app's
+/// glass menu.
 ///
-/// Nel menu prima le voci d'ordinamento — la spunta su quella attiva, con
-/// il verso scritto accanto ("Title · A to Z") — poi i filtri, con la
-/// spunta se accesi. Toccare la voce attiva gira il verso, come le colonne
-/// di Musica sul Mac.
+/// In the menu first the sort entries — a checkmark on the active one, with
+/// the direction written beside it ("Title · A to Z") — then the filters, with
+/// a checkmark if on. Tapping the active entry flips the direction, like the columns
+/// of Music on the Mac.
 ///
-/// Quando la vista non e' quella di serie il pulsante prende il colore
-/// d'accento: una lista filtrata, o in un ordine che non ti aspetti, non
-/// deve sembrare una libreria a cui mancano dei brani.
+/// When the view isn't the default one the button takes the accent
+/// color: a filtered list, or one in an unexpected order, mustn't
+/// look like a library that's missing tracks.
 class LibrarySortButton extends StatelessWidget {
   final LibraryView view;
   final List<SortKey> options;
   final List<SongFilter> filters;
   final ValueChanged<LibraryView> onChanged;
 
-  /// Un cerchio di vetro, come gli altri pulsanti delle pagine di una
-  /// raccolta; `false` per stare dentro la capsula di [SubPage], che il
-  /// vetro ce l'ha gia'.
+  /// A glass circle, like the other buttons on a collection's pages;
+  /// `false` to sit inside [SubPage]'s capsule, which already
+  /// has the glass.
   final bool glass;
 
   const LibrarySortButton({
@@ -113,8 +113,8 @@ class LibrarySortButton extends StatelessWidget {
   Future<void> _open(BuildContext context) async {
     final box = context.findRenderObject() as RenderBox?;
     if (box == null) return;
-    // Sotto il pulsante, col bordo destro circa al suo: il pulsante sta
-    // sul bordo destro, e il menu lo tiene dentro lo schermo da solo.
+    // Below the button, with the right edge about at its own: the button sits
+    // on the right edge, and the menu keeps itself inside the screen on its own.
     final corner = box.localToGlobal(Offset(box.size.width, box.size.height));
     final picked = await showGlassMenu<Object>(
       context: context,
@@ -154,8 +154,8 @@ class LibrarySortButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // L'icona dice cosa c'e' dentro: le frecce dove si ordina e basta,
-    // l'imbuto a righe dove si puo' anche filtrare.
+    // The icon says what's inside: arrows where you only sort,
+    // the lined funnel where you can also filter.
     final icon = filters.isEmpty
         ? Icons.swap_vert_rounded
         : Icons.filter_list_rounded;
@@ -180,16 +180,16 @@ class LibrarySortButton extends StatelessWidget {
   }
 }
 
-/// Lo stato vuoto di una lista svuotata dai filtri: dice quali filtri sono
-/// accesi e li spegne con un tocco. Senza, "nessun brano" su una libreria
-/// di ottocento si legge come una libreria persa.
+/// The empty state of a list emptied by filters: it says which filters are
+/// on and turns them off with a tap. Without it, "no tracks" on a library
+/// of eight hundred reads as a lost library.
 class FilteredEmptyState extends StatelessWidget {
   final LibraryView view;
 
-  /// Il nome della raccolta: "Liked Songs", "Downloads".
+  /// The collection's name: "Liked Songs", "Downloads".
   final String collection;
 
-  /// La ricerca in corso, se c'e': i filtri e la ricerca si sommano.
+  /// The search in progress, if any: filters and search add up.
   final String query;
   final VoidCallback onClear;
 

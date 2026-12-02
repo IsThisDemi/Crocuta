@@ -6,8 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:crocuta/services/beat_net.dart';
 
 void main() {
-  // Tre minuti a 95 BPM, battere sul terzo battito, con i difetti di una
-  // rete vera: un po' di tremolio, qualche battito perso, qualche falso.
+  // Three minutes at 95 BPM, downbeat on the third beat, with the flaws of
+  // a real network: a bit of jitter, some missed beats, some false ones.
   ({List<double> beats, List<double> downbeats}) song({double drift = 0}) {
     final rnd = math.Random(7);
     const period = 60 / 95;
@@ -15,21 +15,21 @@ void main() {
     final downs = <double>[];
     for (var i = 0; i < 280; i++) {
       final t = 1.3 + i * period * (1 + drift * i / 280);
-      if (rnd.nextDouble() < 0.05) continue; // perso
+      if (rnd.nextDouble() < 0.05) continue; // missed
       final b = t + (rnd.nextDouble() - 0.5) * 0.02;
       beats.add(b);
       if (i % 4 == 2) downs.add(b);
-      if (rnd.nextDouble() < 0.03) beats.add(t + period * 0.37); // falso
+      if (rnd.nextDouble() < 0.03) beats.add(t + period * 0.37); // false
     }
     beats.sort();
     return (beats: beats, downbeats: downs);
   }
 
-  test('la griglia trova tempo, fase e battere', () {
+  test('the grid finds tempo, phase and downbeat', () {
     final s = song();
     final g = fitGrid(s.beats, s.downbeats)!;
     expect(g.bpm, closeTo(95, 0.05));
-    // Il battito 2 (il battere) cade a 1,3 + 2 periodi.
+    // Beat 2 (the downbeat) falls at 1.3 + 2 periods.
     final bar = g.firstBeat + g.downbeat * 60 / g.bpm;
     final expected = 1.3 + 2 * 60 / 95;
     final k = ((expected - bar) / (4 * 60 / g.bpm)).round();
@@ -37,8 +37,8 @@ void main() {
     expect(g.confidence, greaterThan(0.9));
   });
 
-  test('un tempo che deriva: la griglia locale tiene, quella intera no', () {
-    // Mezzo per cento in tre minuti: basta per sfasare di mezzo battito.
+  test('a drifting tempo: the local grid holds, the whole one does not', () {
+    // Half a percent over three minutes: enough to be half a beat out of phase.
     final s = song(drift: 0.012);
     final whole = fitGrid(s.beats, s.downbeats)!;
     final tail = fitGrid(s.beats, s.downbeats, from: 110, to: 180)!;
@@ -46,18 +46,18 @@ void main() {
     expect(tail.confidence, greaterThan(whole.confidence));
   });
 
-  test('troppo pochi battiti: nessuna griglia', () {
+  test('too few beats: no grid', () {
     expect(fitGrid([1, 2, 3], const []), isNull);
   });
 
-  test('lo spettrogramma ha 128 bande e un fotogramma ogni 441 campioni', () {
+  test('the spectrogram has 128 bands and a frame every 441 samples', () {
     final mono = Float32List(22050 * 2);
     for (var i = 0; i < mono.length; i++) {
       mono[i] = math.sin(2 * math.pi * 440 * i / 22050) * 0.5;
     }
     final spect = beatNetSpectrogram(mono);
     expect(spect.length, (1 + mono.length ~/ 441) * 128);
-    // Un La: l'energia sta in una banda sola, non ovunque.
+    // An A: the energy is in a single band, not everywhere.
     final frame = spect.sublist(50 * 128, 51 * 128);
     var top = 0;
     for (var m = 1; m < 128; m++) {

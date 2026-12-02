@@ -33,27 +33,27 @@ import 'stream_proxy.dart';
 /// fragmented MP4 / opus streams that YouTube serves, which AVPlayer
 /// cannot play.
 class PlayerController extends Notifier<PlayerState> {
-  // Due player alternati: durante il crossfade uno suona la coda del brano
-  // corrente mentre l'altro ha gia' aperto il successivo a volume zero e
-  // sale. Con un solo player non c'e' sovrapposizione, solo una dissolvenza
-  // in uscita seguita da una in entrata.
+  // Two alternating players: during the crossfade one plays the tail of the
+  // current track while the other has already opened the next one at zero
+  // volume and is fading in. With a single player there is no overlap, only
+  // a fade-out followed by a fade-in.
   late final mk.Player _a;
   late final mk.Player _b;
 
-  /// Il terzo player: suona il tratto dell'uscente rifatto con voce e base
-  /// separate, al posto dell'uscente, per la durata del mix.
+  /// The third player: plays the outgoing section rebuilt with separate
+  /// vocals and backing, in place of the outgoing track, for the mix.
   late final mk.Player _stem;
 
-  /// Il quarto: il tratto dell'entrante con la voce che aspetta il suo
-  /// turno, per il passaggio di voce. Alla fine del mix restituisce il
-  /// posto all'entrante vero, che intanto suonava muto e a tempo.
+  /// The fourth: the incoming section with the vocals waiting for their
+  /// turn, for the vocal handover. At the end of the mix it gives the slot
+  /// back to the real incoming track, which meanwhile played muted and in time.
   late final mk.Player _stemIn;
   bool _useA = true;
 
-  /// Il player che sta suonando e che detta lo stato.
+  /// The player that is playing and dictates the state.
   mk.Player get _player => _useA ? _a : _b;
 
-  /// Quello libero, su cui si prepara il brano successivo.
+  /// The free one, where the next track is prepared.
   mk.Player get _idle => _useA ? _b : _a;
   final List<StreamSubscription<dynamic>> _subs = [];
   bool _advancing = false;
@@ -66,55 +66,54 @@ class PlayerController extends Notifier<PlayerState> {
   /// Prevents multiple crossfade triggers for the same track.
   bool _crossfading = false;
 
-  /// Cambia a ogni dissolvenza avviata o interrotta.
+  /// Changes on every crossfade started or interrupted.
   ///
-  /// Serve perche' la preparazione del brano successivo e' asincrona: se
-  /// nel frattempo premi un altro brano, quella preparazione arriva
-  /// comunque e scambierebbe i player sotto la tua scelta.
+  /// Needed because preparing the next track is asynchronous: if you press
+  /// another track in the meantime, that preparation arrives anyway and
+  /// would swap the players under your choice.
   int _crossfadeGen = 0;
 
-  /// Invalida le dissolvenze in corso quando ne parte una nuova: senza,
-  /// i callback ritardati della precedente continuano ad arrivare e
-  /// riportano il volume a un valore vecchio.
+  /// Invalidates the crossfades in progress when a new one starts: without
+  /// it, the delayed callbacks of the previous one keep arriving and bring
+  /// the volume back to an old value.
   int _fadeToken = 0;
 
   Timer? _fadeTimer;
 
-  /// Le tre bande di ogni player durante un mix, in dB — bassi, medi,
-  /// acuti — e i due filtri: dove la curva del mix li vuole. Neutri fuori
-  /// dai mix.
+  /// The three bands of each player during a mix, in dB (bass, mids,
+  /// treble) and the two filters: where the mix curve wants them. Neutral
+  /// outside mixes.
   final Map<mk.Player, MixStage> _bands = {};
 
-  /// Come sono davvero i filtri di AutoMix nella catena di ogni player:
-  /// quello che la catena o l'ultimo `af-command` gli hanno detto. Si
-  /// rimette a posto solo quando la catena si ricostruisce, perche' e' li'
-  /// che libmpv cambia davvero (vedi mixFilterCommands).
+  /// How AutoMix's filters really are in each player's chain: what the
+  /// chain or the last `af-command` told them. It is only reset when the
+  /// chain is rebuilt, because that is where libmpv really changes (see
+  /// mixFilterCommands).
   final Map<mk.Player, MixFilterState> _applied = {};
 
-  /// Di quanti semitoni e' spostato il brano di ogni player (vedi
-  /// keyShiftFor): l'entrante di un mix fra tonalita' che stridono, e i
-  /// player che suonano con lui — i suoi tratti separati, la base del
-  /// karaoke. Si decide quando il brano si carica e resta fino alla sua
-  /// fine; un brano scelto a mano parte senza.
+  /// By how many semitones each player's track is shifted (see
+  /// keyShiftFor): the incoming track of a mix between clashing keys, and
+  /// the players that play along with it (its separated sections, the
+  /// karaoke backing). It is decided when the track loads and stays until
+  /// it ends; a track picked by hand starts without a shift.
   ///
-  /// Con lo spostamento la velocita' di mpv non e' piu' il tempo del brano:
-  /// l'etichetta della catena lo accelera gia' del suo rapporto. Per questo
-  /// tutte le velocita' passano da [_setTempo] e si leggono con [_tempoOf].
+  /// With the shift, mpv's speed is no longer the track's tempo: the chain
+  /// label already speeds it up by its ratio. That is why all speeds go
+  /// through [_setTempo] and are read with [_tempoOf].
   final Map<mk.Player, int> _keyShift = {};
 
-  /// Fa suonare [p] a [tempo] secondi di brano al secondo, spostamento di
-  /// tonalita' compreso.
+  /// Makes [p] play at [tempo] seconds of track per second, pitch shift
+  /// included.
   Future<void> _setTempo(mk.Player p, double tempo) =>
       p.setRate(mpvSpeedFor(tempo, _keyShift[p] ?? 0));
 
-  /// Quanti secondi di brano suona [p] in un secondo: la sua velocita' di
-  /// mpv per il rapporto dello spostamento.
+  /// How many seconds of track [p] plays in one second: its mpv speed over
+  /// the shift ratio.
   double _tempoOf(mk.Player p) =>
       p.state.rate * keyShiftRatio(_keyShift[p] ?? 0);
 
-  /// Da' a [to] lo spostamento di [from], prima che la sua catena si
-  /// costruisca: un player che suona accanto a un altro deve avere il suo
-  /// stesso tono.
+  /// Gives [to] the shift of [from], before its chain is built: a player
+  /// that plays next to another must have the same pitch.
   void _copyKeyShift({required mk.Player from, required mk.Player to}) {
     final k = _keyShift[from] ?? 0;
     if (k == 0) {
@@ -124,36 +123,36 @@ class PlayerController extends Notifier<PlayerState> {
     }
   }
 
-  /// La correzione di livello dell'entrante: la differenza fra i due tratti
-  /// che si sovrappongono. Dopo il mix torna a zero piano.
+  /// The incoming track's level correction: the difference between the two
+  /// overlapping sections. It slowly returns to zero after the mix.
   final Map<mk.Player, double> _trimDb = {};
   int _trimToken = 0;
 
-  /// L'analisi ritmica dei brani, per il mix a tempo.
+  /// The rhythm analysis of the tracks, for the beat-matched mix.
   late final TrackAnalyzer _analyzer = TrackAnalyzer(
     storage: ref.read(storageServiceProvider),
     fileFor: ref.read(songPreloaderProvider).fileFor,
   );
 
-  /// La musica del brano in ascolto per le macchie, che si muovono con
-  /// lei come un visualizzatore (vedi [beatPulse]). Null finche' il brano
-  /// non e' analizzato.
+  /// The music of the track being played, for the blobs, which move with
+  /// it like a visualizer (see [beatPulse]). Null until the track has been
+  /// analysed.
   BeatPulse? _pulse;
   String? _pulseFor;
   String? _pulseAskedFor;
 
-  /// True quando [_pulse] e' gia' il migliore possibile per il brano: la
-  /// griglia dell'ultima versione, col suo inviluppo se c'e'.
+  /// True when [_pulse] is already the best possible for the track: the
+  /// latest version's grid, with its envelope if there is one.
   bool _pulseFinal = false;
   DateTime _pulseLookedAt = DateTime.fromMillisecondsSinceEpoch(0);
 
-  /// Come si muovono le macchie in questo istante.
+  /// How the blobs move at this instant.
   ///
-  /// Lo chiede l'orologio delle macchie a ogni fotogramma, quindi niente
-  /// lavoro: la posizione dell'ultimo aggiornamento piu' il tempo passato
-  /// da allora, alla velocita' a cui suona il brano. Ferme in pausa, mentre
-  /// carica, e quando la posizione e' ferma da un secondo (sta bufferizzando
-  /// anche se dice di suonare): una macchia che batte sul silenzio stona.
+  /// The blobs' clock asks for it on every frame, so no work: the position
+  /// of the last update plus the time elapsed since then, at the speed the
+  /// track plays. Still while paused, while loading, and when the position
+  /// has been still for a second (it is buffering even if it says it is
+  /// playing): a blob beating on silence is jarring.
   SpotBeat beatPulse() {
     final s = state;
     final p = _pulse;
@@ -164,9 +163,9 @@ class PlayerController extends Notifier<PlayerState> {
     return p.at(s.position.inMicroseconds / 1e6 + since * _tempoOf(_player));
   }
 
-  /// Cambia [_pulse] e lo passa al mini player del Mac, che ha la sua
-  /// macchia e la muove da se': gli si manda tutto il brano, letto a
-  /// trenta valori al secondo, una volta sola.
+  /// Changes [_pulse] and passes it to the Mac mini player, which has its
+  /// own blob and moves it by itself: it is sent the whole track, read at
+  /// thirty values per second, once only.
   void _setPulse(BeatPulse? p) {
     _pulse = p;
     if (!MiniPlayerWindow.isSupported) return;
@@ -195,15 +194,15 @@ class PlayerController extends Notifier<PlayerState> {
     );
   }
 
-  /// Tiene [_pulse] sul brano in ascolto. Gira a ogni aggiornamento di
-  /// posizione, quindi esce subito quando non c'e' niente da fare.
+  /// Keeps [_pulse] on the track being played. Runs on every position
+  /// update, so it returns right away when there is nothing to do.
   ///
-  /// L'analisi e' quella di AutoMix. Con AutoMix spento il brano non si
-  /// analizza da solo: lo si fa qui, dopo i primi secondi per non rubare
-  /// banda all'avvio dello stream. Costa un download del brano se suonava
-  /// in streaming, una volta sola: l'analisi resta salvata. Una griglia di
-  /// una versione di prima, senza inviluppo, serve intanto: le macchie
-  /// battono sulla griglia finche' l'analisi nuova non e' pronta.
+  /// The analysis is AutoMix's. With AutoMix off the track is not analysed
+  /// on its own: it is done here, after the first seconds so as not to steal
+  /// bandwidth from the stream start. It costs a download of the track if
+  /// it was streaming, once only: the analysis stays saved. A grid from an
+  /// older version, without an envelope, will do in the meantime: the blobs
+  /// beat on the grid until the new analysis is ready.
   void _watchPulse() {
     final cur = state.current;
     if (cur == null || ref.read(spotsMusicProvider) <= 0) return;
@@ -245,11 +244,12 @@ class PlayerController extends Notifier<PlayerState> {
   bool _waveFinal = false;
   DateTime _waveLookedAt = DateTime.fromMillisecondsSinceEpoch(0);
 
-  /// Tiene [waveformProvider] sul brano in ascolto: l'onda della barra.
+  /// Keeps [waveformProvider] on the track being played: the seek bar's
+  /// wave.
   ///
-  /// Viene dall'analisi, che fanno AutoMix o le macchie a tempo di musica;
-  /// se non c'e' ancora la si chiede, dopo i primi secondi, come fa
-  /// [_watchPulse]. Finche' non arriva la barra mostra un'onda piatta.
+  /// It comes from the analysis, which AutoMix or the music-timed blobs
+  /// run; if it is not there yet it is requested, after the first seconds,
+  /// as [_watchPulse] does. Until it arrives the bar shows a flat wave.
   void _watchWave() {
     final cur = state.current;
     if (cur == null) return;
@@ -277,7 +277,7 @@ class PlayerController extends Notifier<PlayerState> {
           levels: levels,
         );
       }
-      // Poi coi colpi, dall'inviluppo, che sta in un file suo.
+      // Then the hits, from the envelope, which lives in a file of its own.
       final id = cur.id;
       unawaited(
         _analyzer.envelopeFor(service.knownAudioId(id)).then((env) {
@@ -300,68 +300,70 @@ class PlayerController extends Notifier<PlayerState> {
     unawaited(_ensureAnalyzed(cur));
   }
 
-  /// Separa voce e base del tratto che l'uscente suonera' nel mix.
+  /// Separates vocals and backing of the section the outgoing track will
+  /// play in the mix.
   late final StemService _stemService = StemService(
     fileFor: ref.read(songPreloaderProvider).fileFor,
   );
 
-  /// Il karaoke: le basi separate dei brani, e il quinto player che suona
-  /// quella del brano in corso accanto a lui.
+  /// Karaoke: the separated backings of the tracks, and the fifth player
+  /// that plays the current track's backing alongside it.
   ///
-  /// Accanto e non al posto: la voce si regola mescolando i due. Il brano
-  /// a volume a, la base a 1 - a: la somma e' la base piu' a volte la voce,
-  /// quindi a = 1 e' il brano com'e' e a = 0 la sola base. Il volume passa
-  /// da _vol come ogni altro, e cosi' dissolvenze, preamp e volume allineato
-  /// valgono anche per la base.
+  /// Alongside, not instead: the vocals are adjusted by mixing the two. The
+  /// track at volume a, the backing at 1 - a: the sum is the backing plus a
+  /// times the vocals, so a = 1 is the track as it is and a = 0 the backing
+  /// alone. The volume goes through _vol like any other, so crossfades,
+  /// preamp and aligned volume apply to the backing too.
   late final KaraokeBases _bases = KaraokeBases(_stemService);
   late final mk.Player _base;
   bool _karaokeOn = false;
 
-  /// La voce in questo istante: segue quella scelta, ma entrando e uscendo
-  /// dal karaoke ci arriva in una rampa invece che di colpo.
+  /// The vocals at this instant: it follows the chosen level, but entering
+  /// and leaving karaoke it gets there in a ramp instead of all at once.
   double _voiceNow = 1;
   Timer? _voiceRamp;
   DateTime _karaokeCheck = DateTime.fromMillisecondsSinceEpoch(0);
 
-  /// L'ultimo livello chiesto per ogni player, prima di guadagni e
-  /// karaoke: serve a ridistribuirlo quando cambia la voce.
+  /// The last level requested for each player, before gains and karaoke:
+  /// it is needed to redistribute it when the vocals change.
   final Map<mk.Player, double> _level = {};
 
-  /// Il tratto separato pronto per il mix in piano, e se e' caricato sul
-  /// terzo player. Una separazione alla volta: la coda le mette in fila.
+  /// The separated section ready for the paced mix, and whether it is
+  /// loaded on the third player. One separation at a time: the queue lines
+  /// them up.
   File? _stemFile;
   bool _stemLoaded = false;
 
-  /// Lo stesso per l'entrante, quando c'e' un passaggio di voce.
+  /// The same for the incoming track, when there is a vocal handover.
   File? _stemInFile;
   bool _stemInLoaded = false;
   Future<void> _stemQueue = Future.value();
 
-  /// I brani aggiunti dalla radio: anche con lo shuffle restano in fondo,
-  /// dopo la raccolta, nel loro ordine.
+  /// The tracks added by the radio: even with shuffle they stay at the
+  /// end, after the collection, in their own order.
   final Set<String> _radioIds = {};
 
-  /// La radio del punto di partenza in uso, ancora da consumare: YouTube ne
-  /// manda una cinquantina per brano, e prima se ne prendevano cinque e il
-  /// resto si buttava.
+  /// The radio of the seed track in use, still to be consumed: YouTube
+  /// sends about fifty per track, and before only five were taken and the
+  /// rest thrown away.
   final List<Track> _radioPool = [];
 
-  /// I brani gia' usati come punto di partenza, e quelli della radio
-  /// ascoltati fino in fondo, che possono diventarlo (vedi radio_seeds).
+  /// The tracks already used as a seed, and those of the radio listened
+  /// to the end, which can become one (see radio_seeds).
   final Set<String> _radioSeedsUsed = {};
   final Set<String> _radioLiked = {};
 
-  /// La raccolta nell'ordine in cui era prima dello shuffle, per rimetterla
-  /// cosi' quando lo si spegne. Null se non la si conosce (una sessione
-  /// ripresa dopo un riavvio).
+  /// The collection in the order it had before shuffle, to restore it
+  /// that way when it is turned off. Null if it is not known (a session
+  /// resumed after a restart).
   Map<String, int>? _unshuffled;
 
-  /// Quanti brani devono ancora suonare prima della fine della coda.
+  /// How many tracks still have to play before the end of the queue.
   int _remaining() => state.queue.length - state.currentIndex - 1;
 
-  /// L'indice del brano successivo, lo stesso per chi prepara il mix e per
-  /// chi poi avanza: il prossimo della coda, o da capo con la ripetizione.
-  /// Oltre la coda, nella coda non c'e': lo aggiunge la radio.
+  /// The index of the next track, the same for whoever prepares the mix and
+  /// whoever then advances: the next in the queue, or the start again with
+  /// repeat. Past the queue there is none in the queue: the radio adds it.
   int _upcomingIndex() {
     final s = state;
     final q = s.queue;
@@ -370,7 +372,7 @@ class PlayerController extends Notifier<PlayerState> {
     return i;
   }
 
-  /// La coda con cio' che viene dopo il brano in corso rimescolato.
+  /// The queue with what comes after the current track shuffled.
   List<Track> _shuffled(List<Track> queue, int current) {
     final upcoming = shuffleUpcoming(
       queue.sublist(current + 1),
@@ -379,31 +381,31 @@ class PlayerController extends Notifier<PlayerState> {
     return [...queue.sublist(0, current + 1), ...upcoming];
   }
 
-  /// Il mix a tempo pianificato fra il brano che suona e il successivo, e
-  /// a che punto e': entrante caricato e fermo, partenza armata.
+  /// The planned beat-matched mix between the playing track and the next,
+  /// and how far along it is: incoming track loaded and paused, start armed.
   BeatMixPlan? _beatPlan;
   String? _beatPlanKey;
   bool _beatLoading = false;
   bool _beatReady = false;
   Timer? _beatStartTimer;
 
-  /// L'ultima posizione di ogni player e quando e' arrivata: per far
-  /// partire l'entrante sul battere serve sapere dove sta l'uscente al
-  /// millisecondo, non all'ultimo aggiornamento.
+  /// The last position of each player and when it arrived: to start the
+  /// incoming track on the beat we need to know where the outgoing one is
+  /// to the millisecond, not as of the last update.
   final Map<mk.Player, Duration> _posOf = {};
   DateTime _posAt = DateTime.now();
 
-  /// Quando e' arrivata l'ultima posizione di ogni player: il controllo del
-  /// tempo durante il mix confronta due player, e le loro posizioni
-  /// arrivano a scatti e in momenti diversi. Senza contare il tempo passato
-  /// da ognuna, lo scatto stesso sembrava uno scarto.
+  /// When the last position of each player arrived: the tempo check during
+  /// the mix compares two players, and their positions arrive in jumps and
+  /// at different times. Without counting the time elapsed since each, the
+  /// jump itself looked like a drift.
   final Map<mk.Player, DateTime> _posStampOf = {};
 
-  /// Dove e' [p] adesso, in secondi del suo file: l'ultima posizione
-  /// arrivata piu' il tempo passato da allora, alla velocita' a cui suona.
-  /// Nulla se dopo [after] non e' ancora arrivata nessuna posizione — quella
-  /// di prima e' di quando era fermo — o se l'ultima e' vecchia di oltre un
-  /// quarto di secondo: un player che non aggiorna non si indovina.
+  /// Where [p] is now, in seconds of its file: the last position that
+  /// arrived plus the time elapsed since then, at the speed it plays.
+  /// Null if no position has arrived yet after [after] (the earlier one is
+  /// from when it was stopped) or if the last one is more than a quarter of
+  /// a second old: a player that does not update cannot be guessed.
   double? _posNow(mk.Player p, {required DateTime after}) {
     final pos = _posOf[p];
     final at = _posStampOf[p];
@@ -413,32 +415,33 @@ class PlayerController extends Notifier<PlayerState> {
     return pos.inMicroseconds / 1e6 + since * _tempoOf(p);
   }
 
-  /// Quanto prima del battere va dato il play all'entrante: un player in
-  /// pausa ci mette un attimo a far uscire il suono, misurato sui 200 ms.
-  /// Si affina a ogni mix con lo scarto trovato al primo controllo.
+  /// How long before the beat the incoming track must be played: a paused
+  /// player takes a moment to bring the sound out, measured over 200 ms.
+  /// It is refined on every mix with the offset found at the first check.
   double _playLead = 0.2;
 
-  /// Il ritorno graduale alla velocita' normale dopo un mix a tempo.
+  /// The gradual return to normal speed after a beat-matched mix.
   int _rateToken = 0;
 
-  /// Per quale brano si e' gia' preparato il successivo a fine brano.
+  /// For which track the next one has already been prepared at track end.
   String? _lateWarmFor;
 
-  /// Dove finisce la voce nel brano che suona, dal testo sincronizzato.
-  /// Guida il punto in cui comincia AutoMix.
+  /// Where the vocals end in the track being played, from the synced lyrics.
+  /// It guides the point where AutoMix starts.
   Duration? _vocalsEnd;
   String? _vocalsFor;
 
-  /// Gli inizi delle righe del testo del brano che suona, in secondi.
+  /// The starts of the lines of the playing track's lyrics, in seconds.
   List<double> _vocalLines = const [];
 
-  /// Per quale brano la ricerca del testo e' finita, trovato o no. Il mix a
-  /// tempo la aspetta: pianificato prima, partiva sopra la voce — "Girl
-  /// Like Me" veniva mixata a 2:08, dodici secondi prima dell'ultimo verso.
+  /// For which track the lyrics search has finished, found or not. The
+  /// beat-matched mix waits for it: planned earlier, it started over the
+  /// vocals ("Girl Like Me" was mixed at 2:08, twelve seconds before the
+  /// last verse).
   String? _vocalsDoneFor;
 
-  /// Dove comincia a cantare il brano successivo, per chiudere il mix
-  /// prima: due voci insieme sono il mix peggiore, anche in questo verso.
+  /// Where the next track starts singing, to end the mix earlier: two
+  /// voices together are the worst mix, even on this verse.
   final Map<String, Duration?> _vocalsStartOf = {};
 
   /// Set by [restoreSession]; consumed by the first play. While it is set
@@ -460,9 +463,9 @@ class PlayerController extends Notifier<PlayerState> {
   /// Timestamp when the current track started playing (for stats).
   DateTime? _playStartedAt;
 
-  /// Quanto il brano ha suonato davvero, pause escluse. Prima l'ascolto
-  /// era il tempo dall'orologio fra partenza e fine: un brano lasciato in
-  /// pausa per la notte ne contava decine di ore.
+  /// How long the track has really played, pauses excluded. Before, the
+  /// listening was the clock time between start and end: a track left
+  /// paused overnight counted tens of hours.
   Duration _listened = Duration.zero;
   DateTime? _playingSince;
 
@@ -501,8 +504,8 @@ class PlayerController extends Notifier<PlayerState> {
     nowPlaying.listen();
     nowPlaying.onRemoteCommand = (command, position) {
       switch (command) {
-        // Play e pausa dal sistema dicono lo stato voluto, non "cambia": la
-        // notifica di Android o le cuffie possono ripetere un play.
+        // System play and pause state the wanted state, not "toggle": the
+        // Android notification or headphones can repeat a play.
         case 'play':
           if (!state.isPlaying) toggle();
         case 'toggle':
@@ -523,8 +526,8 @@ class PlayerController extends Notifier<PlayerState> {
     _attachListeners(_a);
     _attachListeners(_b);
 
-    // Accendere la radio deve riempire la coda subito: senza questo la
-    // pagina Coda restava vuota fino al cambio di brano successivo.
+    // Turning the radio on must fill the queue right away: without this the
+    // Queue page stayed empty until the next track change.
     ref.listen<bool>(radioProvider, (_, on) {
       if (on) _topUpRadio();
     });
@@ -591,10 +594,10 @@ class PlayerController extends Notifier<PlayerState> {
     _retryCount = 0;
     var q = queue ?? [track];
     var index = q.indexWhere((t) => t.id == track.id);
-    // Una coda nuova ricomincia da zero: niente radio. Con lo shuffle
-    // acceso, parte il brano toccato e poi tutti gli altri della raccolta,
-    // rimescolati — anche quelli che nella lista stavano prima di lui. La
-    // stessa coda riaperta (un nuovo tentativo, una ripresa) resta com'e'.
+    // A new queue starts from zero: no radio. With shuffle on, the tapped
+    // track plays and then all the others of the collection, shuffled
+    // (even those that were before it in the list). The same queue
+    // reopened (a retry, a resume) stays as it is.
     if (!identical(q, state.queue)) {
       _radioIds.clear();
       _radioPool.clear();
@@ -631,11 +634,12 @@ class PlayerController extends Notifier<PlayerState> {
     _lastStatsTrackId = track.id;
   }
 
-  /// La stazione di un artista: i suoi brani migliori mescolati, e poi
-  /// brani simili senza fine.
+  /// An artist's station: their best tracks shuffled, and then endless
+  /// similar tracks.
   ///
-  /// Senza la sua pagina (manca l'id, o la rete) si parte da [seed], un suo
-  /// brano: la radio fa il resto, e la stazione suona comunque.
+  /// Without their page (the id is missing, or the network) it starts from
+  /// [seed], one of their tracks: the radio does the rest, and the station
+  /// plays anyway.
   Future<void> playStation({required Track seed, String? artistId}) async {
     var songs = <Track>[];
     if (artistId != null) {
@@ -647,35 +651,34 @@ class PlayerController extends Notifier<PlayerState> {
       } catch (_) {}
     }
     if (songs.isEmpty) songs = [seed];
-    // Prima il brano, poi la radio: accesa prima, cominciava a cercare i
-    // simili del brano di prima.
+    // The track first, then the radio: turned on first, it started looking
+    // for the similar tracks of the previous track.
     await playTrack(songs.first, queue: songs);
     ref.read(radioProvider.notifier).set(true);
   }
 
-  /// Una radio da un brano: parte lui, da solo, e dopo vengono i brani
-  /// simili, che la radio aggiunge man mano. Toccato fra i preferiti non
-  /// mette in coda i preferiti: e' il punto.
+  /// A radio from a track: it plays alone, and then come the similar
+  /// tracks, which the radio adds as it goes. Tapped among the favorites it
+  /// does not queue the favorites: that is the point.
   Future<void> startRadio(Track track) async {
     await playTrack(track, queue: [track]);
     ref.read(radioProvider.notifier).set(true);
-    // Accesa gia' da prima, l'accensione non scatta: i simili si chiedono
-    // qui, che il brano e' quello giusto.
+    // Already on from before, the turn-on does not fire: the similar tracks
+    // are requested here, now that the track is the right one.
     _topUpRadio();
   }
 
   /// Smoothly transitions volume from [from] to [to] over [duration].
-  /// Dissolvenza a potenza costante.
+  /// Constant-power fade.
   ///
-  /// Due differenze rispetto alla versione precedente, che si sentivano
-  /// entrambe:
+  /// Two differences from the previous version, both audible:
   ///
-  /// * Un solo timer a ~16ms invece di undici `Future.delayed` a gradini da
-  ///   40ms. I gradini erano il rumore "a scatti".
-  /// * Curva coseno/seno invece che lineare. Una dissolvenza lineare perde
-  ///   circa 6 dB a meta' transizione, perche' potenza e ampiezza stanno in
-  ///   rapporto quadratico: si sente come un buco di volume anche quando i
-  ///   numeri scorrono lisci.
+  /// * A single ~16ms timer instead of eleven `Future.delayed` in 40ms
+  ///   steps. The steps were the "choppy" noise.
+  /// * Cosine/sine curve instead of linear. A linear fade loses about 6 dB
+  ///   halfway through the transition, because power and amplitude are in a
+  ///   quadratic ratio: it sounds like a volume hole even when the numbers
+  ///   run smoothly.
   void _fadeVolume(double from, double to, Duration duration) {
     final token = ++_fadeToken;
     _fadeTimer?.cancel();
@@ -697,8 +700,8 @@ class PlayerController extends Notifier<PlayerState> {
       final elapsed = DateTime.now().difference(started).inMilliseconds;
       final t = (elapsed / total).clamp(0.0, 1.0);
 
-      // In salita seno, in discesa coseno: la somma delle potenze resta
-      // costante lungo tutta la transizione.
+      // Sine on the way up, cosine on the way down: the sum of the powers
+      // stays constant throughout the transition.
       final shaped = to > from
           ? math.sin(t * math.pi / 2)
           : math.cos(t * math.pi / 2);
@@ -715,8 +718,8 @@ class PlayerController extends Notifier<PlayerState> {
     });
   }
 
-  /// Riporta il volume al livello scelto dall'utente, annullando qualunque
-  /// dissolvenza in corso. Rete di sicurezza contro il silenzio permanente.
+  /// Brings the volume back to the level chosen by the user, cancelling any
+  /// fade in progress. A safety net against permanent silence.
   void _restoreVolume() {
     _fadeToken++;
     _fadeTimer?.cancel();
@@ -737,10 +740,10 @@ class PlayerController extends Notifier<PlayerState> {
     _lastStatsTrackId = q[index].id;
   }
 
-  /// Porta la coda al brano [index] senza farlo suonare: partira'
-  /// dall'inizio al prossimo play. Per i videoclip, che vanno avanti nella
-  /// coda mentre la musica e' ferma: chiuso il video, si riprende dal brano
-  /// di cui si stava guardando il video.
+  /// Moves the queue to track [index] without playing it: it will start
+  /// from the beginning at the next play. For music videos, which advance
+  /// in the queue while the music is stopped: once the video is closed, it
+  /// resumes from the track whose video was being watched.
   void cueAt(int index) {
     final q = state.queue;
     if (index < 0 || index >= q.length || index == state.currentIndex) return;
@@ -763,11 +766,12 @@ class PlayerController extends Notifier<PlayerState> {
     _persist(now: true);
   }
 
-  /// Aggancia gli stream a un player.
+  /// Hooks the streams up to a player.
   ///
-  /// Si registra su entrambi, ma ogni callback esce subito se il player non
-  /// e' quello attivo: durante il crossfade suonano insieme e solo l'uscente
-  /// deve dettare posizione, durata e stato finche' non avviene lo scambio.
+  /// It registers on both, but every callback returns right away if the
+  /// player is not the active one: during the crossfade they play together
+  /// and only the outgoing one must dictate position, duration and state
+  /// until the swap happens.
   void _attachListeners(mk.Player p) {
     _subs.add(
       p.stream.playing.listen((playing) {
@@ -803,7 +807,7 @@ class PlayerController extends Notifier<PlayerState> {
         _persist();
         _watchPulse();
         _watchWave();
-        // Il mix a tempo, se c'e' un piano: si occupa lui della transizione.
+        // The beat-matched mix, if there is a plan: it handles the transition.
         if (_handleBeatMix(pos)) {
           _syncNowPlaying();
           return;
@@ -820,9 +824,9 @@ class PlayerController extends Notifier<PlayerState> {
     _subs.add(
       p.stream.completed.listen((completed) {
         if (p != _player) return;
-        // Senza !_crossfading, la fine naturale del brano uscente faceva
-        // partire l'avanzamento normale mentre l'altro player stava gia'
-        // suonando la stessa traccia: si sentiva due volte, sfasata.
+        // Without !_crossfading, the natural end of the outgoing track made
+        // the normal advance start while the other player was already
+        // playing the same track: it was heard twice, out of phase.
         if (completed && !_loading && !_crossfading) _onCompleted();
       }),
     );
@@ -835,9 +839,9 @@ class PlayerController extends Notifier<PlayerState> {
     );
   }
 
-  /// Ogni quindici secondi: dove e' il brano, quanto dura, a che velocita'
-  /// va e quanto tempo vero e' passato. Per capire quando un brano dura
-  /// piu' di quanto dice la barra.
+  /// Every fifteen seconds: where the track is, how long it lasts, at what
+  /// speed it goes and how much real time has passed. To understand when a
+  /// track lasts longer than the bar says.
   DateTime? _clockAt;
   Duration? _clockPos;
   String? _clockTrack;
@@ -857,18 +861,18 @@ class PlayerController extends Notifier<PlayerState> {
     final wall = now.difference(at).inMilliseconds / 1000;
     final moved = (pos - (_clockPos ?? pos)).inMilliseconds / 1000;
     debugPrint(
-      'orologio: ${state.current?.title} a ${pos.inMilliseconds / 1000} s di '
-      '${state.duration.inMilliseconds / 1000}, velocita\' '
+      'clock: ${state.current?.title} at ${pos.inMilliseconds / 1000} s of '
+      '${state.duration.inMilliseconds / 1000}, speed '
       '${_tempoOf(p).toStringAsFixed(3)} (mpv ${p.state.rate}, '
-      'spostamento ${_keyShift[p] ?? 0}), '
-      'in ${wall.toStringAsFixed(1)} s veri avanzato di '
-      '${moved.toStringAsFixed(1)}, suona ${state.isPlaying}',
+      'shift ${_keyShift[p] ?? 0}), '
+      'in ${wall.toStringAsFixed(1)} real s advanced by '
+      '${moved.toStringAsFixed(1)}, playing ${state.isPlaying}',
     );
     _clockAt = now;
     _clockPos = pos;
   }
 
-  /// La durata del brano che suona, dal suo player.
+  /// The duration of the playing track, from its player.
   void _adoptDuration(Duration dur) {
     final s = state;
     var updated = s.copyWith(duration: dur);
@@ -888,23 +892,23 @@ class PlayerController extends Notifier<PlayerState> {
     _syncNowPlaying();
   }
 
-  /// La catena di filtri di un player: AutoMix, poi l'equalizzatore.
+  /// A player's filter chain: AutoMix, then the equalizer.
   ///
-  /// Una sola catena per player, costruita qui: prima l'equalizzatore la
-  /// scriveva da solo, e solo sul player attivo — durante un crossfade il
-  /// brano entrante suonava senza equalizzatore e alla fine cambiava suono
-  /// di colpo.
+  /// One chain per player, built here: before, the equalizer wrote it by
+  /// itself, and only on the active player, so during a crossfade the
+  /// incoming track played without the equalizer and at the end the sound
+  /// changed abruptly.
   ///
-  /// Serve il libmpv ricompilato con i filtri audio (vedi
-  /// tool/build_libmpv.sh): quello di media_kit ha solo `equalizer`, e con
-  /// `highpass` o `ebur128` la catena veniva rifiutata e il brano non
-  /// suonava.
+  /// It needs the libmpv recompiled with the audio filters (see
+  /// tool/build_libmpv.sh): media_kit's has only `equalizer`, and with
+  /// `highpass` or `ebur128` the chain was rejected and the track did not
+  /// play.
   ///
-  /// Con AutoMix, le tre bande per il passaggio a tappe e i due filtri
-  /// delle sweep, neutri finche' non servono. Sempre presenti, cosi' il mix
-  /// li sposta con un comando senza ricostruire la catena, che ricostruita
-  /// fa uno scatto. In testa, se il brano e' spostato di tonalita', le due
-  /// `format` dello spostamento (vedi keyShiftChain).
+  /// With AutoMix, the three bands for the staged handover and the two
+  /// sweep filters, neutral until needed. Always present, so the mix moves
+  /// them with a command without rebuilding the chain, which, rebuilt,
+  /// makes a click. At the head, if the track is pitch-shifted, the two
+  /// `format`s of the shift (see keyShiftChain).
   String _chainFor(mk.Player p) => playerFilterChain(
     automix: state.automix,
     stage: _bands[p] ?? MixStage.flat,
@@ -919,34 +923,33 @@ class PlayerController extends Notifier<PlayerState> {
       _applied[p] = MixFilterState.of(_bands[p] ?? MixStage.flat);
       await native.setProperty('af', _chainFor(p));
     } catch (e) {
-      developer.log('filtri non applicati: $e');
+      developer.log('filters not applied: $e');
     }
   }
 
-  /// Il guadagno di un player, in dB: il preamplificatore dell'equalizzatore
-  /// piu', con AutoMix, l'allineamento fra i due tratti del mix.
+  /// A player's gain, in dB: the equalizer's preamp plus, with AutoMix,
+  /// the alignment between the two sections of the mix.
   ///
-  /// Niente piu' normalizzazione col volume dichiarato da YouTube: toglieva
-  /// fino a dodici decibel ai brani forti e ne lasciava altri pieni, e il
-  /// volume saltava piu' di quanto lo uniformasse.
+  /// No more normalisation with the volume declared by YouTube: it removed
+  /// up to twelve decibels from loud tracks and left others full, and the
+  /// volume jumped more than it evened out.
   ///
-  /// Passano dal volume del player e non da un filtro: cambiano a ogni
-  /// brano e a ogni tocco del preamp, e un filtro andrebbe ricostruito
-  /// ogni volta, con lo scatto che ne segue.
+  /// They go through the player's volume and not through a filter: they
+  /// change on every track and every preamp touch, and a filter would have
+  /// to be rebuilt every time, with the click that follows.
   double _gainDb(mk.Player p) {
     final eq = ref.read(eqProvider);
     return (eq.enabled ? eq.preamp : 0) +
         (state.automix ? (_trimDb[p] ?? 0) : 0);
   }
 
-  /// Imposta il volume di un player, col suo guadagno. Tutte le dissolvenze
-  /// passano di qui: cosi' preamp e volume allineato valgono anche a meta'
-  /// di una transizione.
+  /// Sets a player's volume, with its gain. All fades go through here: so
+  /// preamp and aligned volume also apply halfway through a transition.
   Future<void> _vol(mk.Player p, double v) {
     _level[p] = v;
     final g = math.pow(10, _gainDb(p) / 20);
     if (p == _player && _karaokeOn) {
-      // Il livello si divide fra brano e base: vedi _bases.
+      // The level is split between track and backing: see _bases.
       final a = _voiceNow;
       unawaited(_base.setVolume((v * (1 - a) * g).clamp(0.0, _volumeMax)));
       return p.setVolume((v * a * g).clamp(0.0, _volumeMax));
@@ -954,12 +957,12 @@ class PlayerController extends Notifier<PlayerState> {
     return p.setVolume((v * g).clamp(0.0, _volumeMax));
   }
 
-  /// Tetto del volume di mpv: 100 e' il volume del file, sopra si amplifica.
-  /// Alzato perche' un preamplificatore positivo possa esistere.
+  /// mpv's volume ceiling: 100 is the file's volume, above it amplifies.
+  /// Raised so that a positive preamp can exist.
   static const double _volumeMax = 400;
 
-  /// Riapplica filtri e guadagni a entrambi i player: l'equalizzatore o
-  /// AutoMix sono cambiati.
+  /// Reapplies filters and gains to both players: the equalizer or
+  /// AutoMix changed.
   Future<void> refreshFilters() async {
     for (final p in [_a, _b, _stem, _stemIn, _base]) {
       try {
@@ -970,16 +973,16 @@ class PlayerController extends Notifier<PlayerState> {
       } catch (_) {}
       await _applyChain(p);
     }
-    // Il volume del player che suona, col guadagno nuovo. Non durante un
-    // mix: li' i volumi li sta muovendo la transizione.
+    // The volume of the playing player, with the new gain. Not during a
+    // mix: there the transition is moving the volumes.
     if (!_crossfading) await _vol(_player, state.volume);
   }
 
   static const _flat = MixStage.flat;
 
-  /// Sposta bande e filtri di un player mentre suona: solo quello che si e'
-  /// mosso abbastanza da sentirsi, rispetto a quello che il player ha
-  /// davvero (vedi mixFilterCommands).
+  /// Moves a player's bands and filters while it plays: only what has
+  /// moved enough to be heard, compared with what the player really has
+  /// (see mixFilterCommands).
   Future<void> _setBands(mk.Player p, MixStage stage) async {
     _bands[p] = stage;
     if (!state.automix) return;
@@ -997,8 +1000,8 @@ class PlayerController extends Notifier<PlayerState> {
     }
   }
 
-  /// Dopo il mix la correzione di livello torna a zero a mezzo decibel al
-  /// secondo: abbastanza piano da non sentirla, come in kumone.
+  /// After the mix the level correction returns to zero at half a decibel
+  /// per second: slow enough not to be heard, as in kumone.
   Future<void> _glideTrim(mk.Player p) async {
     final token = ++_trimToken;
     while ((_trimDb[p] ?? 0).abs() > 0.05) {
@@ -1011,13 +1014,13 @@ class PlayerController extends Notifier<PlayerState> {
     _trimDb.remove(p);
   }
 
-  /// Prima di aprire un brano: il suo volume allineato e, se non entra in
-  /// un mix, i bassi aperti. Il taglio per il mix lo decide chi prepara il
-  /// mix, prima di chiamare il caricamento.
+  /// Before opening a track: its aligned volume and, if it does not enter
+  /// a mix, the bass opened. The cut for the mix is decided by whoever
+  /// prepares the mix, before calling the load.
   ///
-  /// [keyShift] e' lo spostamento di tonalita' con cui il brano suonera',
-  /// sempre deciso qui, a ogni caricamento: un player che aveva fatto
-  /// l'entrante spostato di un mix non lo passa al brano dopo.
+  /// [keyShift] is the pitch shift the track will play with, always decided
+  /// here, on every load: a player that had been the shifted incoming
+  /// track of a mix does not pass it on to the next track.
   Future<void> _prepareFilters(
     mk.Player p,
     String audioId, {
@@ -1027,7 +1030,7 @@ class PlayerController extends Notifier<PlayerState> {
     if (!silent) {
       _bands.remove(p);
       _trimDb.remove(p);
-      // Un brano scelto a mano ferma la rampa di velocita' in corso.
+      // A track picked by hand stops the speed ramp in progress.
       _rateToken++;
     }
     if (keyShift == 0) {
@@ -1035,14 +1038,14 @@ class PlayerController extends Notifier<PlayerState> {
     } else {
       _keyShift[p] = keyShift;
     }
-    // Ogni brano parte alla sua velocita': un player che aveva fatto
-    // l'entrante di un mix a tempo potrebbe essere rimasto accelerato. Il
-    // mix a tempo la reimposta dopo il caricamento.
+    // Every track starts at its own speed: a player that had been the
+    // incoming track of a beat-matched mix may have stayed sped up. The
+    // beat-matched mix resets it after loading.
     await _setTempo(p, 1.0);
     await _applyChain(p);
   }
 
-  /// Legge dove finisce la voce, dal testo, quando AutoMix e' acceso.
+  /// Reads where the vocals end, from the lyrics, when AutoMix is on.
   Future<void> _loadVocalsEnd(Track track) async {
     if (!state.automix || _vocalsFor == track.id) return;
     _vocalsFor = track.id;
@@ -1056,8 +1059,9 @@ class PlayerController extends Notifier<PlayerState> {
       );
       if (_vocalsFor == track.id) {
         _vocalsEnd = vocalsEndOf(lyrics);
-        // Dove comincia ogni riga, cioe' dove finisce la precedente: e'
-        // li' che la voce puo' passare all'entrante senza tagliare niente.
+        // Where each line starts, that is, where the previous one ends:
+        // that is where the vocals can pass to the incoming track without
+        // cutting anything.
         _vocalLines = [
           for (final l in lyrics?.lines ?? const <LyricsLine>[])
             l.time.inMilliseconds / 1000,
@@ -1067,25 +1071,25 @@ class PlayerController extends Notifier<PlayerState> {
     if (_vocalsFor == track.id) _vocalsDoneFor = track.id;
   }
 
-  /// Gli scarti fra dove dovrebbe essere l'entrante e dov'e', misurati
-  /// durante l'ultimo mix a tempo, in secondi. Per le verifiche.
+  /// The offsets between where the incoming track should be and where it
+  /// is, measured during the last beat-matched mix, in seconds. For checks.
   @visibleForTesting
   final List<double> debugDrift = [];
 
-  /// Il piano del mix a tempo in vigore, per le verifiche.
+  /// The plan of the beat-matched mix in force, for checks.
   @visibleForTesting
   BeatMixPlan? get debugBeatPlan => _beatPlan;
 
-  /// Per quale coppia "brano che suona > successivo" si e' gia' chiesta
-  /// l'analisi.
+  /// For which "playing track > next" pair the analysis has already been
+  /// requested.
   String? _gridsKey;
 
-  /// Chiede l'analisi del brano che suona e del successivo, se su disco.
+  /// Requests the analysis of the playing track and the next, if on disk.
   void _requestGrids() {
     if (!state.automix) return;
     final s = state;
     final service = ref.read(youtubeServiceProvider);
-    // Il testo del successivo: da li' si sa quando comincia a cantare.
+    // The next track's lyrics: that tells when it starts singing.
     final ni = _upcomingIndex();
     _gridsKey = '${s.current?.id}>${ni < s.queue.length ? s.queue[ni].id : ''}';
     if (ni < s.queue.length) {
@@ -1108,12 +1112,13 @@ class PlayerController extends Notifier<PlayerState> {
     }
   }
 
-  /// Scarica il brano, se non c'e' gia', e lo analizza.
+  /// Downloads the track, if not already there, and analyses it.
   ///
-  /// Con AutoMix acceso anche il brano che suona in streaming: analisi e
-  /// separazione della voce lavorano su file, e senza il primo brano
-  /// scelto a mano non si sarebbe mai mixato col secondo. E' il prezzo in
-  /// banda di un AutoMix che c'e' sempre, invece che solo a volte.
+  /// With AutoMix on, also the track playing in streaming: analysis and
+  /// vocal separation work on files, and without that the first track,
+  /// picked by hand, would never have mixed with the second. It is the
+  /// bandwidth price of an AutoMix that is always there, instead of only
+  /// sometimes.
   Future<void> _ensureAnalyzed(Track track) async {
     try {
       final service = ref.read(youtubeServiceProvider);
@@ -1123,8 +1128,8 @@ class PlayerController extends Notifier<PlayerState> {
     } catch (_) {}
   }
 
-  /// Il piano del mix a tempo fra il brano che suona e il successivo, se
-  /// entrambi sono analizzati e i loro tempi si possono accordare.
+  /// The plan of the beat-matched mix between the playing track and the
+  /// next, if both are analysed and their tempos can be matched.
   BeatMixPlan? _beatPlanNow() {
     final s = state;
     final cur = s.current;
@@ -1132,7 +1137,7 @@ class PlayerController extends Notifier<PlayerState> {
     final ni = _upcomingIndex();
     if (ni >= s.queue.length) return null;
     final next = s.queue[ni];
-    // Il brano dopo dello stesso disco non si mixa.
+    // The next track of the same album is not mixed.
     if (cur.albumId != null && next.albumId == cur.albumId) return null;
     final late = _lateFor == cur.id ? _lateFrom : null;
     final key = '${cur.id}>${next.id}${late == null ? '' : '@$late'}';
@@ -1148,8 +1153,8 @@ class PlayerController extends Notifier<PlayerState> {
     _beatReady = false;
     final vocals = _vocalsFor == cur.id ? _vocalsEnd : null;
     final plan = planBeatMix(
-      // Chi esce si guarda dal finale, chi entra dall'inizio: ognuno con
-      // la griglia del tratto che suona nel mix.
+      // The outgoing one is looked at from the end, the incoming from the
+      // start: each with the grid of the section that plays in the mix.
       out: a.outro,
       incoming: b,
       vocalsEnd: vocals == null ? null : vocals.inMilliseconds / 1000,
@@ -1160,8 +1165,8 @@ class PlayerController extends Notifier<PlayerState> {
       outLines: _vocalsFor == cur.id ? _vocalLines : const [],
       stems: true,
       notBefore: late,
-      // Il brano che suona puo' essere a sua volta spostato, dal mix che
-      // l'ha portato: la sua tonalita' e' quella che si sente.
+      // The playing track may itself be shifted, by the mix that brought
+      // it: its key is the one that is heard.
       outKeyShift: _keyShift[_player] ?? 0,
     );
     if (plan != null) {
@@ -1175,11 +1180,11 @@ class PlayerController extends Notifier<PlayerState> {
         ),
       );
       switch (plan.kind) {
-        // Il cambio secco non tocca la voce: niente da separare, solo
-        // l'eco d'uscita da calcolare.
+        // The hard cut does not touch the vocals: nothing to separate, only
+        // the exit echo to compute.
         case MixKind.cut:
           _startEchoJob(key, service.knownAudioId(cur.id), plan);
-        // La dissolvenza suona i brani come sono.
+        // The fade plays the tracks as they are.
         case MixKind.fade:
           _dropStem();
         default:
@@ -1194,15 +1199,15 @@ class PlayerController extends Notifier<PlayerState> {
     return _beatPlan = plan;
   }
 
-  /// Il mix rifatto in ritardo: per quale brano, e da che secondo in poi.
+  /// The mix redone late: for which track, and from which second on.
   String? _lateFor;
   double? _lateFrom;
 
-  /// Per quale brano si e' gia' scritto perche' il mix manca.
+  /// For which track it has already been written why the mix is missing.
   String? _noPlanLoggedFor;
 
-  /// Scrive cosa manca al mix, una volta per brano, verso la fine: senza,
-  /// un brano che finisce senza mix non dice perche'.
+  /// Writes what the mix lacks, once per track, near the end: without it,
+  /// a track that ends without a mix does not say why.
   void _logWhyNoPlan() {
     final s = state;
     final cur = s.current;
@@ -1210,22 +1215,23 @@ class PlayerController extends Notifier<PlayerState> {
     final service = ref.read(youtubeServiceProvider);
     final next = ni < s.queue.length ? s.queue[ni] : null;
     debugPrint(
-      'mix: nessun piano per ${cur?.title}: '
-      'successivo ${next?.title ?? 'nessuno'}, '
-      'stesso disco ${cur?.albumId != null && next?.albumId == cur?.albumId}, '
-      'testo ${_vocalsDoneFor == cur?.id}, '
-      'testo successivo ${next != null && _vocalsStartOf.containsKey(next.id)}, '
-      'analisi ${cur != null && _analyzer.known(service.knownAudioId(cur.id)) != null}, '
-      'analisi successivo '
+      'mix: no plan for ${cur?.title}: '
+      'next ${next?.title ?? 'none'}, '
+      'same album ${cur?.albumId != null && next?.albumId == cur?.albumId}, '
+      'lyrics ${_vocalsDoneFor == cur?.id}, '
+      'next lyrics ${next != null && _vocalsStartOf.containsKey(next.id)}, '
+      'analysis ${cur != null && _analyzer.known(service.knownAudioId(cur.id)) != null}, '
+      'next analysis '
       '${next != null && _analyzer.known(service.knownAudioId(next.id)) != null}',
     );
   }
 
-  /// Separa voce e base del tratto dell'uscente, in sottofondo.
+  /// Separates vocals and backing of the outgoing section, in the
+  /// background.
   ///
-  /// Parte appena il mix e' deciso, di solito minuti prima: la
-  /// separazione ha tutto il brano per finire. Se il piano cambia nel
-  /// frattempo, il risultato si butta.
+  /// It starts as soon as the mix is decided, usually minutes earlier: the
+  /// separation has the whole track to finish. If the plan changes in the
+  /// meantime, the result is thrown away.
   void _startStemJob(String key, String outId, String inId, BeatMixPlan plan) {
     _dropStem();
     _stemQueue = _stemQueue.then((_) async {
@@ -1238,16 +1244,16 @@ class PlayerController extends Notifier<PlayerState> {
           return;
         }
         _stemFile = out.file;
-        // La voce separata ha detto dove il cantante prende fiato: lo
-        // spegnimento della voce, o il passaggio all'entrante, puo' essersi
-        // spostato in una pausa. Il piano in vigore diventa quello — stessa
-        // chiave, stesso mix, solo la voce diversa — e il tratto
-        // dell'entrante si calcola con lui.
+        // The separated vocals told where the singer takes a breath: the
+        // vocals' switch-off, or the handover to the incoming track, may
+        // have moved to a pause. The plan in force becomes that one (same
+        // key, same mix, only the vocals different) and the incoming
+        // section is computed with it.
         final placed = out.plan;
         if (out.note.isNotEmpty) debugPrint('mix: ${out.note}');
         if (!identical(placed, plan)) _beatPlan = placed;
-        // Il tratto dell'entrante solo se c'e' un passaggio di voce: senza,
-        // l'entrante suona gia' com'e'.
+        // The incoming section only if there is a vocal handover: without
+        // it, the incoming track already plays as it is.
         if (placed.stems?.exchangeAt == null) return;
         final inFile = await _stemService.renderIncoming(inId, placed);
         if (inFile == null) return;
@@ -1257,13 +1263,13 @@ class PlayerController extends Notifier<PlayerState> {
         }
         _stemInFile = inFile;
       } catch (e) {
-        debugPrint('stem: separazione non riuscita ($e)');
+        debugPrint('stem: separation failed ($e)');
       }
     });
   }
 
-  /// Prepara l'eco d'uscita del cambio secco, sul posto del tratto
-  /// separato: stesso player, stesso scambio inudibile con l'uscente.
+  /// Prepares the hard cut's exit echo, in place of the separated
+  /// section: same player, same inaudible swap with the outgoing track.
   void _startEchoJob(String key, String outId, BeatMixPlan plan) {
     _dropStem();
     _stemQueue = _stemQueue.then((_) async {
@@ -1277,12 +1283,12 @@ class PlayerController extends Notifier<PlayerState> {
         }
         _stemFile = file;
       } catch (e) {
-        debugPrint('eco: non riuscita ($e)');
+        debugPrint('echo: failed ($e)');
       }
     });
   }
 
-  /// Toglie il tratto separato: fermo il terzo player e cancellato il file.
+  /// Removes the separated section: third player stopped and file deleted.
   void _dropStem() {
     if (_stemLoaded) unawaited(_stem.stop());
     if (_stemInLoaded) unawaited(_stemIn.stop());
@@ -1299,19 +1305,19 @@ class PlayerController extends Notifier<PlayerState> {
     _stemInFile = null;
   }
 
-  /// Carica il tratto separato sul terzo player, fermo all'inizio e muto,
-  /// con la catena e il livello dell'uscente: suonera' esattamente come
-  /// lui, tranne la voce.
+  /// Loads the separated section on the third player, stopped at the start
+  /// and muted, with the outgoing track's chain and level: it will play
+  /// exactly like it, except the vocals.
   Future<void> _loadStem(double rate) async {
     final f = _stemFile;
     if (f == null) return;
     try {
       _bands[_stem] = _bands[_player] ?? _flat;
-      // E con lo stesso spostamento di tonalita', se l'uscente ne ha uno.
+      // And with the same pitch shift, if the outgoing track has one.
       _copyKeyShift(from: _player, to: _stem);
-      // Lo stesso livello dell'uscente, anche se la sua correzione dal mix
-      // prima non e' ancora tornata a zero: altrimenti al cambio di player
-      // il volume farebbe un gradino.
+      // The same level as the outgoing track, even if its correction from
+      // the previous mix has not yet returned to zero: otherwise at the
+      // player swap the volume would make a step.
       if (_trimDb[_player] case final t?) {
         _trimDb[_stem] = t;
       } else {
@@ -1323,13 +1329,14 @@ class PlayerController extends Notifier<PlayerState> {
       await _stem.open(mk.Media(f.path), play: false);
       _stemLoaded = true;
     } catch (e) {
-      debugPrint('stem: tratto non caricato ($e)');
+      debugPrint('stem: section not loaded ($e)');
       _stemLoaded = false;
     }
   }
 
-  /// Carica il tratto dell'entrante sul quarto player, con catena, livello
-  /// e velocita' dell'entrante: suona come lui, ma con la voce che aspetta.
+  /// Loads the incoming section on the fourth player, with the incoming
+  /// track's chain, level and speed: it plays like it, but with the vocals
+  /// waiting.
   Future<void> _loadStemIn(mk.Player incoming, double speed) async {
     final f = _stemInFile;
     if (f == null) return;
@@ -1343,22 +1350,22 @@ class PlayerController extends Notifier<PlayerState> {
       await _setTempo(_stemIn, speed);
       _stemInLoaded = true;
     } catch (e) {
-      debugPrint('stem: tratto entrante non caricato ($e)');
+      debugPrint('stem: incoming section not loaded ($e)');
       _stemInLoaded = false;
     }
   }
 
-  /// Il mix a tempo, guidato dalla posizione del brano che suona.
+  /// The beat-matched mix, driven by the position of the playing track.
   ///
-  /// Vero se se ne sta occupando lui: allora il piano normale non si
-  /// guarda. Sei secondi prima del punto il successivo si carica fermo sul
-  /// suo primo battere; a un secondo e mezzo si arma un timer che lo fa
-  /// partire sul battere esatto dell'uscente. Se qualcosa non e' pronto in
-  /// tempo, si lascia al mix normale.
+  /// True if it is handling it: then the normal plan is not looked at. Six
+  /// seconds before the point the next track is loaded, stopped on its
+  /// first beat; at a second and a half a timer is armed that starts it on
+  /// the outgoing track's exact beat. If something is not ready in time,
+  /// it is left to the normal mix.
   BeatMixPlan? _shownPlan;
 
-  /// Passa il piano del mix a [mixPlanProvider], per la barra: solo quando
-  /// cambia, non a ogni passo.
+  /// Passes the mix plan to [mixPlanProvider], for the bar: only when it
+  /// changes, not on every step.
   void _publishMixPlan(BeatMixPlan? plan) {
     if (identical(plan, _shownPlan)) return;
     _shownPlan = plan;
@@ -1416,8 +1423,8 @@ class PlayerController extends Notifier<PlayerState> {
     }
     if (_crossfading || pauseAtEndOfTrack || !state.automix) return false;
     final s = state;
-    // Verso la fine il successivo potrebbe essere comparso solo ora (la
-    // radio lo aggiunge tardi): lo si prepara e analizza adesso.
+    // Towards the end the next track may have appeared only now (the radio
+    // adds it late): it is prepared and analysed now.
     final cur = s.current;
     if (cur != null &&
         _lateWarmFor != cur.id &&
@@ -1426,10 +1433,10 @@ class PlayerController extends Notifier<PlayerState> {
       _warmNextTrack(cur);
       _requestGrids();
     }
-    // Il successivo e' cambiato (messo in coda a mano, la coda
-    // riordinata) o AutoMix e' stato acceso a brano gia' partito: si
-    // prepara adesso, non nell'ultimo minuto. Senza, il piano — e il suo
-    // segno sulla barra — arrivava solo verso la fine.
+    // The next track has changed (queued by hand, the queue reordered) or
+    // AutoMix was turned on with the track already started: it is prepared
+    // now, not in the last minute. Without this, the plan, and its mark on
+    // the bar, only arrived near the end.
     final ni = _upcomingIndex();
     if (cur != null &&
         ni < s.queue.length &&
@@ -1451,17 +1458,17 @@ class PlayerController extends Notifier<PlayerState> {
     final start = plan.outStart;
     final now = pos.inMilliseconds / 1000;
     if (now > start + 0.3) {
-      // Il punto e' passato (un salto in avanti, un caricamento lento). Una
-      // volta sola si rifa' il piano da qui in avanti: lasciar perdere
-      // voleva dire far finire il brano col suo silenzio in coda e
-      // l'altro dal suo silenzio iniziale.
+      // The point has passed (a jump forward, a slow load). Once only the
+      // plan is redone from here on: letting it go meant ending the track
+      // with its trailing silence and the other starting from its leading
+      // silence.
       debugPrint(
-        'mix: punto passato (a ${now.toStringAsFixed(1)} s, pronto '
-        '$_beatReady, caricamento $_beatLoading)',
+        'mix: point passed (at ${now.toStringAsFixed(1)} s, ready '
+        '$_beatReady, loading $_beatLoading)',
       );
       if (cur != null && _lateFor != cur.id) {
-        // L'uscente poteva gia' andare verso il tempo d'incontro: torna al
-        // suo, il piano nuovo decide di nuovo.
+        // The outgoing track may already have been heading to the meeting
+        // tempo: it goes back to its own, the new plan decides again.
         _rateToken++;
         _outRampKey = null;
         unawaited(_setTempo(_player, 1.0));
@@ -1474,8 +1481,8 @@ class PlayerController extends Notifier<PlayerState> {
       _beatPlan = null;
       return false;
     }
-    // Tempi lontani: l'uscente va verso il tempo d'incontro nelle otto
-    // battute prima del mix, a passi che non si sentono.
+    // Distant tempos: the outgoing track heads to the meeting tempo in the
+    // eight bars before the mix, in steps that cannot be heard.
     if (plan.outSpeed != 1 && _outRampKey != _beatPlanKey) {
       final bar = plan.bars > 0 ? plan.length / plan.bars : 2.0;
       final from = start - 8 * bar;
@@ -1489,8 +1496,8 @@ class PlayerController extends Notifier<PlayerState> {
       unawaited(_prepareBeatMix(plan));
     }
     if (_beatReady && _beatStartTimer == null && now >= start - 1.5) {
-      // Dov'e' l'uscente adesso, contando il tempo dall'ultimo
-      // aggiornamento di posizione — alla velocita' a cui sta suonando.
+      // Where the outgoing track is now, counting the time since the last
+      // position update, at the speed it is playing.
       final rate = _tempoOf(_player);
       final sinceUpdate =
           DateTime.now().difference(_posAt).inMicroseconds / 1e6;
@@ -1504,13 +1511,13 @@ class PlayerController extends Notifier<PlayerState> {
     return true;
   }
 
-  /// Per quale piano l'uscente ha gia' cominciato ad andare verso il tempo
-  /// d'incontro.
+  /// For which plan the outgoing track has already started heading to the
+  /// meeting tempo.
   String? _outRampKey;
 
-  /// Porta l'uscente da velocita' 1 a [target] fra [from] e [to] secondi
-  /// del brano, seguendo la sua posizione: arriva al tempo d'incontro
-  /// esattamente all'inizio del mix.
+  /// Takes the outgoing track from speed 1 to [target] between [from] and
+  /// [to] seconds of the track, following its position: it reaches the
+  /// meeting tempo exactly at the start of the mix.
   Future<void> _rampOutgoing(double from, double to, double target) async {
     final token = ++_rateToken;
     final p = _player;
@@ -1524,11 +1531,11 @@ class PlayerController extends Notifier<PlayerState> {
     }
   }
 
-  /// Carica il successivo fermo sul suo primo battere, gia' alla velocita'
-  /// del mix, senza bassi e a volume zero.
+  /// Loads the next track stopped on its first beat, already at the mix
+  /// speed, without bass and at zero volume.
   Future<void> _prepareBeatMix(BeatMixPlan plan) async {
-    // Il mix suona i brani interi, voce compresa: la voce torna piano,
-    // qualche secondo prima, invece che di colpo sul battere.
+    // The mix plays whole tracks, vocals included: the vocals come back
+    // slowly, a few seconds earlier, instead of suddenly on the beat.
     _karaokeLeave();
     final s = state;
     final ni = _upcomingIndex();
@@ -1537,8 +1544,8 @@ class PlayerController extends Notifier<PlayerState> {
     final incoming = _idle;
     try {
       await _vol(incoming, 0);
-      // Entra gia' con le bande dell'inizio del mix: senza bassi, medi
-      // bassi.
+      // It enters already with the bands of the start of the mix: without
+      // bass, mids low.
       _bands[incoming] = plan.stage(0, incoming: true);
       _trimDb[incoming] = levelTrimDb(
         outLevel: plan.outLevel ?? 0,
@@ -1549,8 +1556,8 @@ class PlayerController extends Notifier<PlayerState> {
         target: incoming,
         paused: true,
         startAt: Duration(milliseconds: (plan.inStart * 1000).round()),
-        // L'etichetta dello spostamento entra nella catena adesso, col
-        // brano fermo e muto: quando si sente, e' gia' al suo tono.
+        // The shift label enters the chain now, with the track stopped and
+        // muted: by the time it is heard, it is already at its pitch.
         keyShift: plan.keyShift,
       ).timeout(const Duration(seconds: 5));
       await _setTempo(incoming, plan.speed);
@@ -1560,16 +1567,16 @@ class PlayerController extends Notifier<PlayerState> {
         plan.speed,
       ).timeout(const Duration(seconds: 3));
       debugPrint(
-        'mix: pronto (stem uscente $_stemLoaded, entrante $_stemInLoaded)',
+        'mix: ready (outgoing stem $_stemLoaded, incoming $_stemInLoaded)',
       );
       if (_beatPlanKey == key) _beatReady = true;
     } catch (e) {
-      debugPrint('mix: entrante non pronto ($e)');
+      debugPrint('mix: incoming not ready ($e)');
       if (_beatPlanKey == key) _beatPlan = null;
     }
   }
 
-  /// Il mix a tempo vero e proprio.
+  /// The beat-matched mix proper.
   Future<void> _startBeatMix(BeatMixPlan plan) async {
     _beatStartTimer = null;
     _karaokeStop();
@@ -1586,18 +1593,19 @@ class PlayerController extends Notifier<PlayerState> {
       inLevel: plan.inLevel ?? 0,
     );
 
-    // Il play parte in anticipo della sua latenza: il battere, per
-    // l'entrante, e' fra [_playLead] secondi.
+    // The play starts ahead by its latency: the beat, for the incoming
+    // track, is in [_playLead] seconds.
     final started = DateTime.now().add(
       Duration(microseconds: (_playLead * 1e6).round()),
     );
-    // Il tratto separato parte insieme all'entrante: all'istante zero e'
-    // identico all'uscente, e in 40 ms ne prende il posto.
+    // The separated section starts together with the incoming track: at
+    // instant zero it is identical to the outgoing one, and in 40 ms it
+    // takes its place.
     final useStem = _stemLoaded;
     final useStemIn = _stemInLoaded;
     debugPrint(
-      'mix: parte (stem uscente $useStem, entrante $useStemIn, voce spenta a '
-      '${plan.stems?.duckAt.toStringAsFixed(2)}, passaggio '
+      'mix: starting (outgoing stem $useStem, incoming $useStemIn, vocals off at '
+      '${plan.stems?.duckAt.toStringAsFixed(2)}, handover '
       '${plan.stems?.exchangeAt?.toStringAsFixed(2)})',
     );
     await Future.wait([
@@ -1617,7 +1625,7 @@ class PlayerController extends Notifier<PlayerState> {
       );
     }
     var lastMixShown = -1;
-    // Oltre la fine della musica: l'ultima battuta si ripete, a tempo.
+    // Past the end of the music: the last bar repeats, in time.
     if (plan.loops) {
       final native = outgoing.platform;
       if (native is mk.NativePlayer) {
@@ -1629,18 +1637,19 @@ class PlayerController extends Notifier<PlayerState> {
       }
     }
 
-    // Secondi veri: l'uscente puo' suonare piu' svelto o piu' piano.
+    // Real seconds: the outgoing track may play faster or slower.
     final total = plan.wallLength;
     var lastBands = -1000;
     var lastDrift = 0;
 
-    // Il controllo del tempo (vedi mix_sync.dart): nei mix a tempo i
-    // player dell'entrante — quello vero e il suo tratto separato, se c'e' —
-    // si tengono sulla fase di quello che si sente dell'uscente, il tratto
-    // separato o l'uscente stesso. Una misura a ogni fotogramma, una
-    // correzione a ogni controllo, sulla mediana delle misure.
-    // C'e' una fase da tenere solo nei mix a tempo, con le due griglie:
-    // gli altri restano sull'orologio, come prima.
+    // The tempo check (see mix_sync.dart): in beat-matched mixes the
+    // incoming track's players (the real one and its separated section, if
+    // there is one) are kept on the phase of what is heard of the outgoing
+    // track, the separated section or the outgoing track itself. One
+    // measurement every frame, one correction every check, on the median
+    // of the measurements.
+    // There is a phase to keep only in beat-matched mixes, with the two
+    // grids: the others stay on the clock, as before.
     final phased =
         mixPhaseOffset(plan, outAt: plan.outStart, inAt: plan.inStart) != null;
     final outRef = useStem ? _stem : outgoing;
@@ -1659,10 +1668,10 @@ class PlayerController extends Notifier<PlayerState> {
         return;
       }
       final ms = DateTime.now().difference(started).inMilliseconds;
-      if (ms < 0) return; // il battere non e' ancora arrivato
+      if (ms < 0) return; // the beat has not arrived yet
       final t = (ms / (total * 1000)).clamp(0.0, 1.0);
-      // Trenta volte al secondo bastano all'occhio, e sono la meta' dei
-      // ridisegni.
+      // Thirty times a second is enough for the eye, and is half of the
+      // redraws.
       if (mixFrom != null && ms - lastMixShown >= 33) {
         lastMixShown = ms;
         ref.read(mixInfoProvider.notifier).state = MixInfo(
@@ -1688,9 +1697,9 @@ class PlayerController extends Notifier<PlayerState> {
         _vol(outgoing, vol * g.out);
       }
       if (useStemIn) {
-        // Il tratto dell'entrante suona per tutto il mix; negli ultimi
-        // 50 ms restituisce il posto all'entrante vero, identico a lui a
-        // quel punto perche' la voce e' gia' entrata.
+        // The incoming section plays for the whole mix; in the last 50 ms
+        // it gives the place back to the real incoming track, identical to
+        // it at that point because the vocals have already come in.
         final back = ((ms - (total * 1000 - 60)) / 50).clamp(0.0, 1.0);
         _vol(_stemIn, vol * g.inc * (1 - back));
         _vol(incoming, vol * g.inc * back);
@@ -1703,9 +1712,9 @@ class PlayerController extends Notifier<PlayerState> {
         unawaited(_setBands(incoming, i));
         if (useStemIn) unawaited(_setBands(_stemIn, i));
       }
-      // La fase, a ogni fotogramma: dove cade il battito dell'entrante
-      // rispetto a quello dell'uscente che si sente. Le posizioni si
-      // contano adesso, non all'ultimo aggiornamento di ognuna.
+      // The phase, on every frame: where the incoming track's beat falls
+      // relative to the heard outgoing track's. Positions are counted now,
+      // not at each one's last update.
       if (phased) {
         final o = _posNow(outRef, after: started);
         if (o != null) {
@@ -1722,34 +1731,34 @@ class PlayerController extends Notifier<PlayerState> {
           }
         }
       }
-      // La deriva, ogni mezzo secondo. Si corregge con un filo di velocita'
-      // in piu' o in meno, mai con un salto, che si sentirebbe.
+      // The drift, every half second. It is corrected with a touch more or
+      // less speed, never with a jump, which would be heard.
       if (ms - lastDrift >= 500) {
         lastDrift = ms;
-        // Dove dovrebbe essere l'entrante a quest'ora, e dove e': resta la
-        // misura della latenza di partenza, e il riferimento dei mix senza
-        // battiti in comune.
+        // Where the incoming track should be by now, and where it is: it
+        // stays the measure of the start latency, and the reference of
+        // mixes without shared beats.
         final actual = _posOf[incoming];
         if (actual != null) {
           final expected = plan.inStart + ms / 1000 * plan.speed;
           final err = expected - actual.inMilliseconds / 1000;
           debugDrift.add(err);
           if (firstCheck) {
-            // Il primo scarto e' quasi tutto latenza di partenza: la
-            // prossima volta si parte prima di tanto. Non da un entrante
-            // spostato di tonalita': mpv conta il suono ancora nel buffer
-            // d'uscita alla sua velocita', non a quella vera, e la sua
-            // posizione e' avanti (o indietro) di un 6% di quel buffer,
-            // una decina di millesimi fissi che non sono latenza.
+            // The first offset is almost all start latency: next time we
+            // start that much earlier. Not from an incoming track shifted
+            // in pitch: mpv counts the sound still in the output buffer at
+            // its speed, not the real one, and its position is ahead (or
+            // behind) by 6% of that buffer, about ten fixed milliseconds
+            // that are not latency.
             firstCheck = false;
             if (plan.keyShift == 0) {
               _playLead = (_playLead + err * 0.8).clamp(0.0, 0.5);
             }
           }
-          // Sotto i trenta millesimi e' il passo con cui arrivano le
-          // posizioni, non una deriva: misurato, oscilla di +-28 ms con lo
-          // stesso disegno a ogni mix. Inseguirlo faceva solo tremare la
-          // velocita'.
+          // Under thirty milliseconds it is the pace at which positions
+          // arrive, not a drift: measured, it oscillates by +-28 ms with
+          // the same pattern in every mix. Chasing it only made the speed
+          // shake.
           if (!phased) {
             final nudge = err.abs() < 0.03
                 ? 0.0
@@ -1757,8 +1766,8 @@ class PlayerController extends Notifier<PlayerState> {
             unawaited(_setTempo(incoming, plan.speed * (1 + nudge)));
           }
         }
-        // Il tratto separato dell'uscente sull'orologio, alla velocita'
-        // dell'uscente: e' lui il riferimento della fase, quando c'e'.
+        // The outgoing track's separated section on the clock, at the
+        // outgoing track's speed: it is the phase reference, when present.
         final stemAt = useStem ? _posOf[_stem] : null;
         if (stemAt != null) {
           final err = ms / 1000 * plan.outSpeed - stemAt.inMilliseconds / 1000;
@@ -1766,9 +1775,10 @@ class PlayerController extends Notifier<PlayerState> {
           unawaited(_setTempo(_stem, plan.outSpeed * (1 + nudge)));
         }
         if (phased) {
-          // Nei mix a tempo l'entrante non va piu' sull'orologio ma sulla
-          // fase dell'uscente: la mediana delle misure del mezzo secondo
-          // toglie gli scatti delle posizioni, e sopra i 25 ms si corregge.
+          // In beat-matched mixes the incoming track no longer follows the
+          // clock but the outgoing track's phase: the median of the
+          // half-second's measurements removes the position jumps, and
+          // above 25 ms it is corrected.
           for (final p in inSide) {
             final samples = phase[p]!;
             if (samples.length < syncMinSamples) continue;
@@ -1783,17 +1793,17 @@ class PlayerController extends Notifier<PlayerState> {
             unawaited(_setTempo(p, plan.speed * (1 + nudge)));
             if (nudge != 0 || was != 0) {
               debugPrint(
-                'mix: a tempo a ${(ms / 1000).toStringAsFixed(1)} s: '
-                '${p == _stemIn ? 'tratto entrante' : 'entrante'} '
-                '${_ms(off)} ms dalla fase dell\'uscente '
-                '(${p == heard ? 'si sente' : 'muto'}), velocita\' '
+                'mix: in time at ${(ms / 1000).toStringAsFixed(1)} s: '
+                '${p == _stemIn ? 'incoming section' : 'incoming'} '
+                '${_ms(off)} ms from the outgoing track\'s phase '
+                '(${p == heard ? 'heard' : 'muted'}), speed '
                 '${nudge >= 0 ? '+' : ''}${(nudge * 100).toStringAsFixed(1)}%',
               );
             }
           }
         } else {
-          // Senza battiti in comune il tratto dell'entrante va
-          // sull'orologio, come l'entrante.
+          // Without shared beats the incoming section goes on the clock,
+          // like the incoming track.
           final inAt = useStemIn ? _posOf[_stemIn] : null;
           if (inAt != null) {
             final err = ms / 1000 * plan.speed - inAt.inMilliseconds / 1000;
@@ -1809,9 +1819,9 @@ class PlayerController extends Notifier<PlayerState> {
       if (phased) {
         final worst = checked.fold(0.0, (m, x) => math.max(m, x.abs()));
         debugPrint(
-          'mix: controllo del tempo: ${checked.length} controlli, scarto '
-          'mediano ${_ms(medianOf(checked))} ms, massimo ${_ms(worst)} ms, '
-          '$corrections correzioni (al massimo '
+          'mix: tempo check: ${checked.length} checks, median offset '
+          '${_ms(medianOf(checked))} ms, maximum ${_ms(worst)} ms, '
+          '$corrections corrections (at most '
           '${(maxNudge * 100).toStringAsFixed(1)}%)',
         );
       }
@@ -1820,29 +1830,28 @@ class PlayerController extends Notifier<PlayerState> {
     });
   }
 
-  /// Uno scarto in millisecondi col segno, per il registro.
+  /// A signed offset in milliseconds, for the log.
   static String _ms(double seconds) {
     final v = (seconds * 1000).round();
     return v > 0 ? '+$v' : '$v';
   }
 
-  /// Dopo un mix a tempo l'entrante torna piano alla sua velocita': da otto
-  /// a venti secondi secondo quanto era spostato, a passi che non si
-  /// sentono.
+  /// After a beat-matched mix the incoming track returns slowly to its
+  /// speed: from eight to twenty seconds depending on how much it was
+  /// shifted, in steps that cannot be heard.
   ///
-  /// Torna il tempo, non il tono: lo spostamento di tonalita' resta fino
-  /// alla fine del brano (vedi keyShiftChain), e alla fine della rampa mpv
-  /// suona a 1 diviso il suo rapporto, con scaletempo2 che toglie il 5,9%
-  /// di troppo.
+  /// The tempo returns, not the pitch: the pitch shift stays until the end
+  /// of the track (see keyShiftChain), and at the end of the ramp mpv plays
+  /// at 1 divided by its ratio, with scaletempo2 removing the excess 5.9%.
   Future<void> _rampRate(mk.Player p, {required double from}) async {
     if ((from - 1).abs() < 0.001) {
       await _setTempo(p, 1.0);
       return;
     }
     final token = ++_rateToken;
-    // Otto secondi per un 4%, di piu' per salti piu' grandi: col tempo
-    // blend l'entrante puo' essere spostato del 12%, e riportarlo in otto
-    // secondi si sentiva come un brano che accelera.
+    // Eight seconds for a 4%, more for bigger jumps: with the tempo blend
+    // the incoming track can be shifted by 12%, and bringing it back in
+    // eight seconds sounded like a track speeding up.
     final steps = (40 * (from - 1).abs() / 0.04).round().clamp(40, 100);
     for (var i = 1; i <= steps; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 200));
@@ -1860,14 +1869,14 @@ class PlayerController extends Notifier<PlayerState> {
     } catch (_) {}
   }
 
-  /// Scambio dei ruoli a dissolvenza conclusa.
-  /// Interrompe una dissolvenza in corso.
+  /// Swaps the roles once the fade is over.
+  /// Interrupts a fade in progress.
   ///
-  /// Durante una dissolvenza suonano due player. Un play esplicito ne
-  /// caricava uno solo e l'altro restava in riproduzione: si sentivano due
-  /// canzoni insieme, e nessuna delle due spariva finche' non finiva da
-  /// sola. Qui si ferma quello entrante e si riporta il volume dove deve
-  /// stare, perche' la dissolvenza lo aveva lasciato a meta' corsa.
+  /// During a fade two players play. An explicit play loaded only one and
+  /// the other stayed playing: two songs were heard together, and neither
+  /// went away until it ended on its own. Here the incoming one is stopped
+  /// and the volume brought back where it must be, because the fade had
+  /// left it halfway.
   void _abortCrossfade() {
     _beatStartTimer?.cancel();
     _dropStem();
@@ -1889,8 +1898,8 @@ class PlayerController extends Notifier<PlayerState> {
     _idle.stop();
     _vol(_idle, vol);
     _vol(_player, vol);
-    // Interrotto a meta' scambio, il brano che resta potrebbe essere senza
-    // bassi.
+    // Interrupted halfway through a swap, the track that remains may be
+    // without bass.
     unawaited(_setBands(_player, _flat));
     _trimDb.remove(_player);
   }
@@ -1920,10 +1929,10 @@ class PlayerController extends Notifier<PlayerState> {
       clearError: true,
       position: _posOf[incoming] ?? Duration.zero,
     );
-    // La durata dell'entrante: il suo player l'aveva gia' annunciata mentre
-    // era in attesa, quando non era lui a suonare, e non la ripete. Senza,
-    // dopo ogni mix la barra teneva la durata del brano prima — e AutoMix
-    // la usava per sapere quando preparare il successivo.
+    // The incoming track's duration: its player had already announced it
+    // while waiting, when it was not the one playing, and does not repeat
+    // it. Without this, after every mix the bar kept the previous track's
+    // duration, and AutoMix used it to know when to prepare the next.
     _adoptDuration(incoming.state.duration);
 
     _playStartedAt = DateTime.now();
@@ -1939,40 +1948,39 @@ class PlayerController extends Notifier<PlayerState> {
     unawaited(_clearLoop(outgoing));
     _requestGrids();
 
-    // Il testo del brano nuovo, per sapere dove finira' la sua voce.
+    // The new track's lyrics, to know where its vocals will end.
     unawaited(_loadVocalsEnd(nextTrack));
 
     ref.read(recentlyPlayedProvider.notifier).add(nextTrack);
     _persist(now: true);
     _warmNextTrack(nextTrack);
-    // Anche dopo un mix: la radio si riforniva solo al cambio di brano
-    // normale, e con AutoMix la coda arrivava in fondo vuota.
+    // Also after a mix: the radio only restocked on a normal track change,
+    // and with AutoMix the queue ran out empty.
     _topUpRadio();
     unawaited(_karaokeStart(nextTrack));
     _syncNowPlaying();
   }
 
-  /// Cio' che va fatto una volta che il brano suona, da qualunque strada sia
-  /// arrivato — file locale o rete.
+  /// What must be done once the track plays, whichever way it arrived:
+  /// local file or network.
   ///
-  /// Sta in un metodo perche' ci sono due percorsi d'ingresso: quando ne
-  /// esisteva uno solo questa coda di operazioni stava in fondo a
-  /// `_loadAndPlay`, e duplicarla sarebbe il modo piu' rapido per farle
-  /// divergere.
+  /// It lives in a method because there are two entry paths: when there was
+  /// only one this tail of operations sat at the end of `_loadAndPlay`, and
+  /// duplicating it would be the quickest way to make them diverge.
   void _afterOpen(Track track, {Duration? startAt}) {
     unawaited(_karaokeStart(track));
     state = state.copyWith(clearError: true, isLoading: false, isPlaying: true);
-    // Il volume si gestisce QUI, non in playTrack: la coda avanza con
-    // next() -> playAt(), che non passa da playTrack. La dissolvenza in
-    // entrata stava solo la', quindi dopo un crossfade il volume restava
-    // a zero e l'app suonava muta fino al riavvio.
+    // The volume is handled HERE, not in playTrack: the queue advances
+    // with next() -> playAt(), which does not go through playTrack. The
+    // fade-in lived only there, so after a crossfade the volume stayed at
+    // zero and the app played mute until restart.
     if (state.automix) {
       _fadeVolume(0, state.volume, const Duration(milliseconds: 600));
     } else {
       _restoreVolume();
     }
-    // Registrato qui e non in playTrack, cosi' conta anche avanzare nella
-    // coda: prima finiva nei recenti solo il brano scelto a mano.
+    // Registered here and not in playTrack, so that advancing in the queue
+    // counts too: before, only the track picked by hand ended up in recents.
     ref.read(recentlyPlayedProvider.notifier).add(track);
     _persist(now: true);
     unawaited(_loadVocalsEnd(track));
@@ -1987,41 +1995,42 @@ class PlayerController extends Notifier<PlayerState> {
     int attempt = 0,
     bool preferHls = false,
     Duration? startAt,
-    // Quando valorizzato si apre su quel player e non si tocca lo stato:
-    // e' il modo in cui il crossfade prepara il brano successivo senza
-    // duplicare tutta la catena di risoluzione degli stream.
+    // When set, it opens on that player and does not touch the state: it
+    // is how the crossfade prepares the next track without duplicating the
+    // whole stream resolution chain.
     mk.Player? target,
-    // Aperto e fermo, pronto a partire: AutoMix lo fa suonare sul battere
-    // esatto del brano uscente, e aprire in quell'istante sarebbe tardi.
+    // Opened and stopped, ready to start: AutoMix makes it play on the
+    // exact beat of the outgoing track, and opening at that instant would
+    // be too late.
     bool paused = false,
-    // Lo spostamento di tonalita' con cui suonera' (vedi _prepareFilters):
-    // quello del piano per l'entrante di un mix, zero per tutto il resto.
+    // The pitch shift it will play with (see _prepareFilters): the plan's
+    // for a mix's incoming track, zero for everything else.
     int keyShift = 0,
   }) async {
     final into = target ?? _player;
     final silent = target != null;
     if (!silent) {
       _loading = true;
-      // La base del brano di prima non vale per questo.
+      // The previous track's backing does not apply to this one.
       _karaokeStop();
     }
     try {
-      // Prima il file locale, poi la rete.
+      // Local file first, then the network.
       //
-      // Questa riga mancava, ed era il buco piu' grosso rimasto: il
-      // preloader scaricava i brani interi — fino a due giga — e nessuno
-      // li riapriva mai. Si pagava banda e disco per niente, e i download
-      // scelti non avrebbero avuto alcun effetto. Con il file locale il
-      // brano parte all'istante e funziona anche senza rete.
+      // This line was missing, and it was the biggest hole left: the
+      // preloader downloaded whole tracks (up to two gigabytes) and nobody
+      // ever reopened them. Bandwidth and disk were paid for nothing, and
+      // the chosen downloads would have had no effect. With the local file
+      // the track starts instantly and also works without a network.
       final service = ref.read(youtubeServiceProvider);
-      // Da dove viene il suono: per un videoclip, la sua versione canzone.
-      // Anche il file locale si cerca con questo id, altrimenti un
-      // videoclip gia' in scorta continuerebbe a suonare col suo intro.
+      // Where the sound comes from: for a music video, its song version.
+      // The local file is also looked up with this id, otherwise a music
+      // video already in stock would keep playing with its intro.
       final audioId = await service.audioIdFor(track.id);
-      // E anche come si presenta: titolo, copertina e durata della canzone,
-      // non del video. Nella coda si sostituisce la stessa voce — stesso
-      // id — cosi' player, mini player e schermata di blocco la mostrano
-      // gia' pulita.
+      // And also how it presents itself: the song's title, cover and
+      // duration, not the video's. In the queue the same entry is replaced
+      // (same id), so the player, mini player and lock screen already show
+      // it cleaned up.
       final dressed = service.dressed(track);
       if (!identical(dressed, track) && !silent) {
         final i = state.currentIndex;
@@ -2046,14 +2055,14 @@ class PlayerController extends Notifier<PlayerState> {
         return;
       }
 
-      // Streaming immediato attraverso il proxy validante: nessun blocco
-      // per scaricare il file intero (era la causa della clessidra su reti
-      // lente/flaggate). Ogni URL candidato viene sondato con GET ranged
-      // (offset 0 e oltre la finestra anti-bot di ~1 MiB): una sorgente
-      // flaggata cade sul client successivo qui, invece di uccidere la
-      // riproduzione dopo ~1:04.
-      // NB: preferHls=true preferisce l'HLS (segmenti immuni al taglio
-      // progressivo da 1 MiB) quindi le canzoni durano intere.
+      // Immediate streaming through the validating proxy: no blocking to
+      // download the whole file (it was the cause of the hourglass on slow
+      // or flagged networks). Every candidate URL is probed with a ranged
+      // GET (offset 0 and beyond the ~1 MiB anti-bot window): a flagged
+      // source falls through to the next client here, instead of killing
+      // playback after ~1:04.
+      // NB: preferHls=true prefers HLS (segments immune to the progressive
+      // 1 MiB cut) so songs last in full.
       var rs = await service
           .resolveAudio(audioId, attempt: attempt, preferHls: preferHls)
           .timeout(const Duration(seconds: 45));
@@ -2061,8 +2070,8 @@ class PlayerController extends Notifier<PlayerState> {
           .resolveAudio(audioId, attempt: attempt + 1, preferHls: !preferHls)
           .timeout(const Duration(seconds: 45));
 
-      // Niente HLS/progressivo valido? Ultimo giro forzando l'HLS: i
-      // segmenti sfuggono al taglio dei ~1 MiB sugli URL progressivi.
+      // No valid HLS/progressive? Last round forcing HLS: segments escape
+      // the ~1 MiB cut on progressive URLs.
       if (rs == null) {
         rs = await service
             .resolveAudio(audioId, attempt: attempt + 2, preferHls: true)
@@ -2093,8 +2102,8 @@ class PlayerController extends Notifier<PlayerState> {
         userAgent: rs.userAgent,
         hls: rs.isHls,
         refresh: () async {
-          // Preferire l'HLS al refresh: i segmenti sono immuni al taglio
-          // progressivo di ~1 MiB che uccideva i brani a ~1:04.
+          // Prefer HLS over refresh: segments are immune to the progressive
+          // ~1 MiB cut that killed tracks at ~1:04.
           final r2 = await service
               .resolveAudio(audioId, attempt: nextAttempt++, preferHls: true)
               .timeout(const Duration(seconds: 60));
@@ -2115,7 +2124,7 @@ class PlayerController extends Notifier<PlayerState> {
         // An HLS manifest the player refuses to open: fall back to a
         // progressive stream instead of surfacing an error.
         if (rs.isHls) {
-          debugPrint('HLS non apribile ($e), ripiego sul progressivo');
+          debugPrint('HLS cannot be opened ($e), falling back to progressive');
           final alt = await service
               .resolveAudio(audioId, attempt: nextAttempt++, preferHls: false)
               .timeout(const Duration(seconds: 60));
@@ -2136,17 +2145,17 @@ class PlayerController extends Notifier<PlayerState> {
         state = state.copyWith(clearError: true, isLoading: false);
       }
       if (!paused) await into.play();
-      // Quando si prepara il brano per il crossfade il volume, lo stato e le
-      // statistiche li gestisce chi ha chiesto la preparazione: qui si
-      // aprirebbe e basta.
+      // When preparing the track for the crossfade, volume, state and stats
+      // are handled by whoever asked for the preparation: here it would
+      // just open.
       if (silent) return;
       _afterOpen(track);
     } catch (e) {
-      debugPrint('ERRORE riproduzione ${track.id}: $e');
+      debugPrint('PLAYBACK ERROR ${track.id}: $e');
       developer.log('PLAYER errore: $e');
       final err = 'Error: \$e';
-      // Se il caricamento fallisce dopo una dissolvenza in uscita, il volume
-      // resterebbe a zero anche per il brano successivo.
+      // If loading fails after a fade-out, the volume would stay at zero
+      // for the next track too.
       _restoreVolume();
       state = state.copyWith(error: err, isLoading: false, isPlaying: false);
       // Auto-clear after a while so a stale error doesn't linger forever
@@ -2171,9 +2180,9 @@ class PlayerController extends Notifier<PlayerState> {
   }
 
   Future<void> seek(Duration position) async {
-    // Sessione ripristinata e non ancora aperta: non c'e' niente da spostare
-    // nel motore, si sposta il punto da cui ripartira' al primo play (senza,
-    // la barra tornava indietro appena lasciata).
+    // Restored session not yet opened: there is nothing to move in the
+    // engine, the point it will restart from at the first play is moved
+    // (without it, the bar jumped back as soon as it was released).
     if (_pendingResume != null) {
       _pendingResume = position;
       state = state.copyWith(position: position);
@@ -2182,52 +2191,52 @@ class PlayerController extends Notifier<PlayerState> {
     }
     if (_karaokeOn) unawaited(_base.seek(position));
     await _player.seek(position);
-    // Il prossimo aggiornamento della posizione arriva subito al sistema:
-    // la sua barra salta col brano, non due secondi dopo.
+    // The next position update reaches the system immediately: its bar
+    // jumps with the track, not two seconds later.
     _npLastSync = DateTime.fromMillisecondsSinceEpoch(0);
     unawaited(_checkSeek(position));
   }
 
-  /// A volte, su un brano arrivato con un mix, la barra non spostava il
-  /// brano, e da solo non si e' riusciti a farlo ricapitare. Qui ci si
-  /// accorge se lo spostamento non e' stato preso: si scrive nel log com'e'
-  /// messo ogni player, per trovare la causa, e si riprova una volta.
+  /// Sometimes, on a track that arrived through a mix, the bar did not move
+  /// the track, and on its own it could not be made to happen again. Here
+  /// we notice if the seek was not taken: the state of every player is
+  /// written to the log, to find the cause, and it is retried once.
   Future<void> _checkSeek(Duration target, {bool retried = false}) async {
     final p = _player;
     await Future<void>.delayed(const Duration(milliseconds: 800));
     if (p != _player || _crossfading || _loading) return;
     final at = p.state.position;
-    // Suonando, in 0,8 s il brano va avanti un poco: conta solo uno scarto
-    // grande.
+    // While playing, in 0.8 s the track advances a little: only a large
+    // offset counts.
     if ((at - target).abs() < const Duration(seconds: 3)) return;
     final other = _idle;
     debugPrint(
-      'barra: spostamento non preso: chiesto $target, il player e\' a $at '
-      '(suona ${p.state.playing}, durata ${p.state.duration}), l\'altro a '
-      '${other.state.position} (suona ${other.state.playing}), mixing '
+      'bar: seek not taken: asked for $target, the player is at $at '
+      '(playing ${p.state.playing}, duration ${p.state.duration}), the other at '
+      '${other.state.position} (playing ${other.state.playing}), mixing '
       '${state.mixing}, karaoke $_karaokeOn, '
-      '${retried ? 'gia\' riprovato' : 'riprovo'}',
+      '${retried ? 'already retried' : 'retrying'}',
     );
     if (retried) return;
     await p.seek(target);
     unawaited(_checkSeek(target, retried: true));
   }
 
-  /// Per il timer di spegnimento: a fine brano si ferma invece di passare
-  /// al successivo.
+  /// For the sleep timer: at the end of the track it stops instead of
+  /// moving on to the next.
   ///
-  /// Sta qui e non in chi usa il timer: da fuori ci si accorgerebbe della
-  /// fine solo quando il brano dopo e' gia' partito, e se ne sentirebbe
-  /// l'attacco prima della pausa. Qui invece si evita anche il crossfade,
-  /// che il successivo lo farebbe partire secondi prima della fine.
+  /// It lives here and not in whoever uses the timer: from outside the end
+  /// would only be noticed when the next track has already started, and
+  /// its attack would be heard before the pause. Here the crossfade is also
+  /// avoided, which would start the next track seconds before the end.
   bool pauseAtEndOfTrack = false;
 
-  /// Chiamata quando il timer di fine brano ha fatto il suo lavoro.
+  /// Called when the end-of-track timer has done its job.
   VoidCallback? onPausedAtEndOfTrack;
 
-  /// Abbassa piano e mette in pausa: il timer di spegnimento non stacca di
-  /// colpo, che nel dormiveglia sveglierebbe. Il volume torna com'era
-  /// subito dopo, cosi' il prossimo play non parte muto.
+  /// Lowers slowly and pauses: the sleep timer does not cut off abruptly,
+  /// which would wake you from your drowsiness. The volume returns to what
+  /// it was right after, so the next play does not start muted.
   Future<void> fadeOutAndPause({
     Duration fade = const Duration(seconds: 8),
   }) async {
@@ -2318,8 +2327,8 @@ class PlayerController extends Notifier<PlayerState> {
       crossfadeDuration: Duration(
         milliseconds: saved['crossfadeMs'] as int? ?? 0,
       ),
-      // Chi aveva una dissolvenza fissa, che non esiste piu', aveva scelto
-      // di avere le transizioni: si ritrova AutoMix.
+      // Whoever had a fixed crossfade, which no longer exists, had chosen
+      // to have transitions: they now find AutoMix.
       automix:
           saved['automix'] as bool? ??
           ((saved['crossfadeMs'] as int? ?? 0) > 0),
@@ -2331,15 +2340,15 @@ class PlayerController extends Notifier<PlayerState> {
     _syncNowPlaying();
   }
 
-  /// Solo per le foto del README: da qui in poi la sessione non si salva
-  /// piu', cosi' quello che le foto fanno al player resta in memoria.
+  /// Only for the README photos: from here on the session is no longer
+  /// saved, so what the photos do to the player stays in memory.
   void debugStopPersisting() {
     assert(kDebugMode);
     _restored = false;
   }
 
-  /// Solo per le prove nascoste: tutti i player muti in mpv, qualunque
-  /// volume poi chiedano i mix.
+  /// Only for hidden tests: all players muted in mpv, whatever volume the
+  /// mixes then ask for.
   Future<void> debugMuteAll() async {
     assert(kDebugMode);
     for (final p in [_a, _b, _stem, _stemIn, _base]) {
@@ -2348,10 +2357,10 @@ class PlayerController extends Notifier<PlayerState> {
     }
   }
 
-  /// Solo per le foto del README (lib/dev/readme_shots.dart): mostra
-  /// [track] come se fosse la sessione ripristinata, fermo ad [at], seguito
-  /// dalla coda di adesso. Non apre niente, e da qui in poi non salva piu'
-  /// la sessione: quella vera, sul disco, resta com'era.
+  /// Only for the README photos (lib/dev/readme_shots.dart): shows
+  /// [track] as if it were the restored session, stopped at [at], followed
+  /// by the current queue. It opens nothing, and from here on no longer
+  /// saves the session: the real one, on disk, stays as it was.
   void debugStageForShots(Track track, Duration at) {
     debugStopPersisting();
     final rest = state.queue
@@ -2370,10 +2379,10 @@ class PlayerController extends Notifier<PlayerState> {
     _syncNowPlaying();
   }
 
-  /// Per le foto della barra (lib/dev/readme_shots.dart): l'onda del brano
-  /// in ascolto subito, e un mix verso il brano dopo — in arrivo, o in corso
-  /// a [progress] — senza suonare niente. Le onde sono quelle vere se i
-  /// brani sono analizzati.
+  /// For the bar photos (lib/dev/readme_shots.dart): the waveform of the
+  /// playing track right away, and a mix towards the next track (coming up,
+  /// or in progress at [progress]) without playing anything. The waves are
+  /// the real ones if the tracks are analysed.
   void debugMixForShots({double? progress}) {
     final s = state;
     final cur = s.current;
@@ -2382,9 +2391,9 @@ class PlayerController extends Notifier<PlayerState> {
     final service = ref.read(youtubeServiceProvider);
     final a = _analyzer.known(service.knownAudioId(cur.id), minVersion: 4);
     final b = _analyzer.known(service.knownAudioId(next.id), minVersion: 4);
-    debugPrint('readme: analisi ${a != null} ${b != null}');
-    // Senza analisi (la libreria finta delle foto) un'analisi inventata,
-    // per vedere la barra: strofe, ritornelli, un'intro e un finale.
+    debugPrint('readme: analysis ${a != null} ${b != null}');
+    // Without analysis (the photos' fake library) an invented analysis,
+    // to see the bar: verses, choruses, an intro and an ending.
     BeatGrid fake(int seed, double seconds) {
       final r = math.Random(seed);
       final n = (seconds * BeatGrid.featureRate).round();
@@ -2427,8 +2436,9 @@ class PlayerController extends Notifier<PlayerState> {
       return x == null ? null : (low: x.low, mid: x.mid, high: x.high);
     }
 
-    // Un mix quick come quelli veri: l'entrante senza bassi, poi i bassi
-    // passano; i medi dell'uscente si abbassano; la voce passa a meta'.
+    // A quick mix like the real ones: the incoming track without bass, then
+    // the bass swaps over; the outgoing track's mids go down; the vocals
+    // switch halfway.
     const samples = 64;
     MixStage outAt(double t) => MixStage(
       volume: t < 0.85 ? 1 : 1 - (t - 0.85) / 0.15,
@@ -2480,15 +2490,15 @@ class PlayerController extends Notifier<PlayerState> {
   }
 
   Future<void> next() async {
-    // Anche saltare avanti a mano interrompe una dissolvenza: altrimenti
-    // il brano che stava entrando continua a suonare sotto quello nuovo.
+    // Skipping forward by hand also interrupts a fade: otherwise the track
+    // that was coming in keeps playing under the new one.
     _abortCrossfade();
     final q = state.queue;
     if (q.isEmpty) return;
     // Record stats for the current track before advancing.
     _recordStats();
 
-    // Lo stesso brano che il mix aveva preparato, anche a caso.
+    // The same track the mix had prepared, even by chance.
     var index = _upcomingIndex();
 
     if (index >= q.length) {
@@ -2546,11 +2556,11 @@ class PlayerController extends Notifier<PlayerState> {
     if (s.duration > const Duration(seconds: 3) &&
         s.position < s.duration - const Duration(seconds: 3)) {
       debugPrint(
-        'COMPLETED prematuro: pos=${s.position} dur=${s.duration} '
+        'premature COMPLETED: pos=${s.position} dur=${s.duration} '
         'retry=$_retryCount',
       );
       developer.log(
-        'PLAYER prematuro pos=${s.position.inSeconds}s '
+        'PLAYER premature pos=${s.position.inSeconds}s '
         'dur=${s.duration.inSeconds}s retry=$_retryCount',
       );
       final track = s.current;
@@ -2563,7 +2573,7 @@ class PlayerController extends Notifier<PlayerState> {
           track,
           attempt: _retryCount,
           preferHls: _retryCount >= 1,
-          // Lo stesso brano che riparte: col tono con cui stava suonando.
+          // The same track starting again: with the pitch it was playing at.
           keyShift: _keyShift[_player] ?? 0,
         );
         return;
@@ -2619,8 +2629,8 @@ class PlayerController extends Notifier<PlayerState> {
     for (final t in state.queue) {
       if (t.id == trackId) track = t;
     }
-    // Un brano della radio ascoltato fino in fondo puo' guidare la radio
-    // dopo; uno saltato no.
+    // A radio track listened to the end can drive the radio afterwards; a
+    // skipped one cannot.
     if (_radioIds.contains(trackId) &&
         listenDuration != null &&
         listenedThrough(listenDuration, track?.duration ?? state.duration)) {
@@ -2632,24 +2642,25 @@ class PlayerController extends Notifier<PlayerState> {
     _lastStatsTrackId = null;
     _playStartedAt = null;
     _listened = Duration.zero;
-    // Se suona ancora (un brano che finisce e il successivo che parte
-    // senza pausa), il conteggio riparte da adesso per il nuovo.
+    // If it is still playing (a track ending and the next one starting
+    // with no pause), the count restarts from now for the new one.
     if (_playingSince != null) _playingSince = DateTime.now();
   }
 
-  /// Riempie la coda in anticipo quando la radio e' attiva.
+  /// Fills the queue in advance when the radio is active.
   ///
-  /// Prima i brani correlati si chiedevano solo a coda esaurita, cioe' a
-  /// brano finito: la pagina Coda restava vuota sotto quello in ascolto e
-  /// non si sapeva cosa sarebbe arrivato. Chiedendoli appena il margine
-  /// scende, la coda e' sempre popolata e la dissolvenza trova gia' pronto
-  /// il brano successivo invece di doverlo aspettare.
+  /// Before, related tracks were only requested when the queue ran out,
+  /// that is, when the track had ended: the Queue page stayed empty below
+  /// the playing one and you could not tell what would come. By requesting
+  /// them as soon as the margin drops, the queue is always populated and
+  /// the fade finds the next track already ready instead of having to wait
+  /// for it.
   void _topUpRadio() {
     if (!ref.read(radioProvider)) return;
     const margin = 3;
-    // Contati i brani che mancano davvero: con la riproduzione casuale la
-    // posizione nella coda non dice niente, e la radio partiva a meta'
-    // raccolta.
+    // The tracks really missing are counted: with shuffle the position in
+    // the queue says nothing, and the radio started halfway through the
+    // collection.
     if (_remaining() >= margin) return;
     unawaited(_fetchAndAppendRadioTracks());
   }
@@ -2666,8 +2677,8 @@ class PlayerController extends Notifier<PlayerState> {
       final service = ref.read(youtubeServiceProvider);
       final recentlyHeard = _recentlyHeard();
       var fresh = <Track>[];
-      // Al massimo due punti di partenza per giro: se la radio del primo e'
-      // tutta gia' sentita, si passa al successivo.
+      // At most two seed tracks per round: if the first's radio has been
+      // all heard already, it moves on to the next.
       for (var attempt = 0; attempt < 2 && fresh.isEmpty; attempt++) {
         if (_radioPool.isEmpty) {
           final seed =
@@ -2678,16 +2689,16 @@ class PlayerController extends Notifier<PlayerState> {
                 liked: _radioLiked,
                 used: _radioSeedsUsed,
               ) ??
-              // Nessuno rimasto: come prima, il brano in corso.
+              // None left: as before, the playing track.
               current;
           _radioSeedsUsed.add(seed.id);
           final related = await service.getUpNext(seed.id, artist: seed.author);
-          // Nel frattempo e' cambiata la coda (un'altra raccolta): questi
-          // non c'entrano piu'.
+          // The queue changed in the meantime (another collection): these
+          // no longer apply.
           if (state.current?.id != current.id) return;
           debugPrint(
-            'radio: ${related.length} simili di ${seed.title}'
-            '${_radioIds.contains(seed.id) ? ' (dalla radio)' : ''}',
+            'radio: ${related.length} similar to ${seed.title}'
+            '${_radioIds.contains(seed.id) ? ' (from the radio)' : ''}',
           );
           _radioPool.addAll(related);
         }
@@ -2697,8 +2708,8 @@ class PlayerController extends Notifier<PlayerState> {
           recentlyHeard: recentlyHeard,
         );
         fresh = available.take(5).toList();
-        // Si consuma nell'ordine di YouTube, che per la radio di un brano e'
-        // gia' pensato per scorrere: via quelli presi e quelli scartati.
+        // It is consumed in YouTube's order, which for a track's radio is
+        // already designed to flow: out with those taken and those discarded.
         final taken = fresh.map((t) => t.id).toSet();
         final keep = available.skip(5).toList();
         _radioPool
@@ -2712,13 +2723,13 @@ class PlayerController extends Notifier<PlayerState> {
         _warmNextTrack(current);
       }
     } catch (e) {
-      debugPrint('RADIO errore: $e');
+      debugPrint('RADIO error: $e');
     } finally {
       _radioFetching = false;
     }
   }
 
-  /// I brani sentiti nelle ultime sei ore: la radio non li ripropone.
+  /// The tracks heard in the last six hours: the radio does not repeat them.
   Set<String> _recentlyHeard() {
     final since = DateTime.now().subtract(const Duration(hours: 6));
     try {
@@ -2744,9 +2755,10 @@ class PlayerController extends Notifier<PlayerState> {
     try {
       // Shared instance: a throwaway per track change would discard the
       // in-flight dedup map and leak an http.Client each time.
-      // Solo se lo vuoi: e' un brano alla volta e ora viene davvero
-      // riletto, ma resta banda spesa senza che tu l'abbia chiesto.
-      // Con AutoMix sempre: il mix ha bisogno del file.
+      // Only if you want it: it is one track at a time and it is now
+      // really read back, but it is still bandwidth spent without you
+      // having asked for it.
+      // With AutoMix always: the mix needs the file.
       if (!ref.read(autoPreloadProvider) && !state.automix) return;
       final preloader = ref.read(songPreloaderProvider);
       final service = ref.read(youtubeServiceProvider);
@@ -2754,8 +2766,8 @@ class PlayerController extends Notifier<PlayerState> {
         try {
           final id = await service.audioIdFor(next.id);
           await preloader.ensureDownloaded(id);
-          // Scaricato, si analizza: il mix a tempo ha bisogno dei suoi
-          // battiti prima che tocchi a lui.
+          // Downloaded, it is analysed: the beat-matched mix needs its
+          // beats before its turn comes.
           if (state.automix) await _analyzer.gridFor(id);
         } catch (_) {}
       }());
@@ -2766,9 +2778,10 @@ class PlayerController extends Notifier<PlayerState> {
   /// look it up from the artist's page and update the queue item so the
   /// player screen can show a tappable album link.
   void _enrichAlbumInfo(Track track) {
-    // Non serve piu' un artistId: l'album si legge dal byline del brano
-    // nella coda watch-next. Prima, senza, si rinunciava — ed e' proprio il
-    // caso dei brani della radio, dove l'album non compariva mai.
+    // An artistId is no longer needed: the album is read from the track's
+    // byline in the watch-next queue. Before, without it, it gave up (and
+    // that is exactly the case of radio tracks, where the album never
+    // appeared).
     if (track.albumId != null) return;
     final service = ref.read(youtubeServiceProvider);
     unawaited(
@@ -2791,8 +2804,8 @@ class PlayerController extends Notifier<PlayerState> {
     );
   }
 
-  /// Karaoke acceso o spento. Acceso, si prepara la base del brano in
-  /// corso e, appena c'e', la voce scende al livello scelto.
+  /// Karaoke on or off. On, the current track's backing is prepared and,
+  /// as soon as it is there, the vocals drop to the chosen level.
   void setKaraoke(bool on) {
     final k = ref.read(karaokeProvider);
     ref.read(karaokeProvider.notifier).state = k.copyWith(
@@ -2807,7 +2820,7 @@ class PlayerController extends Notifier<PlayerState> {
     }
   }
 
-  /// Quanta voce resta, da 0 a 1.
+  /// How much vocal remains, from 0 to 1.
   void setKaraokeVoice(double voice) {
     final v = voice.clamp(0.0, 1.0);
     final k = ref.read(karaokeProvider);
@@ -2823,7 +2836,7 @@ class PlayerController extends Notifier<PlayerState> {
     n.state = change(n.state);
   }
 
-  /// Porta la voce a [to] in [ms] millisecondi, poi chiama [then].
+  /// Takes the vocals to [to] in [ms] milliseconds, then calls [then].
   void _rampVoice(double to, int ms, [VoidCallback? then]) {
     _voiceRamp?.cancel();
     final from = _voiceNow;
@@ -2844,7 +2857,7 @@ class PlayerController extends Notifier<PlayerState> {
     });
   }
 
-  /// Prepara la base di [track] e, se e' ancora lui a suonare, la aggancia.
+  /// Prepares [track]'s backing and, if it is still the one playing, hooks it up.
   Future<void> _karaokeStart(Track track) async {
     if (!ref.read(karaokeProvider).enabled) return;
     try {
@@ -2853,7 +2866,7 @@ class PlayerController extends Notifier<PlayerState> {
           .audioIdFor(track.id);
       bool stillHere() =>
           ref.read(karaokeProvider).enabled && state.current?.id == track.id;
-      // Serve il file: la separazione legge dal disco, non dallo stream.
+      // The file is needed: the separation reads from disk, not from the stream.
       final preloader = ref.read(songPreloaderProvider);
       if (await preloader.fileFor(audioId) == null) {
         _publishKaraoke((k) => k.copyWith(preparing: 0));
@@ -2874,8 +2887,8 @@ class PlayerController extends Notifier<PlayerState> {
       }
       if (file == null || !stillHere() || _crossfading || _karaokeOn) return;
 
-      // La base col tono del brano: se il brano e' stato spostato da un mix,
-      // anche lei.
+      // The backing with the track's pitch: if the track was shifted by a
+      // mix, so is it.
       _copyKeyShift(from: _player, to: _base);
       await _applyChain(_base);
       await _setTempo(_base, _tempoOf(_player));
@@ -2889,11 +2902,11 @@ class PlayerController extends Notifier<PlayerState> {
       await _vol(_player, _level[_player] ?? state.volume);
       if (state.isPlaying) await _base.play();
       _publishKaraoke((k) => k.copyWith(active: true));
-      // Entra in una rampa: la voce scende, non sparisce.
+      // It enters in a ramp: the vocals drop, they do not vanish.
       _rampVoice(ref.read(karaokeProvider).voice, 600);
 
-      // La base del prossimo, in anticipo e in silenzio, se il suo file
-      // c'e' gia': cosi' al cambio di brano il karaoke non si interrompe.
+      // The next track's backing, in advance and silently, if its file is
+      // already there: so at the track change karaoke is not interrupted.
       final ni = _upcomingIndex();
       if (ni < state.queue.length) {
         final nextId = await ref
@@ -2904,18 +2917,18 @@ class PlayerController extends Notifier<PlayerState> {
         }
       }
     } catch (e) {
-      debugPrint('karaoke: non agganciato ($e)');
+      debugPrint('karaoke: not hooked up ($e)');
       _publishKaraoke((k) => k.copyWith(clearPreparing: true));
     }
   }
 
-  /// Esce dal karaoke con la voce che torna piano.
+  /// Leaves karaoke with the vocals slowly returning.
   void _karaokeLeave() {
     if (!_karaokeOn) return;
     _rampVoice(1, 900, _karaokeStop);
   }
 
-  /// Esce dal karaoke subito: il brano cambia, o parte un mix.
+  /// Leaves karaoke at once: the track changes, or a mix starts.
   void _karaokeStop() {
     _voiceRamp?.cancel();
     if (!_karaokeOn) return;
@@ -2926,8 +2939,8 @@ class PlayerController extends Notifier<PlayerState> {
     _publishKaraoke((k) => k.copyWith(active: false));
   }
 
-  /// Tiene la base al passo del brano: un salto se si e' persa, altrimenti
-  /// un filo di velocita' in piu' o in meno, che non si sente.
+  /// Keeps the backing in step with the track: a jump if it got lost,
+  /// otherwise a touch more or less speed, which cannot be heard.
   void _syncKaraoke(Duration pos) {
     if (!_karaokeOn) return;
     final now = DateTime.now();
@@ -2945,8 +2958,8 @@ class PlayerController extends Notifier<PlayerState> {
     unawaited(_setTempo(_base, rate * (1 + nudge)));
   }
 
-  /// Tempo e tonalita' di un brano, per il riordino. Lo scarica nella
-  /// scorta se non c'e': l'analisi legge dal disco. Null se non si riesce.
+  /// A track's tempo and key, for the reordering. It downloads it into the
+  /// stock if it is not there: the analysis reads from disk. Null if it fails.
   Future<MixTraits?> mixTraitsOf(Track track) async {
     try {
       final audioId = await ref
@@ -2958,20 +2971,20 @@ class PlayerController extends Notifier<PlayerState> {
             .ensureDownloaded(audioId)
             .timeout(const Duration(seconds: 90));
       }
-      // Tempo e tonalita' ci sono gia' nelle analisi della versione 3: non
-      // serve rifarle per riordinare.
+      // Tempo and key are already in the version 3 analyses: no need to
+      // redo them to reorder.
       final grid = await _analyzer.gridFor(audioId, minVersion: 3);
       if (grid == null || grid.bpm <= 0 || grid.musicEnd <= 0) return null;
       return MixTraits(grid.bpm, grid.key);
     } catch (e) {
-      debugPrint('riordino: ${track.title} non analizzato ($e)');
+      debugPrint('reorder: ${track.title} not analysed ($e)');
       return null;
     }
   }
 
-  /// [tracks] nell'ordine in cui i passaggi scorrono meglio, per tempo e
-  /// tonalita'. Il primo resta il primo. [onProgress] riceve quanti brani
-  /// sono stati analizzati; [cancelled], se torna vero, ferma tutto.
+  /// [tracks] in the order in which the transitions flow best, by tempo and
+  /// key. The first stays first. [onProgress] receives how many tracks have
+  /// been analysed; [cancelled], if it returns true, stops everything.
   Future<List<Track>?> smartOrderOf(
     List<Track> tracks, {
     void Function(int done, int total)? onProgress,
@@ -2989,15 +3002,15 @@ class PlayerController extends Notifier<PlayerState> {
       for (var i = 0; i < traits.length; i++) i,
     ]);
     debugPrint(
-      'riordino: ${tracks.length} brani, passaggi da '
-      '${before.toStringAsFixed(2)} a '
+      'reorder: ${tracks.length} tracks, transitions from '
+      '${before.toStringAsFixed(2)} to '
       '${pathCost(traits, order).toStringAsFixed(2)}, '
-      '${traits.where((t) => t == null).length} senza analisi',
+      '${traits.where((t) => t == null).length} without analysis',
     );
     return [for (final i in order) tracks[i]];
   }
 
-  /// Riordina cio' che viene dopo il brano in corso, a partire da lui.
+  /// Reorders what comes after the playing track, starting from it.
   Future<bool> smartReorderUpcoming({
     void Function(int done, int total)? onProgress,
     bool Function()? cancelled,
@@ -3011,8 +3024,8 @@ class PlayerController extends Notifier<PlayerState> {
       cancelled: cancelled,
     );
     if (ordered == null) return false;
-    // La coda puo' essere cambiata nel frattempo: si applica solo se il
-    // brano in corso e' ancora lui e i brani sono gli stessi.
+    // The queue may have changed in the meantime: it is applied only if
+    // the playing track is still the same and the tracks are the same.
     final now = state;
     if (now.current?.id != current.id || now.queue.length != s.queue.length) {
       return false;
@@ -3027,12 +3040,13 @@ class PlayerController extends Notifier<PlayerState> {
   }
 
   void setShuffle(bool value) {
-    // Il brano dopo cambia: il mix preparato non vale piu'. Uno gia' in
-    // corso invece finisce: interromperlo taglierebbe l'entrante a meta'.
+    // The next track changes: the prepared mix no longer applies. One
+    // already in progress finishes instead: interrupting it would cut the
+    // incoming track in half.
     if (!_crossfading) _abortCrossfade();
-    // La coda cambia ordine davvero, come in Apple Music: "Playing Next"
-    // mostra cosi' l'ordine in cui i brani suoneranno. Spento, torna
-    // quello della raccolta.
+    // The queue really changes order, as in Apple Music: "Playing Next"
+    // thus shows the order in which the tracks will play. Off, it goes
+    // back to the collection's.
     final s = state;
     var queue = s.queue;
     if (s.current != null && value != s.shuffle) {
@@ -3068,20 +3082,20 @@ class PlayerController extends Notifier<PlayerState> {
       RepeatMode.one => RepeatMode.off,
     };
     state = state.copyWith(repeat: next);
-    // Come setRepeat: senza, la ripetizione scelta dal player spariva al
-    // riavvio mentre quella di Siri restava.
+    // Like setRepeat: without it, the repeat chosen from the player
+    // vanished on restart while Siri's stayed.
     _persist(now: true);
   }
 
-  /// AutoMix acceso o spento. Le dissolvenze a durata fissa non ci sono
-  /// piu': AutoMix sceglie da se' punto e lunghezza, e una durata da
-  /// scegliere a mano era solo un modo peggiore di fare la stessa cosa.
+  /// AutoMix on or off. Fixed-length crossfades no longer exist: AutoMix
+  /// picks point and length by itself, and a length to pick by hand was
+  /// just a worse way of doing the same thing.
   void toggleAutomix() {
     final on = !state.automix;
     state = state.copyWith(automix: on, crossfadeDuration: Duration.zero);
     _persist(now: true);
-    // AutoMix aggiunge o toglie i suoi filtri, e senza di lui il volume
-    // allineato non vale piu'.
+    // AutoMix adds or removes its filters, and without it the aligned
+    // volume no longer applies.
     unawaited(refreshFilters());
     if (on && state.current != null) unawaited(_loadVocalsEnd(state.current!));
   }
@@ -3095,12 +3109,12 @@ class PlayerController extends Notifier<PlayerState> {
     _persist(now: true);
   }
 
-  /// Sposta un brano nella coda.
+  /// Moves a track within the queue.
   ///
-  /// L'indice corrente va aggiornato insieme, altrimenti dopo un
-  /// riordino la barra mostrerebbe un brano e ne suonerebbe un altro: cio'
-  /// che sta suonando e' il brano, non la posizione, e la posizione e'
-  /// esattamente quello che stai cambiando.
+  /// The current index must be updated together with it, otherwise after a
+  /// reorder the bar would show one track and play another: what is
+  /// playing is the track, not the position, and the position is exactly
+  /// what you are changing.
   void moveInQueue(int from, int rawTo) {
     final plan = resolveMove(
       length: state.queue.length,
@@ -3115,13 +3129,13 @@ class PlayerController extends Notifier<PlayerState> {
     _persist(now: true);
   }
 
-  /// Dove va l'elemento e dove finisce l'indice corrente, oppure null se
-  /// lo spostamento non cambia niente.
+  /// Where the item goes and where the current index ends up, or null if
+  /// the move changes nothing.
   ///
-  /// Sta fuori dal metodo perche' e' l'unica parte che si puo' sbagliare, e
-  /// sbagliarla qui significa mostrare un brano e suonarne un altro: cio'
-  /// che sta suonando e' il brano, non la posizione, e la posizione e'
-  /// esattamente quello che stai cambiando.
+  /// It lives outside the method because it is the only part that can go
+  /// wrong, and getting it wrong here means showing one track and playing
+  /// another: what is playing is the track, not the position, and the
+  /// position is exactly what you are changing.
   static (int, int)? resolveMove({
     required int length,
     required int current,
@@ -3129,8 +3143,8 @@ class PlayerController extends Notifier<PlayerState> {
     required int rawTo,
   }) {
     if (from < 0 || from >= length) return null;
-    // ReorderableListView riferisce la destinazione come se l'elemento
-    // fosse ancora al suo posto: spostando in avanti va scalata di uno.
+    // ReorderableListView refers to the destination as if the item were
+    // still in its place: moving forward it must be scaled down by one.
     final to = rawTo > from ? rawTo - 1 : rawTo;
     if (to < 0 || to >= length || to == from) return null;
 

@@ -7,22 +7,22 @@ import '../design/app_theme.dart';
 import 'liquid.dart';
 import '../dev/readme_shots.dart';
 
-/// Il pulsante AirPlay di sistema, vestito come gli altri cerchi del player.
+/// The system AirPlay button, dressed like the player's other circles.
 ///
-/// Lo sfondo lo disegna Flutter, uguale ai vicini; sopra c'e'
-/// `AVRoutePickerView`, il pulsante di Apple, che apre il suo pannello per
-/// scegliere dove suonare. Cambia l'uscita audio dell'app intera, quindi
-/// anche quella di libmpv, e non chiede nessuna autorizzazione.
+/// The background is drawn by Flutter, same as the neighbors; on top sits
+/// `AVRoutePickerView`, Apple's button, which opens its panel to
+/// choose where to play. It changes the whole app's audio output, so
+/// libmpv's too, and asks for no authorization.
 ///
-/// Solo su iOS e macOS: altrove non c'e' AirPlay, e il pulsante non compare.
+/// iOS and macOS only: elsewhere there's no AirPlay, and the button doesn't appear.
 class AirPlayButton extends StatelessWidget {
   final double size;
 
-  /// Senza il cerchio di vetro: nella fila in fondo al player i vicini
-  /// sono icone nude, e un cerchio solo spiccava.
+  /// Without the glass circle: in the player's bottom row the neighbors
+  /// are bare icons, and a lone circle stood out.
   final bool bare;
 
-  /// Il colore del simbolo a riposo; di norma bianco spento.
+  /// The symbol's color at rest; usually muted white.
   final Color? tint;
 
   const AirPlayButton({
@@ -36,15 +36,15 @@ class AirPlayButton extends StatelessWidget {
 
   static bool get isAvailable {
     if (!Platform.isIOS && !Platform.isMacOS) return false;
-    // Nei test non c'e' chi ospiti la platform view; nelle foto del README
-    // la vista di sistema non verrebbe fotografata, e il tasto uscirebbe
-    // vuoto: in entrambi i casi si disegna l'icona.
+    // In tests nobody hosts the platform view; in the README photos
+    // the system view wouldn't be photographed, and the button would come out
+    // empty: in both cases the icon is drawn.
     if (readmeShotsEnabled) return false;
     return !Platform.environment.containsKey('FLUTTER_TEST');
   }
 
-  /// Se la piattaforma ha AirPlay. Chi dispone il pulsante lo usa per non
-  /// lasciare uno spazio vuoto dove il pulsante non c'e'.
+  /// Whether the platform has AirPlay. Whoever lays out the button uses it to avoid
+  /// leaving an empty space where the button isn't.
   static bool get isSupported => Platform.isIOS || Platform.isMacOS;
 
   @override
@@ -64,8 +64,8 @@ class AirPlayButton extends StatelessWidget {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            // Il cerchio, come i vicini. Senza tocco: il tocco lo prende il
-            // pulsante di sistema sopra.
+            // The circle, like the neighbors. Without touch: the touch is taken by the
+            // system button on top.
             if (!bare)
               IgnorePointer(
                 child: GlassCircleIconButton(

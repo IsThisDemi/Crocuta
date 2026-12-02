@@ -12,12 +12,12 @@ import '../design/app_theme.dart';
 import 'spot_layouts.dart';
 import 'content_width.dart';
 
-/// La copertina di una playlist intelligente: i primi quattro brani a
-/// mosaico, sotto un velo del suo colore, e l'icona. Il nome sta sotto,
-/// come per ogni card: scritto anche sopra si leggeva due volte.
+/// The cover of a smart playlist: the first four tracks as a
+/// mosaic, under a veil of its color, and the icon. The name sits below,
+/// as for every card: written on top too it read twice.
 ///
-/// Il colore dice che tipo di playlist e' — e resta lo stesso da un giorno
-/// all'altro —, il mosaico che cosa c'e' dentro oggi.
+/// The color says what kind of playlist it is — and stays the same from one day
+/// to the next —, the mosaic what's inside today.
 class SmartCover extends StatelessWidget {
   final SmartPlaylist playlist;
 
@@ -55,8 +55,8 @@ class SmartCover extends StatelessWidget {
                 ),
               ),
             ),
-            // Al centro: la copertina e' una macchia, e nell'angolo in alto
-            // a sinistra il suo bordo tagliava l'icona a meta'.
+            // In the center: the cover is a blob, and in the top
+            // left corner its edge cut the icon in half.
             Center(
               child: Icon(kind.icon, color: Colors.white, size: side * 0.26),
             ),
@@ -67,8 +67,8 @@ class SmartCover extends StatelessWidget {
   }
 }
 
-/// Le playlist intelligenti in fila, come le "Made for You" di Apple.
-/// Non disegna niente se non ce n'e' nessuna.
+/// The smart playlists in a row, like Apple's "Made for You".
+/// It draws nothing if there are none.
 class SmartPlaylistRail extends ConsumerWidget {
   const SmartPlaylistRail({super.key});
 
@@ -76,8 +76,8 @@ class SmartPlaylistRail extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final lists = ref.watch(smartPlaylistsProvider);
     if (lists.isEmpty) return const SizedBox.shrink();
-    // Ogni mix e' un grappolo delle sue copertine, con l'icona del tipo
-    // (scoperta, ripeti, preferiti) sulla macchia grande.
+    // Each mix is a cluster of its covers, with the type's icon
+    // (discovery, repeat, favorites) on the big blob.
     return SizedBox(
       height: 236,
       child: ListView.separated(
@@ -126,9 +126,9 @@ class SmartPlaylistRail extends ConsumerWidget {
   }
 }
 
-/// Una playlist intelligente aperta: come una playlist, ma in sola lettura
-/// — si rifa' da sola, e un brano tolto a mano tornerebbe al prossimo
-/// ascolto.
+/// An open smart playlist: like a playlist, but read-only
+/// — it remakes itself, and a track removed by hand would return at the next
+/// listen.
 class SmartPlaylistScreen extends ConsumerWidget {
   final String id;
 
@@ -153,7 +153,7 @@ class SmartPlaylistScreen extends ConsumerWidget {
       body: MediaDetailPage(
         detail: MediaDetail(
           title: list.title,
-          // Il colore della pagina dal primo brano, come le playlist.
+          // The page's color from the first track, like playlists.
           imageUrl: list.tracks.first.thumbnailUrl,
           cover: SmartCover(playlist: list),
           tracks: list.tracks,

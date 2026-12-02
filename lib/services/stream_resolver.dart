@@ -18,9 +18,9 @@ class ResolvedStream {
   /// InnerTube client the URL came from (for logs).
   final String clientName;
 
-  /// L'itag e il bitrate del formato scelto, quando lo stream e'
-  /// progressivo. Servono a sapere cosa si sta ascoltando davvero: senza,
-  /// "prendiamo il migliore" e' un'affermazione che non si puo' verificare.
+  /// The itag and bitrate of the chosen format, when the stream is
+  /// progressive. They are needed to know what is really being heard:
+  /// without them, "we take the best one" is a claim that cannot be verified.
   final int? itag;
   final int? bitrate;
 
@@ -41,9 +41,9 @@ class ResolvedStream {
   });
 }
 
-/// Cosa si chiede al resolver: l'audio del brano (il caso di sempre), il
-/// solo video muto per la copertina animata, o il videoclip con il suo
-/// audio da guardare.
+/// What is asked of the resolver: the track's audio (the usual case), the
+/// muted video only for the animated cover, or the music video with its
+/// audio to watch.
 enum StreamKind { audio, videoOnly, videoHigh, muxed }
 
 /// Result of one ranged GET probe.
@@ -62,12 +62,12 @@ class _ClientSpec {
   final String userAgent;
   final bool sendsCookie;
 
-  /// I client web accettano (e spesso pretendono) context.client.visitorData:
-  /// senza quell'ID di sessione molte risposte player sono UNPLAYABLE.
+  /// Web clients accept (and often require) context.client.visitorData:
+  /// without that session ID many player responses are UNPLAYABLE.
   final bool wantsVisitorData;
 
-  /// Invia anche la firma SAPISIDHASH: i client che NON la supportano
-  /// (es. ANDROID_VR) rispondono HTTP 400 se inviata.
+  /// Also sends the SAPISIDHASH signature: clients that do NOT support it
+  /// (e.g. ANDROID_VR) answer HTTP 400 if it is sent.
   final bool sendsAuth;
 
   const _ClientSpec(
@@ -101,13 +101,13 @@ class StreamResolver {
   /// Current login cookie (re-read on every call so logins apply live).
   final String? Function() cookieProvider;
 
-  /// Generatore di PO Token (BotGuard via WebView nascosta). [binding] è
-  /// visitorData per le richieste player, videoId per gli URL media.
+  /// PO Token generator (BotGuard via hidden WebView). [binding] is
+  /// visitorData for player requests, videoId for media URLs.
   final Future<String?> Function(String binding)? potProvider;
 
-  /// VisitorData DELLA SESSIONE CHE GENERA I TOKEN: i pot sono vincolati
-  /// al visitorData della webview, quindi le richieste web devono usare
-  /// lo stesso, non quello recuperato via HTTP da Dart.
+  /// VisitorData OF THE SESSION THAT GENERATES THE TOKENS: the pots are bound
+  /// to the webview's visitorData, so web requests must use
+  /// the same one, not the one fetched over HTTP from Dart.
   final Future<String?> Function()? webVisitorDataProvider;
 
   final http.Client _http = http.Client();
@@ -118,8 +118,8 @@ class StreamResolver {
     this.webVisitorDataProvider,
   });
 
-  /// ID di sessione che YouTube assegna a ogni browser reale e che i
-  /// client web includono in ogni richiesta player. Cache ~6 ore.
+  /// Session ID that YouTube assigns to every real browser and that web
+  /// clients include in every player request. Cached ~6 hours.
   String? _visitorData;
   DateTime? _visitorDataAt;
 
@@ -131,7 +131,7 @@ class StreamResolver {
       return cached;
     }
     try {
-      // La homepage contiene lo ytcfg con VISITOR_DATA (quote escapate).
+      // The homepage contains the ytcfg with VISITOR_DATA (escaped quotes).
       final resp = await _http
           .get(
             Uri.parse('https://www.youtube.com/'),
@@ -149,14 +149,14 @@ class StreamResolver {
         developer.log('VISITORDATA ok (${_visitorData!.length} char)');
         return _visitorData;
       }
-      developer.log('VISITORDATA non trovata in sw.js_data');
+      developer.log('VISITORDATA not found in sw.js_data');
     } catch (e) {
-      developer.log('VISITORDATA errore: $e');
+      developer.log('VISITORDATA error: $e');
     }
     return _visitorData;
   }
 
-  /// Copia profonda del payload con visitorData injectato se richiesto.
+  /// Deep copy of the payload with visitorData injected if requested.
   Map<String, dynamic> _payloadFor(_ClientSpec spec, String? visitorData) {
     final p = jsonDecode(jsonEncode(spec.payload)) as Map<String, dynamic>;
     if (spec.wantsVisitorData &&
@@ -167,8 +167,8 @@ class StreamResolver {
     return p;
   }
 
-  /// signatureTimestamp dal player JS: il browser lo manda sempre nel
-  /// playbackContext delle richieste player web.
+  /// signatureTimestamp from the player JS: the browser always sends it in
+  /// the playbackContext of web player requests.
   int? _sigTimestamp;
 
   Future<int?> _ensureSignatureTimestamp(String cookie) async {
@@ -200,11 +200,11 @@ class StreamResolver {
     return _sigTimestamp;
   }
 
-  /// Quanto e' forte ogni brano rispetto al riferimento di YouTube, in dB:
-  /// +5 vuol dire cinque decibel sopra. YouTube lo usa per abbassare i
-  /// brani troppo forti; qui serve ad AutoMix, perche' una transizione fra
-  /// un brano masterizzato forte e uno piano e' un salto di volume anche
-  /// con la dissolvenza piu' morbida.
+  /// How loud each track is relative to YouTube's reference, in dB:
+  /// +5 means five decibels above. YouTube uses it to turn down
+  /// tracks that are too loud; here it serves AutoMix, because a transition
+  /// between a loudly mastered track and a quiet one is a volume jump even
+  /// with the softest fade.
   final Map<String, double> loudnessDb = {};
 
   void _noteLoudness(String videoId, Map data, Map sd) {
@@ -222,11 +222,11 @@ class StreamResolver {
     if (value != null) loudnessDb[videoId] = value.toDouble();
   }
 
-  /// Header che yt-dlp invia su OGNI richiesta InnerTube e noi OMEttiamo
-  /// (la causa di "Sign in to confirm you're not a bot" sui client nativi):
-  /// X-YouTube-Client-Name/Version + soprattutto X-Goog-Visitor-Id, che è
-  /// l'ID di sessione anti-bot. yt-dlp lo mette sempre (generate_api_headers).
-  /// Numeri INNERTUBE_CONTEXT_CLIENT_NAME: WEB=1, MWEB=2, ANDROID=3, IOS=5,
+  /// Headers that yt-dlp sends on EVERY InnerTube request and we OMIT
+  /// (the cause of "Sign in to confirm you're not a bot" on native clients):
+  /// X-YouTube-Client-Name/Version + above all X-Goog-Visitor-Id, which is
+  /// the anti-bot session ID. yt-dlp always sets it (generate_api_headers).
+  /// INNERTUBE_CONTEXT_CLIENT_NAME numbers: WEB=1, MWEB=2, ANDROID=3, IOS=5,
   /// TVHTML5=7, ANDROID_VR=28, WEB_REMIX=67, VISIONOS=101.
   Map<String, String> _ytHeaders(_ClientSpec spec, String? visitorData) {
     final client = (spec.payload['context'] as Map)['client'] as Map;
@@ -248,7 +248,7 @@ class StreamResolver {
     };
   }
 
-  /// Origine dell'endpoint (per Referer/X-Origin dei client web).
+  /// Origin of the endpoint (for Referer/X-Origin of web clients).
   String _originOf(String endpoint) =>
       Uri.parse(endpoint).resolve('/').toString().replaceAll(RegExp(r'/$'), '');
 
@@ -266,42 +266,42 @@ class StreamResolver {
       'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 '
       'Safari/605.1.15';
 
-  /// UA Safari "puro": con questo User-Agent il client WEB risponde con
-  /// manifest HLS che NON richiedono poToken per il GVS (policy yt-dlp
-  /// StreamingProtocol.HLS required=false per i client web).
+  /// "Pure" Safari UA: with this User-Agent the WEB client answers with
+  /// HLS manifests that do NOT require poToken for GVS (yt-dlp policy
+  /// StreamingProtocol.HLS required=false for web clients).
   static const _safariUa =
       'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) '
       'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/15.5 '
       'Safari/605.1.15,gzip(gfe)';
 
-  /// UA del client TV (Cobalt): senza poToken quando la sessione è
-  /// autenticata (yt-dlp: client 'tv').
+  /// UA of the TV client (Cobalt): without poToken when the session is
+  /// authenticated (yt-dlp: client 'tv').
   static const _tvUa =
       'Mozilla/5.0 (ChromiumStylePlatform) Cobalt/25.lts.30.1034943-gold '
       '(unlike Gecko), Unknown_TV_Unknown_0/Unknown (Unknown, Unknown)';
 
-  /// UA del client VISIONOS (yt-dlp 2026): serve gli stream COMPLETI anche
-  /// su video music flaggati dove IOS/ANDROID danno solo ~1 MiB e 403.
+  /// UA of the VISIONOS client (yt-dlp 2026): serves COMPLETE streams even
+  /// on flagged music videos where IOS/ANDROID only give ~1 MiB and 403.
   static const _visionosUa =
       'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 '
       '(KHTML, like Gecko) Version/26.0 Safari/605.1.15';
 
   // Client contexts mirror yt-dlp definitions (versions identical to those
-  // proven to work today). ORDINE = priorità secondo misure reali: il
-  // client VISIONOS di yt-dlp serve gli stream musicali INTERI (verificato
-  // scaricando 'Crash Out' di Tinashe a 3.07 MiB) anche quando IOS/ANDROID
-  // danno solo ~1 MiB. Più sotto, la scala PO-Token di yt-dlp (luglio 2026):
-  //   1. VISIONOS     -> serve stream completi (verificato sul campo)
-  //   2. ANDROID_VR   -> poToken NON richiesto
-  //   3. WEB_SAFARI   -> HLS senza poToken (richiede sessione fidata)
-  //   4. TVHTML5      -> senza poToken quando autenticati
-  //   5. WEB_REMIX    -> sessione browser YTM autenticata
-  //   6. IOS          -> richiede poToken: ultimo tentativo
-  //   7. ANDROID_SDKLESS -> richiede poToken
+  // proven to work today). ORDER = priority according to real measurements:
+  // yt-dlp's VISIONOS client serves WHOLE music streams (verified by
+  // downloading 'Crash Out' by Tinashe at 3.07 MiB) even when IOS/ANDROID
+  // give only ~1 MiB. Below, yt-dlp's PO-Token ladder (July 2026):
+  //   1. VISIONOS     -> serves complete streams (verified in the field)
+  //   2. ANDROID_VR   -> poToken NOT required
+  //   3. WEB_SAFARI   -> HLS without poToken (requires a trusted session)
+  //   4. TVHTML5      -> without poToken when authenticated
+  //   5. WEB_REMIX    -> authenticated YTM browser session
+  //   6. IOS          -> requires poToken: last attempt
+  //   7. ANDROID_SDKLESS -> requires poToken
   static const List<_ClientSpec> _clients = [
     // yt-dlp 2026.08.19 client 'visionos': clientName VISIONOS / version
-    // 1.02, device Vision Pro. Nessuna policy player/GVS richiesta — va
-    // senza poToken. Servi' la canzone intera quando gli altri client no.
+    // 1.02, device Vision Pro. No player/GVS policy required — it works
+    // without poToken. Served the whole song when the other clients did not.
     const _ClientSpec(
       'VISIONOS',
       {
@@ -342,8 +342,8 @@ class StreamResolver {
       _wwwPlayer,
       _androidUa,
     ),
-    // Stesso client MA con il cookie: la risposta "Accedi per confermare"
-    // suggerisce che una sessione autenticata sblocca ANDROID_VR.
+    // Same client BUT with the cookie: the "Sign in to confirm" response
+    // suggests that an authenticated session unlocks ANDROID_VR.
     const _ClientSpec(
       'ANDROID_VR_LOGGED',
       {
@@ -466,8 +466,8 @@ class StreamResolver {
       _wwwPlayer,
       _androidUa,
     ),
-    // WEB_SAFARI anonimo (senza cookie): sessione pulita della sola
-    // webview + suo visitorData + pot = il profilo di un browser fresco.
+    // Anonymous WEB_SAFARI (without cookie): clean session of the
+    // webview alone + its visitorData + pot = the profile of a fresh browser.
     const _ClientSpec(
       'WEB_SAFARI_ANON',
       {
@@ -490,7 +490,7 @@ class StreamResolver {
   /// retries naturally try different clients.
   List<_ClientSpec> _candidates(int attempt, bool hasCookie) {
     final base = hasCookie
-        ? _clients // tutti (i sendsCookie vengono saltati se no cookie)
+        ? _clients // all (sendsCookie ones are skipped if no cookie)
         : [
             _clients[0], // VISIONOS
             _clients[1], // ANDROID_VR
@@ -532,16 +532,16 @@ class StreamResolver {
           );
           if (resolved != null) return resolved;
         } catch (e) {
-          developer.log('RESOLVE ' + spec.name + ' fallito: ' + e.toString());
+          developer.log('RESOLVE ' + spec.name + ' failed: ' + e.toString());
         }
       }
     }
     return null;
   }
 
-  /// Firma SAPISIDHASH: identica a quella che il browser YouTube invia
-  /// con le richieste InnerTube autenticate. Senza di essa Google vede
-  /// "cookie valido ma richiesta non da browser" e blocca lo stream.
+  /// SAPISIDHASH signature: identical to the one the YouTube browser sends
+  /// with authenticated InnerTube requests. Without it Google sees
+  /// "valid cookie but not a browser request" and blocks the stream.
   Map<String, String> _authHeaders(String cookie, String endpoint) {
     final m = RegExp(r'SAPISID=([^;]+)').firstMatch(cookie);
     if (m == null || m.group(1)!.isEmpty) return const {};
@@ -567,11 +567,11 @@ class StreamResolver {
     StreamKind kind = StreamKind.audio,
   }) async {
     String? playerPot;
-    // VisitorData per TUTTI i client: serve l'header X-Goog-Visitor-Id che
-    // yt-dlp manda sempre (senza, Google risponde "Sign in to confirm you're
-    // not a bot" anche ai client nativi). Per i web si usa quello della
-    // WEBVIEW (il pot è legato a quella sessione); per i nativi basta quello
-    // recuperato dalla homepage.
+    // VisitorData for ALL clients: the X-Goog-Visitor-Id header is needed,
+    // which yt-dlp always sends (without it, Google answers "Sign in to
+    // confirm you're not a bot" even to native clients). For web ones the
+    // WEBVIEW's is used (the pot is bound to that session); for native ones
+    // the one fetched from the homepage is enough.
     if (spec.wantsVisitorData) {
       final wvd = await webVisitorDataProvider?.call();
       if (wvd != null && wvd.isNotEmpty) {
@@ -647,7 +647,7 @@ class StreamResolver {
     if (preferHls && hlsUrl != null) {
       final ok = await _probeHls(hlsUrl, spec.userAgent);
       if (ok) {
-        developer.log('RESOLVE scelto: ' + spec.name + ' HLS');
+        developer.log('RESOLVE chosen: ' + spec.name + ' HLS');
         return ResolvedStream(
           url: hlsUrl,
           userAgent: spec.userAgent,
@@ -657,9 +657,10 @@ class StreamResolver {
       }
     }
 
-    // Per il video: H.264 in mp4, che ogni dispositivo decodifica in
-    // hardware, e non piu' alto di quanto serva. La copertina animata e'
-    // un riquadro: 480 righe bastano, e sono un decimo dei byte del 1080.
+    // For video: H.264 in mp4, which every device decodes in
+    // hardware, and no higher than needed. The animated cover is
+    // a small box: 480 lines are enough, and they are a tenth of the
+    // bytes of 1080.
     bool wanted(Map f) {
       final mime = f['mimeType'] as String? ?? '';
       final height = (f['height'] as num?)?.toInt() ?? 0;
@@ -669,7 +670,7 @@ class StreamResolver {
           mime.startsWith('video/mp4') &&
               mime.contains('avc1') &&
               height <= 480,
-        // Da guardare a tutto schermo: fino al 1080.
+        // To watch full screen: up to 1080.
         StreamKind.videoHigh =>
           mime.startsWith('video/mp4') &&
               mime.contains('avc1') &&
@@ -695,8 +696,8 @@ class StreamResolver {
             .toList()
           ..sort((a, b) => b.bitrate.compareTo(a.bitrate));
 
-    // PO Token legato al video per gli URL media (GVS): i client web
-    // lo pretendono, altrimenti servono solo ~1 MiB e poi 403.
+    // PO Token bound to the video for media URLs (GVS): web clients
+    // require it, otherwise they serve only ~1 MiB and then 403.
     String? gvsPot;
     if (spec.wantsVisitorData && formats.isNotEmpty) {
       gvsPot = await potProvider?.call(videoId);
@@ -720,14 +721,14 @@ class StreamResolver {
           ? await validateInitialWindow(url, spec.userAgent)
           : await validateProgressive(url, spec.userAgent);
       if (total != null) {
-        // URL progressivo limitato ma il client offre HLS? L'HLS è
-        // IMMUNE dal taglio dei ~1 MiB: preferiscilo SEMPRE prima di
-        // accettare uno stream che morirà a metà canzone.
+        // Limited progressive URL but the client offers HLS? HLS is
+        // IMMUNE to the ~1 MiB cut: ALWAYS prefer it before
+        // accepting a stream that will die mid-song.
         if (lenient &&
             hlsUrl != null &&
             await _probeHls(hlsUrl, spec.userAgent)) {
           developer.log(
-            'RESOLVE scelto: ${spec.name} HLS (al posto del progressivo limitato)',
+            'RESOLVE chosen: ${spec.name} HLS (instead of the limited progressive)',
           );
           return ResolvedStream(
             url: hlsUrl,
@@ -737,7 +738,7 @@ class StreamResolver {
           );
         }
         developer.log(
-          'RESOLVE scelto: ' +
+          'RESOLVE chosen: ' +
               spec.name +
               ' itag=' +
               f.itag.toString() +
@@ -746,7 +747,7 @@ class StreamResolver {
               ' size=' +
               total.toString() +
               (gvsPot != null ? ' POT' : '') +
-              (lenient ? ' LIMITED (finestra ~1MiB, stitching attivo)' : ''),
+              (lenient ? ' LIMITED (~1MiB window, stitching active)' : ''),
         );
         return ResolvedStream(
           url: url,
@@ -764,7 +765,7 @@ class StreamResolver {
     if (!preferHls && hlsUrl != null) {
       final ok = await _probeHls(hlsUrl, spec.userAgent);
       if (ok) {
-        developer.log('RESOLVE scelto: ' + spec.name + ' HLS (fallback)');
+        developer.log('RESOLVE chosen: ' + spec.name + ' HLS (fallback)');
         return ResolvedStream(
           url: hlsUrl,
           userAgent: spec.userAgent,
@@ -820,13 +821,13 @@ class StreamResolver {
         if (tail == null) return null;
         if ((tail.status != 200 && tail.status != 206) ||
             tail.body.length < 1024) {
-          developer.log('RESOLVE probe oltre 1MiB fallita (URL flagged)');
+          developer.log('RESOLVE probe beyond 1MiB failed (URL flagged)');
           return null;
         }
       }
       return total;
     } catch (e) {
-      developer.log('RESOLVE probe eccezione: ' + e.toString());
+      developer.log('RESOLVE probe exception: ' + e.toString());
       return null;
     }
   }
@@ -844,23 +845,24 @@ class StreamResolver {
     }
   }
 
-  /// Diagnosi completa eseguita SUL DEVICE: per ogni client InnerTube
-  /// riporta playability, formati, sonde range (0-64K / oltre 1 MiB /
-  /// fine file) e test HLS con segmenti fino a superare il confine 1 MiB.
+  /// Full diagnosis run ON THE DEVICE: for every InnerTube client
+  /// it reports playability, formats, range probes (0-64K / beyond 1 MiB /
+  /// end of file) and an HLS test with segments up to exceeding the
+  /// 1 MiB boundary.
   Future<List<String>> diagnose(String videoId) async {
     final out = <String>[];
     final cookie = cookieProvider()?.trim() ?? '';
     final hasCookie = cookie.isNotEmpty;
-    out.add('cookie: ${hasCookie ? "presente" : "ASSENTE"}');
+    out.add('cookie: ${hasCookie ? "present" : "ABSENT"}');
     String? vd = await _ensureVisitorData(cookie);
     out.add(
-      'visitorData: ${vd != null ? "ok (${vd.length} char)" : "NON DISPONIBILE"}',
+      'visitorData: ${vd != null ? "ok (${vd.length} char)" : "NOT AVAILABLE"}',
     );
     out.add('');
 
     for (final spec in _clients) {
       if (spec.sendsCookie && !hasCookie) {
-        out.add('── ${spec.name}: SKIP (richiede cookie)');
+        out.add('── ${spec.name}: SKIP (needs cookie)');
         continue;
       }
       try {
@@ -872,13 +874,13 @@ class StreamResolver {
             vd = wvd;
             _visitorData = wvd;
             _visitorDataAt = DateTime.now();
-            out.add('   visitorData dalla WEBVIEW (${wvd.length} char)');
+            out.add('   visitorData from the WEBVIEW (${wvd.length} char)');
           }
           if (vd != null && vd.isNotEmpty) {
             playerPot = await potProvider?.call(vd);
           }
           out.add(
-            '   potPlayer: ${playerPot != null ? "ALLEGATO" : "MANCANTE"}',
+            '   potPlayer: ${playerPot != null ? "ATTACHED" : "MISSING"}',
           );
           sts = await _ensureSignatureTimestamp(cookie);
         }
@@ -943,8 +945,8 @@ class StreamResolver {
         final hls = sd['hlsManifestUrl'] as String?;
         out.add(
           '── ${spec.name}: OK · ${audio.length} audio · '
-          'hls=${hls != null ? "SÌ" : "no"} · '
-          'potPlayer=${playerPot != null ? "sì" : "NO"}',
+          'hls=${hls != null ? "YES" : "no"} · '
+          'potPlayer=${playerPot != null ? "yes" : "NO"}',
         );
 
         if (audio.isNotEmpty) {
@@ -982,7 +984,7 @@ class StreamResolver {
             1114111,
           );
           out.add(
-            '   probe OLTRE-1MiB: ${p1?.status} '
+            '   probe BEYOND-1MiB: ${p1?.status} '
             '${p1?.body.length ?? 0}B',
           );
           if (clen > 131072) {
@@ -994,7 +996,7 @@ class StreamResolver {
               clen - 1,
             );
             out.add(
-              '   probe FINE-FILE: ${p2?.status} '
+              '   probe END-OF-FILE: ${p2?.status} '
               '${p2?.body.length ?? 0}B',
             );
           }
@@ -1010,7 +1012,7 @@ class StreamResolver {
                   .split('\n')
                   .where((l) => l.trim().isNotEmpty && !l.startsWith('#'))
                   .toList();
-              out.add('   m3u8 OK: ${segs.length} segmenti');
+              out.add('   m3u8 OK: ${segs.length} segments');
               var cum = 0;
               String? fail;
               for (var i = 0; i < segs.length && cum < 1300000; i++) {
@@ -1024,29 +1026,29 @@ class StreamResolver {
                     headers: {'User-Agent': spec.userAgent},
                   );
                   if (r.statusCode != 200 && r.statusCode != 206) {
-                    fail = 'segmento $i (~$cum B): ${r.statusCode}';
+                    fail = 'segment $i (~$cum B): ${r.statusCode}';
                     break;
                   }
                   cum += r.bodyBytes.length;
                 } catch (e) {
-                  fail = 'segmento $i: errore $e';
+                  fail = 'segment $i: error $e';
                   break;
                 }
               }
               if (fail != null) {
                 out.add('   HLS: $fail');
               } else {
-                out.add('   HLS: $cum B scaricati — OLTRE 1MiB ✓');
+                out.add('   HLS: $cum B downloaded — BEYOND 1MiB ✓');
               }
             } else {
               out.add('   m3u8: HTTP ${m3u8.statusCode}');
             }
           } catch (e) {
-            out.add('   m3u8 errore: $e');
+            out.add('   m3u8 error: $e');
           }
         }
       } catch (e) {
-        out.add('── ${spec.name}: ERRORE $e');
+        out.add('── ${spec.name}: ERROR $e');
       }
       out.add('');
     }

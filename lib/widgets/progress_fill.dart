@@ -2,19 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../design/app_theme.dart';
 
-/// Il pulsante stesso come barra di avanzamento: il suo fondo si riempie
-/// del colore del brano, da sinistra, man mano che il lavoro va avanti.
+/// The button itself as a progress bar: its background fills
+/// with the track's colour, from the left, as the work goes on.
 ///
-/// Al posto di fogli e barre a parte: il lavoro l'hai chiesto premendo
-/// qui, e qui si vede a che punto e'. Con [progress] nullo non disegna
-/// niente.
+/// In place of separate sheets and bars: you asked for the work by pressing
+/// here, and here you see how far along it is. With a null [progress] it
+/// draws nothing.
 class ProgressFill extends StatelessWidget {
   final double? progress;
   final ShapeBorder shape;
   final Widget child;
 
-  /// Sopra il figlio invece che sotto: per i pulsanti di vetro, che il
-  /// loro fondo se lo disegnano da soli e lo coprirebbero.
+  /// Over the child instead of under it: for glass buttons, which draw their
+  /// own background themselves and would cover it.
   final bool over;
 
   const ProgressFill({
@@ -60,22 +60,22 @@ class ProgressFill extends StatelessWidget {
   }
 }
 
-/// Il lavoro di un pulsante che si riempie: riferisce quanti passi ha
-/// fatto su quanti, e si ferma se [cancelled] diventa vero.
+/// The work of a button that fills up: it reports how many steps it has
+/// done out of how many, and stops if [cancelled] becomes true.
 typedef FillJob<T> =
     Future<T?> Function(
       void Function(int done, int total) onProgress,
       bool Function() cancelled,
     );
 
-/// Un pulsante che avvia un lavoro lungo e si riempie mentre va. Premuto
-/// di nuovo, lo annulla.
+/// A button that starts a long job and fills up as it goes. Pressed
+/// again, it cancels it.
 class FillJobButton<T> extends StatefulWidget {
   final FillJob<T> job;
   final void Function(T result) onDone;
 
-  /// Il pulsante vero: riceve l'avanzamento (nullo a riposo) e cosa fare
-  /// al tocco.
+  /// The real button: it receives the progress (null at rest) and what to do
+  /// on tap.
   final Widget Function(
     BuildContext context,
     double? progress,
@@ -106,7 +106,7 @@ class _FillJobButtonState<T> extends State<FillJobButton<T>> {
 
   Future<void> _tap() async {
     if (_progress != null) {
-      // Di nuovo durante il lavoro: annulla.
+      // Again during the work: cancel.
       _cancelled = true;
       setState(() => _progress = null);
       return;

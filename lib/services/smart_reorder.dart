@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'key_analysis.dart';
 
-/// Com'e' fatto un brano per chi lo mixa: il tempo e la tonalita'.
+/// What a song looks like to whoever mixes it: tempo and key.
 class MixTraits {
   final double bpm;
   final MusicalKey? key;
@@ -10,14 +10,14 @@ class MixTraits {
   const MixTraits(this.bpm, [this.key]);
 }
 
-/// Quanto costa passare da [a] a [b], 0-1: meta' il tempo, meta' la
-/// tonalita'.
+/// How much it costs to go from [a] to [b], 0-1: half tempo, half
+/// key.
 ///
-/// Il tempo si confronta anche a doppio e a meta': un brano a 87 e uno a 174
-/// battono insieme. Otto per cento di differenza e' gia' il massimo: oltre,
-/// AutoMix non li porta piu' a tempo. La tonalita' conta sulla ruota di
-/// Camelot, e poco quando la stima e' incerta: una tonalita' sbagliata non
-/// deve spostare un brano in fondo alla playlist.
+/// Tempo is also compared at double and half: a song at 87 and one at 174
+/// beat together. Eight percent difference is already the maximum: beyond
+/// that, AutoMix can no longer keep them in time. Key counts on the Camelot
+/// wheel, and little when the estimate is uncertain: a wrong key
+/// must not push a song to the end of the playlist.
 double transitionCost(MixTraits a, MixTraits b) {
   var d = double.infinity;
   for (final f in const [1.0, 2.0, 0.5]) {
@@ -30,23 +30,23 @@ double transitionCost(MixTraits a, MixTraits b) {
     key = 0.5;
   } else {
     final trust = math.min(ka.confidence, kb.confidence);
-    // Sotto una fiducia di 0,05 la tonalita' vale quasi nulla; da 0,15 in
-    // su vale per intero.
+    // Below a confidence of 0.05 the key is worth almost nothing; from 0.15
+    // up it counts in full.
     final w = ((trust - 0.05) / 0.1).clamp(0.0, 1.0);
     key = 0.5 + (ka.distanceTo(kb) - 0.5) * w;
   }
   return 0.55 * tempo + 0.45 * key;
 }
 
-/// L'ordine in cui suonare [traits] perche' i passaggi scorrano: indici
-/// nella lista di partenza.
+/// The order in which to play [traits] so the transitions flow: indices
+/// into the starting list.
 ///
-/// Il primo resta il primo — e' il brano con cui hai scelto di aprire. Poi
-/// si va ogni volta al brano piu' vicino fra quelli rimasti, e il percorso
-/// si migliora invertendo tratti finche' c'e' guadagno (2-opt): lo stesso
-/// metodo del commesso viaggiatore, che qui e' la stessa domanda. I brani
-/// senza analisi ([traits] nullo) restano in fondo, nell'ordine in cui
-/// erano.
+/// The first stays first: it's the song you chose to open with. Then each
+/// step goes to the nearest song among those left, and the path
+/// is improved by reversing segments while there's a gain (2-opt): the same
+/// method as the traveling salesman problem, which is the same question
+/// here. Songs without analysis ([traits] null) stay at the end, in the
+/// order they were in.
 List<int> smartOrder(List<MixTraits?> traits) {
   final known = [
     for (var i = 0; i < traits.length; i++)
@@ -60,7 +60,7 @@ List<int> smartOrder(List<MixTraits?> traits) {
 
   double cost(int a, int b) => transitionCost(traits[a]!, traits[b]!);
 
-  // Il piu' vicino, a ogni passo.
+  // The nearest, at each step.
   final path = [known.first];
   final left = known.sublist(1).toSet();
   while (left.isNotEmpty) {
@@ -73,8 +73,8 @@ List<int> smartOrder(List<MixTraits?> traits) {
     left.remove(best);
   }
 
-  // 2-opt su un percorso aperto, primo brano fermo: si inverte il tratto
-  // [i, j] se i due passaggi nuovi costano meno dei due vecchi.
+  // 2-opt on an open path, first song fixed: segment [i, j] is reversed
+  // if the two new transitions cost less than the two old ones.
   var improved = true;
   var rounds = 0;
   while (improved && rounds++ < 50) {
@@ -98,8 +98,8 @@ List<int> smartOrder(List<MixTraits?> traits) {
   return [...path, ...unknown];
 }
 
-/// Il costo totale dei passaggi in un ordine: per i test e per dire di
-/// quanto e' migliorato.
+/// The total cost of the transitions in an order: for tests and to say
+/// how much it improved.
 double pathCost(List<MixTraits?> traits, List<int> order) {
   var sum = 0.0;
   for (var i = 1; i < order.length; i++) {

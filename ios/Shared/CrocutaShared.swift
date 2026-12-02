@@ -3,16 +3,16 @@ import Foundation
 import UIKit
 import WidgetKit
 
-/// Cio' che app e widget si passano: il brano in corso, in un contenitore
-/// condiviso (App Group).
+/// What the app and the widget pass to each other: the current track, in a
+/// shared container (App Group).
 ///
-/// Il nome del contenitore non e' scritto qui una volta per tutte: AltStore,
-/// rifirmando con il tuo Apple ID, gli aggiunge il tuo team, e un nome
-/// fisso non esisterebbe piu'. App e widget lo leggono entrambi dal
-/// proprio profilo di firma, dove AltStore ha messo quello vero.
+/// The container's name isn't written here once and for all: AltStore,
+/// re-signing with your Apple ID, adds your team to it, and a fixed name
+/// would no longer exist. The app and the widget both read it from their
+/// own signing profile, where AltStore put the real one.
 enum CrocutaShared {
-  /// Il nome dichiarato, prima che AltStore lo cambi: vale in Xcode e nel
-  /// simulatore, dove il profilo non c'e'.
+  /// The declared name, before AltStore changes it: it applies in Xcode and
+  /// in the simulator, where there is no profile.
   static let declaredGroup = "group.dev.riccardo.demuslike"
 
   static let groupID: String = {
@@ -26,8 +26,8 @@ enum CrocutaShared {
     return declaredGroup
   }()
 
-  /// Il primo App Group nel profilo: un plist dentro una busta firmata, da
-  /// cui basta ritagliare la parte in XML.
+  /// The first App Group in the profile: a plist inside a signed envelope,
+  /// from which it's enough to cut out the XML part.
   static func appGroup(inProvision data: Data) -> String? {
     guard
       let start = data.range(of: Data("<?xml".utf8)),
@@ -74,8 +74,8 @@ enum CrocutaShared {
 
   static func saveArtwork(_ image: UIImage) {
     guard let url = artworkURL else { return }
-    // Piccola: un widget non e' mai piu' grande di cosi', e il sistema ne
-    // limita la memoria.
+    // Small: a widget is never bigger than this, and the system limits its
+    // memory.
     let side: CGFloat = 400
     let renderer = UIGraphicsImageRenderer(size: CGSize(width: side, height: side))
     let scaled = renderer.image { _ in
@@ -86,18 +86,18 @@ enum CrocutaShared {
     }
   }
 
-  /// Chi esegue i comandi nell'app. Nel widget resta vuoto: i comandi di
-  /// riproduzione il sistema li esegue nel processo dell'app.
+  /// Who runs the commands in the app. It stays empty in the widget: the
+  /// system runs playback commands in the app's process.
   nonisolated(unsafe) static var perform: ((String) -> Void)?
 
-  /// Chi fa partire qualcosa nell'app (una playlist, i preferiti): passa
-  /// dalla casella dei comandi Siri. Vuoto nel widget, come [perform].
+  /// Who starts something in the app (a playlist, the favorites): it goes
+  /// through the Siri command inbox. Empty in the widget, like [perform].
   nonisolated(unsafe) static var command: ((String, String?) -> Void)?
 
   static var playlistsURL: URL? { container?.appendingPathComponent("playlists.json") }
 
-  /// Le tue playlist, per sceglierne una nel widget "Play": le scrive
-  /// l'app insieme all'indice di Siri.
+  /// Your playlists, to pick one in the "Play" widget: the app writes them
+  /// together with the Siri index.
   static func savePlaylists(_ list: [PlayTarget.Stored]) {
     guard let url = playlistsURL, let data = try? JSONEncoder().encode(list) else { return }
     try? data.write(to: url, options: .atomic)
@@ -109,10 +109,10 @@ enum CrocutaShared {
   }
 }
 
-/// Cosa puo' far partire il widget "Play": i preferiti mescolati, una
-/// playlist intelligente, una delle tue playlist, o la ripresa.
+/// What the "Play" widget can start: shuffled favorites, a smart
+/// playlist, one of your playlists, or resume.
 struct PlayTarget: AppEntity {
-  /// Codificato come lo capisce Dart: "favorites", "smart:onRepeat",
+  /// Encoded the way Dart understands it: "favorites", "smart:onRepeat",
   /// "playlist:3", "resume".
   let id: String
   let name: String
@@ -140,13 +140,13 @@ struct PlayTarget: AppEntity {
     builtIn + CrocutaShared.loadPlaylists().map { PlayTarget(id: "playlist:\($0.id)", name: $0.name) }
   }
 
-  /// Il comando per Dart: azione e valore, come quelli di Siri.
+  /// The command for Dart: action and value, like Siri's.
   var command: (String, String?) {
     let parts = id.split(separator: ":", maxSplits: 1).map(String.init)
     return (parts[0], parts.count > 1 ? parts[1] : nil)
   }
 
-  /// L'icona: la stessa delle playlist intelligenti nell'app.
+  /// The icon: the same as the smart playlists in the app.
   var symbol: String {
     switch id {
     case "favorites": return "heart.fill"
@@ -170,8 +170,8 @@ struct PlayTargetQuery: EntityQuery {
   func defaultResult() async -> PlayTarget? { PlayTarget.builtIn.first }
 }
 
-/// Fa partire quello che il widget "Play" ha scelto. AudioPlaybackIntent:
-/// gira nell'app, anche a telefono bloccato o in CarPlay, senza aprirla.
+/// Starts what the "Play" widget picked. AudioPlaybackIntent: it runs in
+/// the app, even with the phone locked or in CarPlay, without opening it.
 struct PlayTargetIntent: AudioPlaybackIntent {
   static let title: LocalizedStringResource = "Play"
 
@@ -188,7 +188,7 @@ struct PlayTargetIntent: AudioPlaybackIntent {
   }
 }
 
-/// La scelta nel widget: cosa fa partire.
+/// The widget's choice: what it starts.
 struct PlayTargetConfig: WidgetConfigurationIntent {
   static let title: LocalizedStringResource = "Play"
   static let description = IntentDescription("Starts your music with one tap.")
@@ -197,8 +197,8 @@ struct PlayTargetConfig: WidgetConfigurationIntent {
   var target: PlayTarget?
 }
 
-/// Play/pausa dal widget. AudioPlaybackIntent: il sistema lo esegue
-/// nell'app, che e' quella che suona, e non nel widget.
+/// Play/pause from the widget. AudioPlaybackIntent: the system runs it in
+/// the app, which is the one playing, and not in the widget.
 struct TogglePlaybackIntent: AudioPlaybackIntent {
   static let title: LocalizedStringResource = "Play or Pause"
 

@@ -7,10 +7,10 @@ import '../providers.dart';
 import 'storage_service.dart';
 import 'youtube_service.dart';
 
-/// Un brano salvato che ha l'aria di essere un video e non la canzone.
+/// A saved track that looks like a video and not the song.
 ///
-/// Due indizi, uno basta: la copertina e' un fotogramma del video (gli
-/// indirizzi `/vi/<id>/` sono quelli), oppure il titolo dice di esserlo,
+/// Two clues, one is enough: the cover is a video frame (the
+/// `/vi/<id>/` addresses are those), or the title says so,
 /// "(Official Video)", "[Lyric Video]", "(Official Audio)".
 bool looksLikeVideo(Track t) {
   final art = t.thumbnailUrl;
@@ -23,17 +23,17 @@ bool looksLikeVideo(Track t) {
   ).hasMatch(t.title);
 }
 
-/// Riveste da canzone i video salvati in libreria.
+/// Re-dresses as songs the videos saved in the library.
 ///
-/// Quando il player incontra un video lo riconosce da se', ma solo nel
-/// momento in cui lo suona: nei preferiti e nei recenti restavano titoli
-/// come "Sfera Ebbasta - Lontano (Official Video)" su un fotogramma
-/// tagliato a quadrato, fino al giorno in cui li avresti riascoltati.
+/// When the player meets a video it recognizes it by itself, but only at the
+/// moment it plays it: in favorites and recents there remained titles
+/// like "Sfera Ebbasta - Lontano (Official Video)" on a frame
+/// cropped square, until the day you listened to them again.
 ///
-/// Una passata all'avvio, in sottofondo e con calma: un brano alla volta,
-/// con una pausa fra l'uno e l'altro, e al massimo [limit] per volta. Un
-/// brano gia' controllato non costa niente, quindi dalla seconda volta in
-/// poi restano solo quelli nuovi.
+/// One pass at startup, in the background and unhurried: one track at a time,
+/// with a pause between them, and at most [limit] at a time. An
+/// already-checked track costs nothing, so from the second time
+/// on only the new ones remain.
 Future<int> tidyLibrary({
   required StorageService storage,
   required YouTubeService service,
@@ -60,7 +60,7 @@ Future<int> tidyLibrary({
       final song = await service.songVersionFor(t);
       if (song != null) fixed.add(song);
     } catch (_) {
-      // Un brano che non risponde non ferma gli altri.
+      // A track that doesn't answer doesn't stop the others.
     }
     await Future<void>.delayed(pause);
   }
@@ -71,10 +71,10 @@ Future<int> tidyLibrary({
   return fixed.length;
 }
 
-/// La passata, avviata una volta per sessione.
+/// The pass, started once per session.
 final libraryTidyProvider = FutureProvider<int>((ref) async {
-  // Dopo l'avvio, non durante: la prima cosa da fare e' mostrare la Home e
-  // riprendere la sessione, non interrogare YouTube su trenta brani.
+  // After startup, not during: the first thing to do is show Home and
+  // resume the session, not query YouTube about thirty tracks.
   await Future<void>.delayed(const Duration(seconds: 8));
   return tidyLibrary(
     storage: ref.read(storageServiceProvider),

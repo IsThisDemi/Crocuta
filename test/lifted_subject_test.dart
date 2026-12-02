@@ -11,8 +11,8 @@ import 'package:crocuta/services/subject_lift.dart';
 import 'package:crocuta/widgets/lifted_subject.dart';
 import 'package:crocuta/widgets/spot_controls.dart';
 
-/// Un PNG col solo soggetto, come lo salva SubjectLifter.swift: un
-/// rettangolo pieno al centro, trasparente attorno.
+/// A PNG with only the subject, as SubjectLifter.swift saves it: a
+/// solid rectangle in the center, transparent around.
 const _png =
     'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAf0lEQVR4nO3PsQ3AQADCQL/33zmRskKKL8yJGgHMzMxM1flb8Hy55/z8IHESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ESJ3ES5+0Bt719xAJwIa/uBQAAAABJRU5ErkJggg==';
 
@@ -35,36 +35,37 @@ Widget _cover(File? subject) => ProviderScope(
 );
 
 void main() {
-  testWidgets('col soggetto: la macchia si ritira e il soggetto ci sta sopra', (
-    tester,
-  ) async {
-    final dir = Directory.systemTemp.createTempSync('crocuta_lift');
-    addTearDown(() => dir.deleteSync(recursive: true));
-    await tester.pumpWidget(_cover(_subjectPng(dir)));
-    // Il PNG si legge e si prepara col tempo vero, fuori da quello finto
-    // dei test; poi qualche fotogramma per la dissolvenza.
-    for (var i = 0; i < 30; i++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 30)),
+  testWidgets(
+    'with the subject: the blotch retreats and the subject sits on top',
+    (tester) async {
+      final dir = Directory.systemTemp.createTempSync('crocuta_lift');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      await tester.pumpWidget(_cover(_subjectPng(dir)));
+      // The PNG is read and prepared with real time, outside the fake one
+      // of the tests; then a few frames for the fade.
+      for (var i = 0; i < 30; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.byType(LiftedSubject), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(LiftedSubject),
+          matching: find.byType(CustomPaint),
+        ),
+        findsWidgets,
       );
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    expect(find.byType(LiftedSubject), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byType(LiftedSubject),
-        matching: find.byType(CustomPaint),
-      ),
-      findsWidgets,
-    );
-    // La macchia rientra dal bordo (10% per lato): il soggetto, grande
-    // quanto la copertina, puo' uscirne.
-    final spot = tester.getRect(find.byType(OverflowBox).first);
-    expect(spot.width, closeTo(160, 0.5));
-    expect(tester.takeException(), isNull);
-  });
+      // The blotch is inset from the edge (10% per side): the subject, as big
+      // as the cover, can come out of it.
+      final spot = tester.getRect(find.byType(OverflowBox).first);
+      expect(spot.width, closeTo(160, 0.5));
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-  testWidgets('senza soggetto la copertina resta piatta', (tester) async {
+  testWidgets('without a subject the cover stays flat', (tester) async {
     await tester.pumpWidget(_cover(null));
     await tester.pump(const Duration(seconds: 1));
     expect(
@@ -77,7 +78,7 @@ void main() {
   });
 
   test(
-    'una sagoma gia\' in cache torna subito (e due richieste insieme)',
+    'a silhouette already in cache returns immediately (and two requests together)',
     () async {
       final dir = Directory.systemTemp.createTempSync('crocuta_cache');
       addTearDown(() => dir.deleteSync(recursive: true));
@@ -85,14 +86,14 @@ void main() {
       const url = 'https://example.com/cover.jpg';
       final key = sha1.convert(utf8.encode(url)).toString();
       File('${dir.path}/$key.png').writeAsBytesSync(base64Decode(_png));
-      // Prima non finiva mai: il Future aspettava se stesso.
+      // Before, it never finished: the Future waited on itself.
       final both = await Future.wait([
         SubjectLift.of(url),
         SubjectLift.of(url),
       ]).timeout(const Duration(seconds: 2));
       expect(both.first?.path, endsWith('$key.png'));
       expect(both.last?.path, both.first?.path);
-      // E una terza, a richiesta finita, ancora.
+      // And a third, once the request is done, again.
       final again = await SubjectLift.of(
         url,
       ).timeout(const Duration(seconds: 2));

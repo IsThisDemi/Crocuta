@@ -14,7 +14,7 @@ import 'package:crocuta/services/storage_service.dart';
 import 'package:crocuta/widgets/album_link.dart';
 import 'package:crocuta/widgets/liquid.dart';
 
-/// Un player che si puo' far avanzare durante il test.
+/// A player that can be advanced during the test.
 class DrivablePlayer extends PlayerController {
   DrivablePlayer(this._state);
   PlayerState _state;
@@ -37,7 +37,7 @@ const track = Track(
 );
 
 void main() {
-  testWidgets('la posizione che avanza non ricostruisce il player', (
+  testWidgets('the advancing position does not rebuild the player', (
     tester,
   ) async {
     late final StorageService storage;
@@ -56,9 +56,9 @@ void main() {
         queue: [track],
         currentIndex: 0,
         isPlaying: true,
-        // Serve alla barra: con totale zero mostra "--:--" e azzera anche
-        // il tempo trascorso, quindi l'orologio sembrerebbe fermo per un
-        // motivo che non c'entra niente con cio' che si sta verificando.
+        // It is needed by the bar: with a zero total it shows "--:--" and also
+        // zeroes the elapsed time, so the clock would seem stopped for a
+        // reason that has nothing to do with what is being verified.
         duration: Duration(seconds: 180),
       ),
     );
@@ -77,93 +77,94 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 200));
 
-    // Il segnale e' l'identita', non un contatore: se la schermata non si
-    // ricostruisce, i widget che il suo `build` costruisce restano gli
-    // stessi oggetti. AlbumLink va bene perche' non e' `const` — porta il
-    // brano e lo stile, quindi ogni ricostruzione ne fabbrica per forza uno
-    // nuovo.
+    // The signal is identity, not a counter: if the screen does not
+    // rebuild, the widgets its `build` constructs stay the same
+    // objects. AlbumLink works because it is not `const` — it carries the
+    // track and the style, so every rebuild necessarily makes a new
+    // one.
     AlbumLink backdrop() => tester.widget<AlbumLink>(find.byType(AlbumLink));
     final before = backdrop();
 
-    // Mezzo secondo di riproduzione, come lo emette libmpv.
+    // Half a second of playback, as libmpv emits it.
     for (var ms = 100; ms <= 500; ms += 100) {
       player.moveTo(Duration(milliseconds: ms));
       await tester.pump();
     }
 
-    // Prima questa schermata osservava l'intero stato del player: cinque
-    // avanzamenti volevano dire cinque ricostruzioni dell'albero intero,
-    // sfondo sfocato compreso. A 60fps e' una ricostruzione ogni sei-dodici
-    // fotogrammi, e si sentiva come scatti regolari scorrendo.
+    // Before, this screen watched the player's whole state: five
+    // advances meant five rebuilds of the whole tree,
+    // blurred background included. At 60fps it is one rebuild every six to
+    // twelve frames, and it was felt as regular stutters while scrolling.
     expect(
       identical(backdrop(), before),
       isTrue,
-      reason: 'il player non deve ricostruirsi al passare del tempo',
+      reason: 'the player must not rebuild as time passes',
     );
 
-    // Ma l'orologio deve continuare a girare, altrimenti gli scatti
-    // sarebbero stati "risolti" spegnendo cio' che si muoveva.
+    // But the clock must keep running, otherwise the stutters
+    // would have been "solved" by switching off what was moving.
     player.moveTo(const Duration(seconds: 42));
     await tester.pump();
     expect(find.text('0:42'), findsOneWidget);
   });
 
-  testWidgets('i tasti fissi sono vetro di sistema, quelli che scorrono no', (
-    tester,
-  ) async {
-    late final StorageService storage;
-    late final Directory dir;
-    await tester.runAsync(() async {
-      dir = await Directory.systemTemp.createTemp('crocuta_glass');
-      storage = StorageService();
-      await storage.init(path: dir.path);
-    });
-    addTearDown(() {
-      if (dir.existsSync()) dir.deleteSync(recursive: true);
-    });
+  testWidgets(
+    'the fixed buttons are system glass, the scrolling ones are not',
+    (tester) async {
+      late final StorageService storage;
+      late final Directory dir;
+      await tester.runAsync(() async {
+        dir = await Directory.systemTemp.createTemp('crocuta_glass');
+        storage = StorageService();
+        await storage.init(path: dir.path);
+      });
+      addTearDown(() {
+        if (dir.existsSync()) dir.deleteSync(recursive: true);
+      });
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          storageServiceProvider.overrideWithValue(storage),
-          playerProvider.overrideWith(
-            () => DrivablePlayer(
-              const PlayerState(
-                queue: [track],
-                currentIndex: 0,
-                duration: Duration(seconds: 180),
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            storageServiceProvider.overrideWithValue(storage),
+            playerProvider.overrideWith(
+              () => DrivablePlayer(
+                const PlayerState(
+                  queue: [track],
+                  currentIndex: 0,
+                  duration: Duration(seconds: 180),
+                ),
               ),
             ),
+          ],
+          child: MaterialApp(
+            theme: buildAppTheme(),
+            home: const NowPlayingScreen(),
           ),
-        ],
-        child: MaterialApp(
-          theme: buildAppTheme(),
-          home: const NowPlayingScreen(),
         ),
-      ),
-    );
-    await tester.pump(const Duration(milliseconds: 200));
-
-    // In cima non c'e' piu' una freccia ma la barretta del cassetto, come
-    // in Apple Music: nessun tasto di vetro.
-    expect(find.byIcon(Icons.arrow_back_ios_new), findsNothing);
-
-    // Quelli dentro lo scroll non sono vetro affatto: icone nude, come in
-    // Apple Music. Soprattutto non vetro di sistema: una platform view a
-    // tasto, spostata a ogni fotogramma, e' un costo che questa schermata
-    // non deve riprendersi.
-    for (final icon in [Icons.shuffle_rounded, Icons.skip_next_rounded]) {
-      expect(
-        find.ancestor(
-          of: find.byIcon(icon),
-          matching: find.byType(GlassCircleIconButton),
-        ),
-        findsNothing,
       );
-    }
-  });
+      await tester.pump(const Duration(milliseconds: 200));
 
-  testWidgets('in pausa la copertina si ritira, in riproduzione torna grande', (
+      // At the top there is no longer an arrow but the drawer's little bar, as
+      // in Apple Music: no glass button.
+      expect(find.byIcon(Icons.arrow_back_ios_new), findsNothing);
+
+      // Those inside the scroll are not glass at all: bare icons, as in
+      // Apple Music. Above all not system glass: a platform view per
+      // button, moved at every frame, is a cost this screen
+      // must not take back on.
+      for (final icon in [Icons.shuffle_rounded, Icons.skip_next_rounded]) {
+        expect(
+          find.ancestor(
+            of: find.byIcon(icon),
+            matching: find.byType(GlassCircleIconButton),
+          ),
+          findsNothing,
+        );
+      }
+    },
+  );
+
+  testWidgets('when paused the cover shrinks, when playing it grows back', (
     tester,
   ) async {
     late final StorageService storage;
@@ -182,9 +183,9 @@ void main() {
       bool loading = false,
     }) async {
       await tester.pumpWidget(
-        // Chiave nuova a ogni caso: ripompare un ProviderScope con altri
-        // override tiene il contenitore di prima, e si misurerebbe sempre lo
-        // stesso player — il test passerebbe a vuoto.
+        // New key for each case: re-pumping a ProviderScope with other
+        // overrides keeps the previous container, and the same
+        // player would always be measured — the test would pass vacuously.
         ProviderScope(
           key: UniqueKey(),
           overrides: [
@@ -215,8 +216,8 @@ void main() {
 
     expect(await scaleWhen(playing: true), 1.0);
     expect(await scaleWhen(playing: false), lessThan(1.0));
-    // Durante il caricamento resta grande: fra un brano e l'altro isPlaying
-    // e' falso per un istante, e la copertina pulserebbe.
+    // During loading it stays big: between one track and the next isPlaying
+    // is false for an instant, and the cover would pulse.
     expect(await scaleWhen(playing: false, loading: true), 1.0);
   });
 }

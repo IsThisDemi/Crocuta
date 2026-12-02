@@ -9,13 +9,13 @@ import 'spotify_api.dart';
 import 'spotify_import.dart';
 import 'storage_service.dart';
 
-/// La libreria letta, da cui scegliere: di Spotify o di Apple Music.
+/// The library that was read, to pick from: Spotify's or Apple Music's.
 class SpotifyLibrary {
-  /// Chi ha fatto l'accesso a Spotify; null per Apple Music, che non ha
-  /// un accesso.
+  /// Who signed in to Spotify; null for Apple Music, which has no
+  /// sign-in.
   final SpotifyUser? user;
 
-  /// Da dove viene, per chi non ha un accesso: "Read from the Music app".
+  /// Where it comes from, for those without a sign-in: "Read from the Music app".
   final String? note;
   final SpotifySource liked;
   final List<SpotifySource> playlists;
@@ -34,7 +34,7 @@ class SpotifyLibrary {
   List<SpotifySource> get all => [liked, ...playlists, ...albums, ...artists];
 }
 
-/// Cosa mostra la pagina dell'import.
+/// What the import page shows.
 class SpotifyImportView {
   final String? clientId;
   final bool connected;
@@ -42,8 +42,8 @@ class SpotifyImportView {
   final bool loadingLibrary;
   final Set<String> selected;
 
-  /// L'import in corso, fermo o finito. Lo stesso oggetto che l'importer
-  /// aggiorna: la vista cambia a ogni passo per farlo ridisegnare.
+  /// The import in progress, stopped or finished. The same object the importer
+  /// updates: the view changes on every step to make it redraw.
   final SpotifyImportState? job;
   final bool running;
   final SpotifyImportProgress? progress;
@@ -90,31 +90,31 @@ class SpotifyImportView {
   );
 }
 
-/// Un import di libreria (Spotify, Apple Music): scegliere cosa, cercarlo
-/// su YouTube Music, metterlo in Crocuta, riprendere dopo una pausa.
+/// A library import (Spotify, Apple Music): choose what, look it up
+/// on YouTube Music, put it in Crocuta, resume after a pause.
 ///
-/// Il lavoro e' tutto di [SpotifyImporter]; chi estende dice solo come si
-/// legge la libreria ([loadLibrary], [readTracks]) e dove si salva l'import
-/// in corso ([savedJob], [saveJob]).
+/// All the work is in [SpotifyImporter]; subclasses only say how the
+/// library is read ([loadLibrary], [readTracks]) and where the import
+/// in progress is saved ([savedJob], [saveJob]).
 abstract class LibraryImportController extends Notifier<SpotifyImportView> {
   bool _cancel = false;
 
   StorageService get storage => ref.read(storageServiceProvider);
 
-  /// L'import salvato, come JSON (vedi SpotifyImportState.encode).
+  /// The saved import, as JSON (see SpotifyImportState.encode).
   String? get savedJob;
   Future<void> saveJob(String? json);
 
-  /// Legge cosa c'e' nella libreria, e la mette nella vista da scegliere.
+  /// Reads what's in the library, and puts it in the view to choose from.
   Future<void> loadLibrary();
 
-  /// I brani di una raccolta, nel loro ordine.
+  /// The songs of a collection, in their order.
   Future<List<SpotifyTrack>> readTracks(SpotifySource source);
 
-  /// Il messaggio per un errore durante l'import.
+  /// The message for an error during the import.
   Future<String> describeError(Object error) async => error.toString();
 
-  /// L'import si ferma dopo le ricerche in corso.
+  /// The import stops after the searches in progress.
   void stopSoon() => _cancel = true;
 
   void showError(String message) => state = state.copyWith(error: message);
@@ -125,7 +125,7 @@ abstract class LibraryImportController extends Notifier<SpotifyImportView> {
     state = state.copyWith(selected: next);
   }
 
-  /// Sceglie o toglie tutto, o tutto di un tipo.
+  /// Selects or deselects everything, or everything of one type.
   void selectAll(bool on, {SpotifySourceKind? kind}) {
     final library = state.library;
     if (library == null) return;
@@ -138,7 +138,7 @@ abstract class LibraryImportController extends Notifier<SpotifyImportView> {
     state = state.copyWith(selected: next);
   }
 
-  /// Comincia un import con le cose scelte.
+  /// Starts an import with the chosen items.
   Future<void> start() async {
     final library = state.library;
     if (library == null || state.running) return;
@@ -157,10 +157,10 @@ abstract class LibraryImportController extends Notifier<SpotifyImportView> {
 
   Future<void> resume() => _run();
 
-  /// Ferma l'import dopo le ricerche in corso; resta salvato.
+  /// Stops the import after the searches in progress; it stays saved.
   void cancel() => stopSoon();
 
-  /// Rimette in coda i non trovati e riparte.
+  /// Puts the not-found ones back in the queue and restarts.
   Future<void> retryMissing() async {
     final job = state.job;
     if (job == null || state.running) return;
@@ -169,8 +169,8 @@ abstract class LibraryImportController extends Notifier<SpotifyImportView> {
     await _run();
   }
 
-  /// Un brano scelto a mano per uno che la ricerca non aveva trovato:
-  /// entra subito nei piaciuti e nelle playlist in cui stava.
+  /// A song picked by hand for one the search hadn't found:
+  /// it goes straight into the liked songs and the playlists it was in.
   Future<void> pick(String key, Track track) async {
     final job = state.job;
     if (job == null || state.running) return;
@@ -181,7 +181,7 @@ abstract class LibraryImportController extends Notifier<SpotifyImportView> {
     state = state.copyWith(job: job);
   }
 
-  /// Chiude l'import (finito o no) per poterne fare un altro.
+  /// Closes the import (finished or not) so another can be made.
   Future<void> discard() async {
     if (state.running) return;
     await saveJob(null);
@@ -215,8 +215,8 @@ abstract class LibraryImportController extends Notifier<SpotifyImportView> {
   }
 }
 
-/// Dove l'import scrive: lo storage, e i provider da ricaricare perche'
-/// le pagine della libreria lo vedano subito.
+/// Where the import writes: the storage, and the providers to reload so
+/// the library pages see it right away.
 class _StorageSink implements SpotifyLibrarySink {
   final Ref ref;
 
@@ -249,8 +249,8 @@ class _StorageSink implements SpotifyLibrarySink {
     final list = storage.playlists;
     final ids = {for (final p in list) p['id']};
     var now = DateTime.now().millisecondsSinceEpoch;
-    // Lo stesso schema di StorageService.createPlaylist, ma con i brani
-    // dentro in una scrittura sola.
+    // The same schema as StorageService.createPlaylist, but with the songs
+    // inside in a single write.
     String idAt(int t) =>
         'pl_${t}_${name.hashCode.toUnsigned(16).toRadixString(16)}';
     while (ids.contains(idAt(now))) {
@@ -292,7 +292,7 @@ class _StorageSink implements SpotifyLibrarySink {
   Future<void> follow(ArtistMatch artist) async {
     final storage = _storage;
     if (storage.isFollowing(artist.browseId)) return;
-    // Come il tasto "Segui": le uscite di adesso si segnano come viste.
+    // Like the "Follow" button: the releases of right now are marked as seen.
     await storage.follow(
       browseId: artist.browseId,
       name: artist.name,

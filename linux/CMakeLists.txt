@@ -121,22 +121,22 @@ install(CODE "
 install(DIRECTORY "${PROJECT_BUILD_DIR}/${FLUTTER_ASSET_DIR_NAME}"
   DESTINATION "${INSTALL_BUNDLE_DATA_DIR}" COMPONENT Runtime)
 
-# L'icona della finestra (runner/my_application.cc) e del file .desktop.
+# The window icon (runner/my_application.cc) and the .desktop file's.
 install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/runner/resources/crocuta.png"
   DESTINATION "${INSTALL_BUNDLE_DATA_DIR}" COMPONENT Runtime)
 
-# La rete delle copertine in rilievo (lib/services/subject_net.dart), se
-# tool/build_linux.sh l'ha scaricata: come su Windows, accanto all'app e
-# non tra gli asset di Flutter. Senza, le copertine restano piatte.
+# The raised-covers network (lib/services/subject_net.dart), if
+# tool/build_linux.sh downloaded it: as on Windows, next to the app and
+# not among Flutter's assets. Without it, covers stay flat.
 set(SUBJECT_MODEL "${CMAKE_CURRENT_SOURCE_DIR}/../assets/models/isnet-general-use.onnx")
 if(EXISTS "${SUBJECT_MODEL}")
   install(FILES "${SUBJECT_MODEL}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
     RENAME "subject.onnx" COMPONENT Runtime)
 endif()
 
-# Whisper, il riconoscimento vocale (lib/services/whisper.dart), se
-# tool/build_linux.sh l'ha scaricato: in data/whisper accanto all'app. Senza,
-# l'assistente vocale non si mostra.
+# Whisper, speech recognition (lib/services/whisper.dart), if
+# tool/build_linux.sh downloaded it: in data/whisper next to the app.
+# Without it, the voice assistant doesn't show.
 set(WHISPER_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../assets/models/whisper")
 if(EXISTS "${WHISPER_DIR}/encoder.onnx" AND EXISTS "${WHISPER_DIR}/decoder.onnx")
   install(FILES "${WHISPER_DIR}/encoder.onnx" "${WHISPER_DIR}/decoder.onnx"

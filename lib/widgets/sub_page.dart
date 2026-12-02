@@ -12,35 +12,35 @@ import 'native_glass.dart';
 
 /// Chrome for a screen pushed inside a tab's navigator.
 ///
-/// Lo stesso schema delle altre pagine: il tasto indietro di vetro tondo in
-/// alto a sinistra, il titolo grande in cima al contenuto, e scorrendo il
-/// titolo piccolo che compare nella riga del tasto. Prima queste pagine
-/// avevano una barra di vetro larga tutta la finestra — su un Mac 1360 px
-/// per una colonna di contenuto da 1100 — mentre Home, Libreria, Stats e
-/// le pagine di album e artista avevano gia' il titolo grande: due modi di
-/// dire "dove sei" nella stessa app.
+/// The same scheme as the other pages: the round glass back button at
+/// top left, the large title at the top of the content, and when scrolling the
+/// small title that appears in the button's row. Before, these pages
+/// had a glass bar as wide as the whole window — on a Mac 1360 px
+/// for a 1100 content column — while Home, Library, Stats and
+/// the album and artist pages already had the large title: two ways of
+/// saying "where you are" in the same app.
 ///
-/// Il titolo grande deve scorrere via insieme al contenuto, ma il contenuto
-/// e' di ogni pagina il suo (una lista, una griglia, una colonna con una
-/// lista dentro, uno stato vuoto). Invece di chiedere a ognuna di mettersi
-/// il titolo in testa, qui c'e' un [NestedScrollView]: il titolo sta
-/// nell'intestazione che scorre, e la lista della pagina continua da li'.
+/// The large title must scroll away along with the content, but the content
+/// is each page's own (a list, a grid, a column with a
+/// list inside, an empty state). Instead of asking each one to put
+/// the title at its head, here there's a [NestedScrollView]: the title sits
+/// in the scrolling header, and the page's list continues from there.
 ///
 /// Nothing here draws a mini player or a tab bar: those live once, in the
 /// shell, and stay put while routes come and go.
 class SubPage extends StatelessWidget {
   final Widget child;
 
-  /// Il titolo grande. Senza, la pagina comincia sotto il tasto indietro.
+  /// The large title. Without it, the page starts below the back button.
   final String? title;
 
-  /// Comandi in alto a destra, di fronte al tasto indietro, dentro una
-  /// capsula di vetro.
+  /// Controls at the top right, opposite the back button, inside a
+  /// glass capsule.
   final List<Widget> actions;
 
-  /// La larghezza della colonna, che e' anche quella del titolo: una pagina
-  /// stretta come le impostazioni deve avere il titolo allineato alle sue
-  /// righe, non al bordo di una colonna piu' larga che non si vede.
+  /// The column's width, which is also the title's: a page
+  /// as narrow as settings must have the title aligned to its
+  /// rows, not to the edge of a wider column that can't be seen.
   final double maxWidth;
 
   const SubPage({
@@ -59,9 +59,9 @@ class SubPage extends StatelessWidget {
         topWindowInset(context);
     final hasTitle = title != null && title!.isNotEmpty;
 
-    // Il margine per i semafori della finestra lo mette gia' questa pagina,
-    // nell'intestazione: il figlio non deve rimetterlo, o le schermate che
-    // sono anche radici di un tab — la coda — lo conterebbero due volte.
+    // The margin for the window's traffic lights is already put by this page,
+    // in the header: the child must not add it again, or screens that
+    // are also tab roots — the queue — would count it twice.
     final content = TopInsetApplied(child: WindowInsetApplied(child: child));
 
     final Widget body;
@@ -93,11 +93,11 @@ class SubPage extends StatelessWidget {
                 ),
               ),
             ],
-            // La lista della pagina deve prendere il controller che il
-            // NestedScrollView le passa, altrimenti titolo e lista scorrono
-            // ognuno per conto suo. Lo prende da sola solo su iOS e
-            // Android: sul Mac Flutter non fa ereditare il controller
-            // primario, e lo si chiede qui per tutte le piattaforme.
+            // The page's list must take the controller that the
+            // NestedScrollView hands it, otherwise title and list scroll
+            // each on its own. It takes it by itself only on iOS and
+            // Android: on the Mac Flutter doesn't make the primary
+            // controller inherited, and it's requested here for all platforms.
             body: Builder(
               builder: (context) => PrimaryScrollController(
                 controller: PrimaryScrollController.of(context),
@@ -137,13 +137,13 @@ class SubPage extends StatelessWidget {
   }
 }
 
-/// I comandi di una pagina dentro una capsula di vetro, alta quanto il
-/// tasto indietro che le sta di fronte.
+/// A page's controls inside a glass capsule, as tall as the
+/// back button facing it.
 ///
-/// Una capsula e non un cerchio per comando: i comandi di queste pagine
-/// sono di forme diverse (un'icona, un testo, un interruttore), e il
-/// contenitore comune li fa leggere come un gruppo solo, come la capsula
-/// dei comandi in alto a destra di iOS 26.
+/// A capsule and not a circle per control: these pages' controls
+/// have different shapes (an icon, a text, a switch), and the
+/// common container makes them read as a single group, like the capsule
+/// of controls at the top right of iOS 26.
 class GlassActions extends StatelessWidget {
   final List<Widget> actions;
 

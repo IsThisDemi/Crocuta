@@ -3,25 +3,26 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-/// La Web API di Spotify, per leggere una libreria: solo le chiamate che
-/// servono all'import, e solo in lettura.
+/// Spotify's Web API, to read a library: only the calls the import needs,
+/// and only for reading.
 ///
-/// Scritta sulle regole del 2026 per le app in "development mode", che e'
-/// quella che ognuno si crea per conto suo: le playlist danno i brani da
-/// `/playlists/{id}/items` (non piu' `/tracks`), ogni voce li porta in
-/// `item` (non piu' `track`, che si legge ancora se c'e'), e solo per le
-/// playlist tue o in cui collabori — per le altre Spotify risponde 403.
+/// Written to the 2026 rules for apps in "development mode", which is the
+/// one everyone creates for themselves: playlists give their tracks from
+/// `/playlists/{id}/items` (no longer `/tracks`), each entry carries them
+/// in `item` (no longer `track`, which is still read if present), and only
+/// for your own playlists or ones you collaborate on; for the others
+/// Spotify answers 403.
 
-/// Un brano di Spotify, quanto basta per ritrovarlo su YouTube Music.
+/// A Spotify track, enough to find it again on YouTube Music.
 class SpotifyTrack {
-  /// Null per i file locali, che Spotify elenca ma non conosce.
+  /// Null for local files, which Spotify lists but does not know.
   final String? id;
   final String name;
   final List<String> artists;
   final String? album;
   final int? durationMs;
 
-  /// Quando e' stato aggiunto alla raccolta da cui viene.
+  /// When it was added to the collection it comes from.
   final DateTime? addedAt;
 
   const SpotifyTrack({
@@ -33,21 +34,21 @@ class SpotifyTrack {
     this.addedAt,
   });
 
-  /// La chiave per non cercare due volte lo stesso brano, che puo' stare
-  /// fra i piaciuti e in tre playlist. I file locali non hanno id: li
-  /// riconosce il nome.
+  /// The key for not searching the same track twice, which may be among the
+  /// liked ones and in three playlists. Local files have no id: the name
+  /// identifies them.
   String get key =>
       id ?? 'local:${name.toLowerCase()}|${artists.join(',').toLowerCase()}';
 
-  /// Gli interpreti come una riga sola, come li scrive Apple: "A, B".
+  /// The performers as a single line, as Apple writes them: "A, B".
   String get artist => artists.join(', ');
 
   Duration? get duration =>
       durationMs == null ? null : Duration(milliseconds: durationMs!);
 
-  /// Da un oggetto "track" della API, con la data della voce che lo
-  /// contiene. Null per gli episodi di podcast e le voci vuote (brani
-  /// tolti dal catalogo).
+  /// From a "track" object of the API, with the date of the entry that
+  /// contains it. Null for podcast episodes and empty entries (tracks
+  /// removed from the catalogue).
   static SpotifyTrack? fromApi(Object? raw, {String? addedAt}) {
     if (raw is! Map) return null;
     if ((raw['type'] as String?) case final t? when t != 'track') return null;
@@ -88,7 +89,7 @@ class SpotifyTrack {
   );
 }
 
-/// Una playlist della libreria, senza i brani.
+/// A library playlist, without the tracks.
 class SpotifyPlaylist {
   final String id;
   final String name;
@@ -108,14 +109,14 @@ class SpotifyPlaylist {
     this.collaborative = false,
   });
 
-  /// Se Spotify ne dara' i brani: solo per le tue e quelle in cui
-  /// collabori.
+  /// Whether Spotify will give its tracks: only for yours and those you
+  /// collaborate on.
   bool readableBy(String userId) => collaborative || ownerId == userId;
 
   static SpotifyPlaylist? fromApi(Object? raw) {
     if (raw is! Map || raw['id'] is! String) return null;
     final owner = raw['owner'] as Map? ?? const {};
-    // `items` e' il campo nuovo, `tracks` quello vecchio: stessa forma.
+    // `items` is the new field, `tracks` the old one: same shape.
     final count = (raw['items'] ?? raw['tracks']) as Map?;
     return SpotifyPlaylist(
       id: raw['id'] as String,
@@ -130,7 +131,7 @@ class SpotifyPlaylist {
   }
 }
 
-/// Un disco salvato.
+/// A saved album.
 class SpotifyAlbum {
   final String id;
   final String name;
@@ -166,7 +167,7 @@ class SpotifyAlbum {
   }
 }
 
-/// Un artista seguito.
+/// A followed artist.
 class SpotifyArtist {
   final String id;
   final String name;
@@ -191,8 +192,8 @@ class SpotifyUser {
   const SpotifyUser({required this.id, required this.name});
 }
 
-/// L'immagine piu' piccola che basti per una miniatura: Spotify le da'
-/// dalla piu' grande, e la piu' grande e' 640 px.
+/// The smallest image that is enough for a thumbnail: Spotify gives them
+/// from the largest, and the largest is 640 px.
 String? _image(Object? images) {
   if (images is! List || images.isEmpty) return null;
   final sorted = [
@@ -216,20 +217,20 @@ class SpotifyApiException implements Exception {
 
   const SpotifyApiException(this.status, this.message);
 
-  /// 403: playlist non tua (o utente non aggiunto in User Management).
+  /// 403: not your playlist (or user not added in User Management).
   bool get forbidden => status == 403;
 
   @override
   String toString() => message;
 }
 
-/// Il client della API, con i token di [accessToken].
+/// The API client, with the tokens of [accessToken].
 class SpotifyApi {
   final http.Client client;
   final Future<String> Function({bool force}) accessToken;
   final Future<void> Function(Duration) sleep;
 
-  /// Quante volte si riprova dopo un 429 o un errore del server.
+  /// How many times to retry after a 429 or a server error.
   final int maxRetries;
 
   SpotifyApi({
@@ -244,9 +245,9 @@ class SpotifyApi {
   static Uri _url(String path, [Map<String, String>? query]) =>
       Uri.https(_host, '/v1$path', query);
 
-  /// Una GET, con i ripieghi che la API chiede: 401 si rinnova il token
-  /// una volta; 429 si aspetta quanto dice Retry-After; 5xx si riprova
-  /// con attese crescenti.
+  /// A GET, with the fallbacks the API asks for: on 401 the token is
+  /// renewed once; on 429 it waits as long as Retry-After says; on 5xx it
+  /// retries with growing waits.
   Future<Map<String, dynamic>> getJson(Uri url) async {
     var refreshed = false;
     var force = false;
@@ -310,8 +311,8 @@ class SpotifyApi {
     };
   }
 
-  /// Tutte le pagine di una lista, seguendo `next`. [page] tira fuori le
-  /// voci e il link alla pagina dopo da ogni risposta.
+  /// All the pages of a list, following `next`. [page] pulls out the
+  /// entries and the link to the next page from each response.
   Future<List<T>> _collect<T>(
     Uri first,
     ({List items, String? next}) Function(Map<String, dynamic>) page,
@@ -329,7 +330,7 @@ class SpotifyApi {
       }
       onPage?.call(out.length, (json['total'] as num?)?.toInt());
       final next = p.next == null ? null : Uri.tryParse(p.next!);
-      // Il token va solo a Spotify: un `next` altrove non si segue.
+      // The token goes only to Spotify: a `next` elsewhere is not followed.
       url = next != null && next.host == _host ? next : null;
     }
     return out;
@@ -344,13 +345,13 @@ class SpotifyApi {
     return SpotifyUser(id: id, name: (j['display_name'] as String?) ?? id);
   }
 
-  /// Quanti brani piaciuti, senza scaricarli.
+  /// How many liked tracks, without downloading them.
   Future<int> likedCount() async {
     final j = await getJson(_url('/me/tracks', {'limit': '1'}));
     return (j['total'] as num?)?.toInt() ?? 0;
   }
 
-  /// I brani piaciuti, dal piu' recente.
+  /// The liked tracks, from the most recent.
   Future<List<SpotifyTrack>> likedSongs({
     void Function(int done, int? total)? onPage,
   }) => _collect(
@@ -362,14 +363,14 @@ class SpotifyApi {
     onPage: onPage,
   );
 
-  /// Le playlist della libreria: tue, seguite, collaborative.
+  /// The library's playlists: yours, followed, collaborative.
   Future<List<SpotifyPlaylist>> playlists() => _collect(
     _url('/me/playlists', {'limit': '50'}),
     _paging,
     SpotifyPlaylist.fromApi,
   );
 
-  /// I brani di una playlist, nel suo ordine.
+  /// A playlist's tracks, in its order.
   Future<List<SpotifyTrack>> playlistTracks(
     String id, {
     void Function(int done, int? total)? onPage,
@@ -385,14 +386,14 @@ class SpotifyApi {
     onPage: onPage,
   );
 
-  /// I dischi salvati, dal piu' recente.
+  /// The saved albums, from the most recent.
   Future<List<SpotifyAlbum>> savedAlbums() => _collect(
     _url('/me/albums', {'limit': '50'}),
     _paging,
     SpotifyAlbum.fromApi,
   );
 
-  /// Gli artisti seguiti. Questa lista va a cursore, e sta dentro
+  /// The followed artists. This list goes by cursor, and sits inside
   /// `artists`.
   Future<List<SpotifyArtist>> followedArtists() => _collect(
     _url('/me/following', {'type': 'artist', 'limit': '50'}),

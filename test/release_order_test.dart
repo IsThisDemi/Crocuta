@@ -12,24 +12,24 @@ NewRelease _r(String id, {DateTime? date, int? year}) => NewRelease(
 );
 
 void main() {
-  test('dalla piu recente per data vera; senza data conta l anno', () {
+  test('most recent first by real date; without a date the year counts', () {
     final list = [
-      _r('vecchio', date: DateTime(2023, 3, 1)),
-      _r('ieri', date: DateTime(2026, 10, 11)),
-      _r('senza-niente'),
-      _r('solo-anno', year: 2025),
-      _r('settembre', date: DateTime(2026, 9, 2)),
+      _r('old', date: DateTime(2023, 3, 1)),
+      _r('yesterday', date: DateTime(2026, 10, 11)),
+      _r('without-anything'),
+      _r('year-only', year: 2025),
+      _r('september', date: DateTime(2026, 9, 2)),
     ]..sort((x, y) => y.sortKey.compareTo(x.sortKey));
     expect(list.map((r) => r.album.browseId), [
-      'ieri',
-      'settembre',
-      'solo-anno',
-      'vecchio',
-      'senza-niente',
+      'yesterday',
+      'september',
+      'year-only',
+      'old',
+      'without-anything',
     ]);
   });
 
-  test('il giorno per le uscite recenti, l anno per le altre', () {
+  test('day for recent releases, year for the others', () {
     final now = DateTime(2026, 10, 12);
     expect(
       releaseSubtitle(_r('x', date: DateTime(2026, 10, 9)), now: now),

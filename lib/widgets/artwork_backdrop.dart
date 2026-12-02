@@ -8,37 +8,37 @@ import '../design/tokens.dart';
 import '../services/dominant_color.dart';
 import 'accent_glow.dart';
 
-/// Lo sfondo di una pagina che prende il colore da una copertina.
+/// The background of a page that takes its color from a cover.
 ///
-/// Era la copertina sfocata a tutto schermo, alla Apple Music; in Macchia e'
-/// il nero con la luce della copertina ([AccentGlow]). Il nome e i
-/// parametri restano perche' lo usano piu' pagine.
+/// It used to be the full-screen blurred cover, Apple Music style; in Blob it is
+/// black with the cover's light ([AccentGlow]). The name and the
+/// parameters stay because several pages use it.
 ///
-/// [baseColor] e' il colore dominante della copertina e riempie le zone che
-/// l'immagine non copre; il gradiente scuro sotto serve alla leggibilita' del
-/// testo, e l'insieme sfuma quando cambia brano (la chiave e' [trackId]).
+/// [baseColor] is the cover's dominant color and fills the areas the
+/// image doesn't cover; the dark gradient below is for text
+/// legibility, and the whole thing fades when the track changes (the key is [trackId]).
 ///
-/// Sta in un file suo perche' lo usano due schermate: il player e i testi.
-/// Erano due pagine dello stesso brano e una sola aveva lo sfondo.
+/// It lives in its own file because two screens use it: the player and the lyrics.
+/// They were two pages of the same track and only one had the background.
 class ArtworkBackdrop extends StatelessWidget {
   final String artUrl;
   final Color baseColor;
   final String trackId;
 
-  /// L'analisi della copertina: luminosita' media e colore medio. Nulla
-  /// finche' non e' pronta, e allora niente velo in piu'.
+  /// The cover analysis: average brightness and average color. Null
+  /// until it is ready, and then no extra scrim.
   final ArtworkPalette? palette;
 
-  /// La versione viva, solo per il player: i colori della copertina
-  /// saturi e in lento movimento, invece della copertina sfocata quasi
-  /// nera. Le altre pagine (album, equalizzatore, Connect, testi) restano
-  /// sullo sfondo quieto: li' il contenuto e' una lista da leggere, e uno
-  /// sfondo che si muove la disturberebbe.
+  /// The live version, for the player only: the cover colors
+  /// saturated and slowly moving, instead of the nearly black blurred
+  /// cover. The other pages (album, equalizer, Connect, lyrics) stay
+  /// on the quiet background: there the content is a list to read, and a
+  /// moving background would disturb it.
   final bool vivid;
 
-  /// Solo per [vivid]: se lo sfondo si muove. In pausa si ferma dov'e',
-  /// come la copertina che si ritira: anche lo sfondo dice che la musica
-  /// e' ferma, e non si spende un fotogramma per niente.
+  /// Only for [vivid]: whether the background moves. When paused it stops where it is,
+  /// like the cover that shrinks: the background also says the music
+  /// is stopped, and no frame is spent for nothing.
   final bool animate;
 
   const ArtworkBackdrop({
@@ -51,29 +51,29 @@ class ArtworkBackdrop extends StatelessWidget {
     this.animate = true,
   });
 
-  /// Il contrasto minimo del grigio dei metadati (`AppColors.text2`) sullo
-  /// sfondo. Un filo sopra i 4,5:1 del testo piccolo: lo sfocato non e'
-  /// uniforme, e dove e' piu' chiaro della media il margine lo tiene sopra.
+  /// The minimum contrast of the metadata gray (`AppColors.text2`) against the
+  /// background. A touch above the 4.5:1 of small text: the blur is not
+  /// uniform, and where it is lighter than average the margin keeps it above.
   static const double targetContrast = 4.8;
 
-  /// Quanto nero c'e' gia', all'altezza dei metadati, dal gradiente qui
-  /// sotto (0 in cima, 22% a meta').
+  /// How much black is already there, at the height of the metadata, from the gradient
+  /// below (0 at the top, 22% at the middle).
   static const double _gradientAtText = 0.18;
 
-  /// Il colore dello sfondo dove sta il testo, stimato.
+  /// The background color where the text sits, estimated.
   ///
-  /// La fascia piu' chiara della copertina, scurita dal gradiente che a
-  /// quell'altezza vale circa il 18%. Il velo del colore dominante (55%) qui
-  /// non entra, di proposito: misurato sullo screenshot della pagina vera,
-  /// lo sfondo sotto il titolo era a luminanza 0,14-0,21, e una stima che
-  /// comprende il dominante scuro dava 0,044 — tre, cinque volte meno. Senza,
-  /// la stima da' 0,16, dentro quell'intervallo. E' anche la stima prudente:
-  /// se sbaglia, sbaglia verso un velo un po' piu' forte, mai verso testo
-  /// illeggibile.
+  /// The lightest band of the cover, darkened by the gradient, which at
+  /// that height is worth about 18%. The dominant color's scrim (55%) is left out
+  /// here, on purpose: measured on a screenshot of the real page,
+  /// the background under the title had luminance 0.14-0.21, and an estimate
+  /// that includes the dark dominant gave 0.044 — three to five times less. Without it,
+  /// the estimate gives 0.16, within that range. It is also the cautious estimate:
+  /// if it is wrong, it is wrong toward a slightly stronger scrim, never toward
+  /// unreadable text.
   ///
-  /// I conti sono in sRGB, ed e' verificato: nell'app vera, sul Mac, un
-  /// bianco con sopra il 50% di nero viene #7f7f7f. In luce lineare
-  /// sarebbe venuto #bcbcbc.
+  /// The calculations are in sRGB, and it is verified: in the real app, on the Mac, a
+  /// white with 50% black over it comes out #7f7f7f. In linear light
+  /// it would have been #bcbcbc.
   static Color predictedBackground(Color lightest) =>
       Color.lerp(lightest, Colors.black, _gradientAtText)!;
 
@@ -83,12 +83,12 @@ class ArtworkBackdrop extends StatelessWidget {
     return (hi + 0.05) / (lo + 0.05);
   }
 
-  /// Il velo nero minimo perche' i metadati restino leggibili.
+  /// The minimum black scrim for the metadata to stay legible.
   ///
-  /// Nero e non un'altra tinta: calcolato giusto, un velo nero al 45-55%
-  /// lascia la pagina del suo colore, solo piu' profonda — lavanda resta
-  /// lavanda. E' stato il conto sbagliato, non il nero, a spegnerla. E una
-  /// copertina gia' scura da' zero: la pagina resta com'era.
+  /// Black and not another tint: computed correctly, a 45-55% black scrim
+  /// leaves the page its color, just deeper — lavender stays
+  /// lavender. It was the wrong calculation, not the black, that dulled it. And an
+  /// already dark cover gives zero: the page stays as it was.
   static double scrimFor(Color lightest) {
     final bg = predictedBackground(lightest);
     if (_contrast(AppColors.text2, bg) >= targetContrast) return 0;
@@ -105,32 +105,32 @@ class ArtworkBackdrop extends StatelessWidget {
     return hi;
   }
 
-  /// Quanto nero aggiunge, all'altezza dei metadati, il gradiente della
-  /// versione viva. Mai meno di [_gradientAtText]: e' su quel valore che
-  /// [scrimFor] fa i suoi conti, e se qui ce ne fosse meno il velo
-  /// calcolato non basterebbe piu'.
+  /// How much black the live version's gradient adds, at the height of the
+  /// metadata. Never less than [_gradientAtText]: [scrimFor] does its
+  /// calculations on that value, and if there were less here the calculated
+  /// scrim would no longer be enough.
   static const double vividGradientAtText = 0.26;
 
-  /// La luminanza massima di un colore della trama.
+  /// The maximum luminance of a mesh color.
   static const double _meshMaxLuminance = 0.07;
 
-  /// Il velo uniforme della versione viva: quello che serve ai metadati,
-  /// con un minimo. Senza minimo una copertina scura e satura (un blu
-  /// elettrico) lasciava i grigi al limite; un 12% non si vede come
-  /// "scuro", ma tiene il bianco nitido.
+  /// The uniform scrim of the live version: what the metadata need,
+  /// with a minimum. Without a minimum a dark, saturated cover (an electric
+  /// blue) left the grays at the limit; a 12% doesn't read as
+  /// "dark", but keeps the white crisp.
   static double vividScrimFor(Color? lightest) =>
       math.max(0.12, lightest == null ? 0 : scrimFor(lightest));
 
-  /// I colori della trama viva, dal colore dominante e dall'analisi.
+  /// The live mesh colors, from the dominant color and the analysis.
   ///
-  /// La tinta e la saturazione vengono dalla copertina, la luce no: e'
-  /// quella che decide se il testo si legge. Ogni colore ha una
-  /// luminosita' HSL indicativa, ma il tetto vero e' la luminanza
-  /// ([_meshMaxLuminance]): a pari luminosita' HSL un verde o un ciano
-  /// saturi sono due volte piu' chiari di un blu, e un tetto solo in HSL
-  /// lasciava i grigi dei metadati sotto 4,5:1 (lo verifica
-  /// backdrop_scrim_test). Una copertina grigia resta grigia: forzarle la
-  /// saturazione la tingeva del rosso di tinta zero.
+  /// Hue and saturation come from the cover, lightness doesn't: it is
+  /// what decides whether the text is readable. Each color has an
+  /// indicative HSL lightness, but the real ceiling is luminance
+  /// ([_meshMaxLuminance]): at equal HSL lightness a saturated green or cyan
+  /// is twice as light as a blue, and an HSL-only ceiling
+  /// left the metadata grays under 4.5:1 (verified by
+  /// backdrop_scrim_test). A gray cover stays gray: forcing
+  /// saturation on it tinted it with the red of hue zero.
   static List<Color> vividColors(Color base, ArtworkPalette? palette) {
     final vivid = palette?.vivid ?? base;
     final light = palette?.lightest ?? vivid;
@@ -141,7 +141,7 @@ class ArtworkBackdrop extends StatelessWidget {
           : (h.saturation * 1.4).clamp(0.5, 0.9);
       final hue = h.withHue((h.hue + shift) % 360).withSaturation(sat);
       var l = lightness;
-      // Si scurisce finche' la luminanza non rientra: la tinta resta.
+      // Darken until the luminance is back in range: the hue stays.
       while (l > 0.05 &&
           hue.withLightness(l).toColor().computeLuminance() >
               _meshMaxLuminance) {
@@ -161,9 +161,9 @@ class ArtworkBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // In Macchia lo sfondo di una pagina con un colore suo e' il nero con
-    // la luce della copertina: la stessa del player. Gli helper sopra
-    // (velo, sfondo previsto) restano per chi li usa da fuori.
+    // In Blob the background of a page with its own color is black with
+    // the cover's light: the same as the player. The helpers above
+    // (scrim, expected background) stay for those who use them from outside.
     return AccentGlow(
       color: toneMapAccent(palette?.vivid ?? baseColor),
       second: palette?.swatches.skip(1).firstOrNull,

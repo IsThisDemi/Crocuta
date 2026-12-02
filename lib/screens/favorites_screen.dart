@@ -12,13 +12,13 @@ import '../widgets/library_sort_button.dart';
 import '../widgets/song_collection.dart';
 import 'media_detail_page.dart';
 
-/// I brani piaciuti, come una playlist di Apple Music.
+/// The liked tracks, like an Apple Music playlist.
 ///
-/// Non sono i "preferiti fra i salvati": sono tutto quello a cui si e'
-/// messo il cuore, cioe' la libreria dei brani. Per questo la pagina e'
-/// quella di una raccolta — copertina, Riproduci e Casuale, riepilogo in
-/// fondo — e non un elenco con un cuore acceso su ogni riga, che su una
-/// pagina dove sono tutti piaciuti non diceva niente.
+/// They aren't the "favorites among the saved": they're everything that's been
+/// hearted, i.e. the library of tracks. That's why the page is
+/// that of a collection — cover, Play and Shuffle, summary at the
+/// bottom — and not a list with a lit heart on every row, which on a
+/// page where everything is liked said nothing.
 class FavoritesScreen extends ConsumerStatefulWidget {
   const FavoritesScreen({super.key});
 
@@ -41,16 +41,16 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
   );
   late LibraryView _view = _store.load();
 
-  /// La lista ordinata, rifatta solo quando cambia qualcosa che conta: la
-  /// pagina si ricostruisce anche a ogni cambio di brano, per il colore, e
-  /// riordinare 842 brani li' sarebbe lavoro buttato.
+  /// The sorted list, rebuilt only when something that matters changes: the
+  /// page also rebuilds on every track change, for the color, and
+  /// reordering 842 tracks there would be wasted work.
   final _shown = Memo<List<Track>>();
 
   @override
   void initState() {
     super.initState();
-    // Una volta all'apertura, non a ogni ricostruzione: dentro build si
-    // registrava di nuovo a ogni fotogramma in cui la lista cambiava.
+    // Once at opening, not on every rebuild: inside build it
+    // registered again on every frame in which the list changed.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (ref.read(favoritesProvider).any((t) => t.duration == null)) {
@@ -78,16 +78,16 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
   @override
   Widget build(BuildContext context) {
     final favorites = ref.watch(favoritesProvider);
-    // La pagina prende la faccia del brano che suona: la sua copertina
-    // sfocata dietro, come in un album, e il suo colore nel cuore e nei
-    // pulsanti. Senza niente in riproduzione, quella del primo piaciuto.
+    // The page takes the face of the playing track: its blurred
+    // cover behind, as in an album, and its color in the heart and the
+    // buttons. With nothing playing, that of the first liked one.
     final playing = ref.watch(
       playerProvider.select((s) => s.current?.thumbnailUrl),
     );
     final face = playing ?? favorites.firstOrNull?.thumbnailUrl ?? '';
-    // Gli ascolti e gli scaricati si guardano solo quando servono: senza,
-    // ogni ascolto registrato e ogni avanzamento di un download
-    // ricostruirebbero la pagina per niente.
+    // Listens and downloaded ones are watched only when needed: without that,
+    // every recorded listen and every download progress update
+    // would rebuild the page for nothing.
     final stats = _view.sort == SortKey.plays ? ref.watch(statsProvider) : null;
     final downloads = _view.filters.contains(SongFilter.downloaded)
         ? ref.watch(downloadsProvider.select((d) => d.tracks))
@@ -131,10 +131,10 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
                 cover: const LikedSongsCover(),
                 tracks: tracks,
                 meta: const ['Playlist'],
-                // Il riepilogo e' di tutta la raccolta anche mentre si cerca:
-                // sotto una ricerca, "3 songs" sembrerebbe quanti ne hai.
-                // Con un filtro acceso si dice anche quanti se ne vedono, e
-                // perche'.
+                // The summary covers the whole collection even while searching:
+                // under a search, "3 songs" would look like how many you have.
+                // With a filter on it also says how many are visible, and
+                // why.
                 footnote: [
                   songsSummary(favorites),
                   if (filtered && _query.trim().isEmpty)
@@ -170,12 +170,12 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
   }
 }
 
-/// La copertina dei brani piaciuti: il cuore su un fondo a colore pieno.
+/// The cover of liked tracks: the heart on a full-color background.
 ///
-/// Come la copertina di "Favorite Songs" in Apple Music, che e' una stella
-/// su un rosa pieno: una raccolta che non e' un disco ha bisogno di una
-/// faccia sua. Il colore e' l'accento della pagina, cioe' quello del brano
-/// che suona: cambia con lui, mentre il cuore resta.
+/// Like the "Favorite Songs" cover in Apple Music, which is a star
+/// on full pink: a collection that isn't an album needs a
+/// face of its own. The color is the page's accent, i.e. that of the track
+/// playing: it changes with it, while the heart stays.
 class LikedSongsCover extends StatelessWidget {
   const LikedSongsCover({super.key});
 

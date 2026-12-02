@@ -17,8 +17,8 @@ const _track = Track(
   thumbnailUrl: '',
 );
 
-/// Versi inventati, uno volutamente lungo: con l'altezza di riga fissa di
-/// prima veniva tagliato a meta'.
+/// Made-up verses, one deliberately long: with the fixed line height from
+/// before it was cut in half.
 final _lyrics = Lyrics(
   title: _track.title,
   artist: _track.author,
@@ -35,7 +35,9 @@ final _lyrics = Lyrics(
 );
 
 void main() {
-  testWidgets('cattura: testi con il verso in corso al centro', (tester) async {
+  testWidgets('capture: lyrics with the current line in the middle', (
+    tester,
+  ) async {
     await capture(
       tester,
       const LyricsScreen(title: 'Corrente Ascensionale', artist: 'Marea Bassa'),
@@ -47,7 +49,7 @@ void main() {
               queue: [_track],
               currentIndex: 0,
               isPlaying: true,
-              // Sul verso lungo, quello che prima si tagliava.
+              // On the long verse, the one that used to be cut.
               position: Duration(seconds: 32),
               duration: Duration(minutes: 2),
             ),

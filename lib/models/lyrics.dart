@@ -18,9 +18,9 @@ class Lyrics {
     this.lines = const [],
   });
 
-  /// Per salvarlo: righe come (millisecondi, testo), nell'ordine in cui
-  /// sono. Non in LRC: un testo senza tempi ha tutte le righe a zero, e
-  /// riordinarle rileggendolo non garantirebbe di ritrovarle in ordine.
+  /// For saving: lines as (milliseconds, text), in the order they
+  /// are. Not LRC: a text without timings has all lines at zero, and
+  /// sorting them when reading it back wouldn't guarantee finding them in order.
   Map<String, Object> toJson() => {
     'title': title,
     'artist': artist,

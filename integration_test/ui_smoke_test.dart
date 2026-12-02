@@ -12,22 +12,21 @@ import 'package:crocuta/screens/queue_screen.dart';
 import 'package:crocuta/screens/search_screen.dart';
 import 'package:crocuta/services/storage_service.dart';
 
-/// Smoke test della UI: percorre ogni tab e ogni sotto-schermata della
-/// libreria e fallisce se una qualsiasi lancia un'eccezione durante il build.
+/// UI smoke test: walks through every tab and every library sub-screen and
+/// fails if any of them throws an exception during build.
 ///
-/// Serve a non dover più verificare le schermate a occhio con gli screenshot.
-/// Avrebbe intercettato da solo due regressioni reali di questo lavoro:
-/// il cast di `getAllPlayStats` che faceva crashare Stats in release, e la
-/// mancanza di un antenato `Material` sotto `GlassScaffold`, che rendeva
-/// ogni testo nello stile d'errore di Flutter.
+/// It saves us from checking screens by eye with screenshots. It would have
+/// caught two real regressions of this work on its own: the `getAllPlayStats`
+/// cast that crashed Stats in release, and the missing `Material` ancestor
+/// under `GlassScaffold`, which rendered every text in Flutter's error style.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   MediaKit.ensureInitialized();
 
-  /// Fallisce indicando *dove* si è rotto, invece di un generico test rosso.
+  /// Fails saying *where* it broke, instead of a generic red test.
   void expectNoError(WidgetTester tester, String where) {
     final e = tester.takeException();
-    expect(e, isNull, reason: 'Eccezione in "$where": $e');
+    expect(e, isNull, reason: 'Exception in "$where": $e');
   }
 
   Future<void> pumpApp(WidgetTester tester) async {
@@ -42,15 +41,15 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 2));
   }
 
-  testWidgets('ogni tab si disegna senza eccezioni', (tester) async {
+  testWidgets('every tab draws without exceptions', (tester) async {
     await pumpApp(tester);
     expectNoError(tester, 'avvio');
 
-    // Si tocca l'icona e non l'etichetta. `warnIfMissed: false` perché la
-    // tab bar impagina i tab in un FittedBox: i bounds del widget non
-    // coincidono con il punto in cui il tap colpisce, e tap() emette un
-    // falso positivo. Che il tap arrivi davvero lo dimostra l'assert sotto,
-    // che pretende il cambio di schermata.
+    // We tap the icon, not the label. `warnIfMissed: false` because the tab
+    // bar lays out the tabs in a FittedBox: the widget bounds don't match
+    // where the tap lands, and tap() emits a false positive. The assert
+    // below proves the tap really arrived, since it requires the screen to
+    // change.
     const tabs = <(IconData, String, Type)>[
       (Icons.home_rounded, 'Home', HomeContent),
       (Icons.search_rounded, 'Cerca', SearchScreen),
@@ -60,38 +59,38 @@ void main() {
 
     for (final (icon, label, screen) in tabs) {
       final tab = find.byIcon(icon);
-      expect(tab, findsWidgets, reason: 'tab "$label" non trovato');
+      expect(tab, findsWidgets, reason: 'tab "$label" not found');
       await tester.tap(tab.first, warnIfMissed: false);
       await tester.pumpAndSettle(const Duration(seconds: 1));
       expectNoError(tester, 'tab $label');
 
-      // Gli altri tab restano montati nell'IndexedStack ma offstage, e i
-      // finder di default saltano l'offstage: quindi questo passa solo se
-      // il tab selezionato è davvero cambiato.
+      // The other tabs stay mounted in the IndexedStack but offstage, and
+      // the default finders skip offstage widgets: so this passes only if
+      // the selected tab really changed.
       expect(
         find.byType(screen),
         findsOneWidget,
-        reason: 'il tap su "$label" non ha cambiato schermata',
+        reason: 'tapping "$label" did not change screen',
       );
     }
   });
 
-  testWidgets('il testo ha un antenato Material', (tester) async {
+  testWidgets('text has a Material ancestor', (tester) async {
     await pumpApp(tester);
 
-    // Senza un Material sopra, Flutter disegna ogni Text in rosso con la
-    // doppia sottolineatura gialla invece di usare il tema. Non lancia
-    // eccezioni, quindi va verificato esplicitamente.
+    // Without a Material above, Flutter draws every Text in red with the
+    // double yellow underline instead of using the theme. It throws no
+    // exceptions, so it has to be checked explicitly.
     expect(
       find.ancestor(of: find.text('Home'), matching: find.byType(Material)),
       findsWidgets,
       reason:
-          'nessun Material sopra la tab bar: i testi useranno lo '
-          'stile di errore di Flutter',
+          'no Material above the tab bar: texts will use Flutter\'s '
+          'error style',
     );
   });
 
-  testWidgets('le sotto-schermate della libreria si aprono', (tester) async {
+  testWidgets('the library sub-screens open', (tester) async {
     await pumpApp(tester);
 
     await tester.tap(find.byIcon(Icons.library_music_rounded).first);
@@ -112,7 +111,7 @@ void main() {
       expectNoError(tester, 'apertura $row');
 
       final back = find.byTooltip('Indietro');
-      expect(back, findsWidgets, reason: 'nessun tasto indietro in "$row"');
+      expect(back, findsWidgets, reason: 'no back button in "$row"');
       await tester.tap(back.first);
       await tester.pumpAndSettle(const Duration(seconds: 1));
       expectNoError(tester, 'ritorno da $row');

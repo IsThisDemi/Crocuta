@@ -25,44 +25,44 @@ import '../widgets/spot_slider.dart';
 import '../widgets/update_prompt.dart';
 import '../widgets/word_tab_bar.dart';
 
-/// Le foto del README, fatte dall'app stessa.
+/// The README photos, taken by the app itself.
 ///
-/// Solo in debug e solo se si avvia con `--dart-define=README_SHOTS=1`: l'app va da sola nelle
-/// schermate che servono a tool/make_readme_art.py e si fotografa dal suo
-/// albero di widget, senza catturare lo schermo. Cosi' la finestra puo'
-/// stare nascosta dietro le altre mentre lavora.
+/// Debug only, and only when started with `--dart-define=README_SHOTS=1`:
+/// the app walks by itself to the screens that tool/make_readme_art.py needs
+/// and photographs itself from its widget tree, without capturing the screen.
+/// That way the window can stay hidden behind the others while it works.
 ///
-/// `README_SHOTS_SET=phone` fotografa le schermate da telefono (la finestra
-/// va stretta, 430 punti), `wide` la sola finestra larga.
+/// `README_SHOTS_SET=phone` photographs the phone screens (the window must
+/// be narrow, 430 points), `wide` only the wide window.
 const String readmeShotsDir = String.fromEnvironment('README_SHOTS');
 const String readmeShotsSet = String.fromEnvironment(
   'README_SHOTS_SET',
   defaultValue: 'phone',
 );
 
-/// Il brano delle foto (l'inizio del titolo), cercato fra quelli ascoltati
-/// e i preferiti.
+/// The track of the photos (the beginning of the title), looked up among the
+/// played ones and the favorites.
 const String readmeShotsTrack = 'Yeah Glo! (Extended)';
 const String readmeShotsArtist = 'GloRilla';
 
 bool get readmeShotsEnabled => kDebugMode && readmeShotsDir.isNotEmpty;
 
-/// Il confine che si fotografa: tutta l'app, sotto il MaterialApp.
+/// The boundary that gets photographed: the whole app, below the MaterialApp.
 final readmeShotsBoundary = GlobalKey();
 
 Future<void> runReadmeShots(WidgetRef ref) async {
   if (!readmeShotsEnabled) return;
-  // L'app e' nel sandbox e non scrive fuori dal suo contenitore: le foto
-  // vanno nella sua cartella temporanea, e da li' le prende chi l'ha
-  // lanciata (~/Library/Containers/<bundle>/Data/tmp/readme_shots).
+  // The app is sandboxed and doesn't write outside its container: the photos
+  // go in its temp folder, and from there whoever launched it picks them up
+  // (~/Library/Containers/<bundle>/Data/tmp/readme_shots).
   final out = Directory('${Directory.systemTemp.path}/readme_shots')
     ..createSync(recursive: true);
-  debugPrint('readme: cartella ${out.path}');
+  debugPrint('readme: folder ${out.path}');
 
-  // Non per il README: l'aggiornamento su Android con l'ultima release
-  // pubblicata. Scarica l'APK, ne controlla l'impronta e lo passa
-  // all'installatore (o alla pagina del permesso). Niente foto: si guarda
-  // il telefono da adb.
+  // Not for the README: the Android update with the latest published
+  // release. It downloads the APK, checks its fingerprint and hands it to
+  // the installer (or to the permission page). No photos: you watch the
+  // phone from adb.
   if (readmeShotsSet == 'apk') {
     final service = ref.read(appUpdateServiceProvider);
     final release = await service.latest();
@@ -82,12 +82,12 @@ Future<void> runReadmeShots(WidgetRef ref) async {
             }
           },
         );
-        debugPrint('readme: apk esito $outcome');
+        debugPrint('readme: apk outcome $outcome');
       } catch (e) {
-        debugPrint('readme: apk errore $e');
+        debugPrint('readme: apk error $e');
       }
     }
-    debugPrint('readme: fatto');
+    debugPrint('readme: done');
     return;
   }
 
@@ -111,18 +111,17 @@ Future<void> runReadmeShots(WidgetRef ref) async {
   NavigatorState tab(int i) => tabNavigatorKeys[i].currentState!;
   void select(int i) => ref.read(navTabProvider.notifier).select(i);
 
-  // Le copertine e la sessione ripristinata hanno bisogno di qualche
-  // secondo per arrivare.
+  // The covers and the restored session need a few seconds to arrive.
   await settle(6000);
 
-  // Sempre lo stesso brano, qualunque cosa si stia ascoltando: le foto del
-  // README devono andare d'accordo fra loro, e l'accento viene da lui. A un
-  // minuto: a pochi secondi dall'inizio il testo mostra i crediti, e la
-  // barra d'avanzamento e' vuota.
+  // Always the same track, whatever is being played: the README photos must
+  // go well together, and the accent comes from it. At one minute: a few
+  // seconds from the start the lyrics show the credits, and the progress
+  // bar is empty.
   const at = Duration(seconds: 62);
   final player = ref.read(playerProvider.notifier);
-  // Prima di tutto: niente di quello che succede qui finisce nella sessione
-  // salvata, nemmeno se il brano non si trova o una foto sposta il punto.
+  // First of all: nothing that happens here ends up in the saved session,
+  // not even if the track isn't found or a photo moves the position.
   player.debugStopPersisting();
   final storage = ref.read(storageServiceProvider);
   bool isStar(Track t) =>
@@ -131,7 +130,7 @@ Future<void> runReadmeShots(WidgetRef ref) async {
     ...storage.recentlyPlayed,
     ...storage.favorites,
   ].where(isStar).firstOrNull;
-  // Uscito dalla cronologia: lo si cerca, come farebbe chiunque.
+  // Gone from the history: we search for it, as anyone would.
   if (star == null) {
     try {
       final found = await ref
@@ -139,19 +138,19 @@ Future<void> runReadmeShots(WidgetRef ref) async {
           .search('$readmeShotsTrack $readmeShotsArtist');
       star = found.songs.where(isStar).firstOrNull;
     } catch (e) {
-      debugPrint('readme: ricerca fallita: $e');
+      debugPrint('readme: search failed: $e');
     }
   }
   if (star != null) {
     player.debugStageForShots(star, at);
   } else {
-    debugPrint('readme: "$readmeShotsTrack" non trovato');
+    debugPrint('readme: "$readmeShotsTrack" not found');
     await player.seek(at);
   }
   await settle(3000);
 
-  // Non per il README: la pagina di tutte le categorie, per guardare le
-  // tessere Browse quando si ritoccano.
+  // Not for the README: the page of all categories, to look at the Browse
+  // tiles when they are touched up.
   if (readmeShotsSet == 'browse') {
     select(NavTabController.search);
     tab(
@@ -159,13 +158,13 @@ Future<void> runReadmeShots(WidgetRef ref) async {
     ).push(MaterialPageRoute<void>(builder: (_) => const CategoriesScreen()));
     await settle(8000);
     await shot('browse');
-    debugPrint('readme: fatto');
+    debugPrint('readme: done');
     return;
   }
 
-  // Non per il README: la barra delle schede a meta' viaggio e il filo di
-  // avanzamento preso e trascinato, con eventi di puntatore finti (il
-  // mouse vero resta dov'e').
+  // Not for the README: the tab bar halfway through and the progress hairline
+  // grabbed and dragged, with fake pointer events (the real mouse stays
+  // where it is).
   if (readmeShotsSet == 'tabs') {
     select(NavTabController.home);
     await settle(1500);
@@ -178,8 +177,8 @@ Future<void> runReadmeShots(WidgetRef ref) async {
     await settle(1200);
     await shot('tabs_end');
 
-    // Il dito: giu' su Home, striscia su Search e poi su Library, su;
-    // poi tenuto premuto sulla copertina e trascinato a destra.
+    // The finger: down on Home, swipe to Search and then to Library, up;
+    // then held down on the cover and dragged to the right.
     final bar = _find<WordTabBar>();
     if (bar != null) {
       final box = bar.renderObject! as RenderBox;
@@ -248,7 +247,7 @@ Future<void> runReadmeShots(WidgetRef ref) async {
       ], shotAt: 'tabs_slide');
       await settle(1200);
       await shot('tabs_slid');
-      // Un mouse che passa sopra il giro: la lente.
+      // A mouse passing over the row: the lens.
       const mouse = 990;
       final hoverAt = c + const Offset(70, -10);
       g.handlePointerEvent(
@@ -283,16 +282,16 @@ Future<void> runReadmeShots(WidgetRef ref) async {
       await settle(800);
       await shot('tabs_after');
     } else {
-      debugPrint('readme: barra non trovata');
+      debugPrint('readme: bar not found');
     }
-    debugPrint('readme: fatto');
+    debugPrint('readme: done');
     return;
   }
 
-  // Non per il README: i video nella ricerca e la sala del videoclip. La
-  // misura della finestra la decide chi lancia l'app (vedi
-  // CROCUTA_WINDOW_SIZE in MainFlutterWindow.swift): larga e' la sala, a
-  // misura di telefono la colonna.
+  // Not for the README: the videos in search and the music-video hall. The
+  // window size is decided by whoever launches the app (see
+  // CROCUTA_WINDOW_SIZE in MainFlutterWindow.swift): wide is the hall,
+  // phone-sized is the column.
   if (readmeShotsSet == 'video') {
     final search = ref.read(searchProvider.notifier);
     select(NavTabController.search);
@@ -304,12 +303,12 @@ Future<void> runReadmeShots(WidgetRef ref) async {
     await settle(7000);
     await shot('v_search_after');
     if (videos.isEmpty) {
-      debugPrint('readme: nessun video trovato');
-      debugPrint('readme: fatto');
+      debugPrint('readme: no video found');
+      debugPrint('readme: done');
       return;
     }
-    // Il primo che si apre davvero: senza l'accesso a YouTube quelli con
-    // un limite d'eta' (il videoclip ufficiale, qui) non si aprono.
+    // The first one that really opens: without YouTube sign-in the ones with
+    // an age limit (the official music video, here) don't open.
     final service = ref.read(youtubeServiceProvider);
     var pick = videos.first;
     for (final v in videos.take(5)) {
@@ -319,8 +318,8 @@ Future<void> runReadmeShots(WidgetRef ref) async {
       }
     }
     debugPrint('readme: video ${pick.id} ${pick.title}');
-    // Uno che non si apre: la pagina dev'essere il player, copertina e
-    // comandi, senza scritte.
+    // One that doesn't open: the page must be the player, cover and
+    // controls, with no captions.
     if (pick.id != videos.first.id) {
       unawaited(
         VideoScreen.open(rootNavigatorKey.currentContext!, videos.first),
@@ -330,8 +329,8 @@ Future<void> runReadmeShots(WidgetRef ref) async {
       root().pop();
       await settle(1000);
     }
-    // Il video come brano in ascolto, seguito dalla coda di prima: cosi' la
-    // sala ha un "dopo" da proporre.
+    // The video as the track playing, followed by the previous queue: that
+    // way the hall has an "after" to offer.
     player.debugStageForShots(pick, Duration.zero);
     await settle(1000);
     unawaited(VideoScreen.open(rootNavigatorKey.currentContext!, pick));
@@ -339,7 +338,7 @@ Future<void> runReadmeShots(WidgetRef ref) async {
     await shot('v_loading');
     await settle(12000);
     await shot('v_full');
-    // Un mouse che passa: i comandi tornano.
+    // A mouse passing: the controls come back.
     final g = GestureBinding.instance;
     final size = rootNavigatorKey.currentContext!.size!;
     final at = Offset(size.width / 2, size.height / 2);
@@ -366,7 +365,7 @@ Future<void> runReadmeShots(WidgetRef ref) async {
         kind: PointerDeviceKind.mouse,
       ),
     );
-    // Alla fine: il prossimo, col conto alla rovescia.
+    // At the end: the next one, with the countdown.
     final seek = VideoScreen.debugSeek;
     if (seek != null) {
       final total = pick.duration ?? const Duration(minutes: 2);
@@ -376,20 +375,19 @@ Future<void> runReadmeShots(WidgetRef ref) async {
     }
     root().pop();
     await settle(800);
-    debugPrint('readme: fatto');
+    debugPrint('readme: done');
     return;
   }
 
-  // Non per il README: le copertine in rilievo, nel player e sulla pagina
-  // di un artista (il soggetto si calcola al primo sguardo, poi e' in
-  // cache).
+  // Not for the README: the raised covers, in the player and on an artist
+  // page (the subject is computed at first sight, then it is cached).
   if (readmeShotsSet == 'depth') {
-    // Un brano scelto da chi lancia le foto (README_SHOTS_QUERY), se c'e'.
+    // A track chosen by whoever launches the photos (README_SHOTS_QUERY), if any.
     const query = String.fromEnvironment('README_SHOTS_QUERY');
     if (query.isNotEmpty) {
       final found = await ref.read(youtubeServiceProvider).search(query);
       final t = found.songs.firstOrNull;
-      debugPrint('readme: brano ${t?.title}');
+      debugPrint('readme: track ${t?.title}');
       if (t != null) player.debugStageForShots(t, const Duration(seconds: 30));
       await settle(3000);
       await shot('d_home');
@@ -400,7 +398,7 @@ Future<void> runReadmeShots(WidgetRef ref) async {
     root().pop();
     await settle(900);
     final artistId = ref.read(playerProvider).current?.artistId;
-    debugPrint('readme: artista $artistId');
+    debugPrint('readme: artist $artistId');
     if (artistId != null) {
       select(NavTabController.home);
       tab(NavTabController.home).push(
@@ -423,19 +421,19 @@ Future<void> runReadmeShots(WidgetRef ref) async {
       await settle(12000);
       await shot('d_artist_${a.$2.split(' ').first.toLowerCase()}');
     }
-    debugPrint('readme: fatto');
+    debugPrint('readme: done');
     return;
   }
 
-  // Non per il README: gli aggiornamenti. Il controllo dalle impostazioni
-  // (questa e' l'ultima versione: lo dice), poi l'avviso come apparirebbe
-  // per l'ultima release, fotografato e chiuso.
+  // Not for the README: the updates. The check from settings (this is the
+  // latest version: it says so), then the notice as it would appear for
+  // the latest release, photographed and dismissed.
   if (readmeShotsSet == 'update') {
     await checkForUpdates(ref, manual: true);
     await settle(1500);
     await shot('u_toast');
     final release = await ref.read(appUpdateServiceProvider).latest();
-    debugPrint('readme: update ultima ${release?.version} ${release?.pageUrl}');
+    debugPrint('readme: update latest ${release?.version} ${release?.pageUrl}');
     if (release != null) {
       unawaited(offerUpdate(ref, release));
       await settle(1500);
@@ -443,12 +441,12 @@ Future<void> runReadmeShots(WidgetRef ref) async {
       root().pop(null);
       await settle(800);
     }
-    debugPrint('readme: fatto');
+    debugPrint('readme: done');
     return;
   }
 
-  // Non per il README: la barra di avanzamento presa col mouse mentre il
-  // brano suona (muto), piu' volte, per vedere se a volte non risponde.
+  // Not for the README: the progress bar grabbed with the mouse while the
+  // track plays (muted), several times, to see whether it sometimes doesn't respond.
   if (readmeShotsSet == 'seek') {
     final g = GestureBinding.instance;
     await player.setVolume(0);
@@ -474,7 +472,7 @@ Future<void> runReadmeShots(WidgetRef ref) async {
       for (var k = 0; k < count; k++) {
         final r = seekRect();
         if (r == null) {
-          debugPrint('readme: seek nessuna barra');
+          debugPrint('readme: seek no bar');
           break;
         }
         final before = ref.read(playerProvider).position;
@@ -523,10 +521,10 @@ Future<void> runReadmeShots(WidgetRef ref) async {
         final target = dur * ((at.dx - r.left) / r.width);
         final moved = (after - target).abs() < const Duration(seconds: 4);
         debugPrint(
-          'readme: seek $round/$k ${k % 3 != 2 ? 'trascina' : 'clic'} a '
-          '${(at.dx - r.left) / r.width} -> prima $before dopo $after di $dur '
+          'readme: seek $round/$k ${k % 3 != 2 ? 'drag' : 'click'} at '
+          '${(at.dx - r.left) / r.width} -> before $before after $after of $dur '
           'mixing ${ref.read(playerProvider).mixing} '
-          '${moved ? 'OK' : 'NON SI SPOSTA'}',
+          '${moved ? 'OK' : 'DOES NOT MOVE'}',
         );
         g.handlePointerEvent(
           PointerRemovedEvent(pointer: id, position: at, kind: mouse),
@@ -536,9 +534,9 @@ Future<void> runReadmeShots(WidgetRef ref) async {
     }
 
     await attempts('avvio', 4);
-    // Il caso segnalato: il brano entrato con un mix di AutoMix. Si porta
-    // il brano a meno di un minuto dalla fine, si aspetta che il mix parta
-    // e finisca, e si riprova la barra.
+    // The reported case: the track entered with an AutoMix mix. The track is
+    // brought to under a minute from the end, we wait for the mix to start
+    // and end, and the bar is tried again.
     final hadAutomix = ref.read(playerProvider).automix;
     if (!hadAutomix) player.toggleAutomix();
     for (var m = 0; m < 3; m++) {
@@ -550,13 +548,13 @@ Future<void> runReadmeShots(WidgetRef ref) async {
           DateTime.now().isBefore(until)) {
         await settle(250);
       }
-      debugPrint('readme: mix $m partito ${ref.read(playerProvider).mixing}');
+      debugPrint('readme: mix $m started ${ref.read(playerProvider).mixing}');
       while (ref.read(playerProvider).mixing &&
           DateTime.now().isBefore(until)) {
         await settle(250);
       }
       debugPrint(
-        'readme: mix $m finito, ora ${ref.read(playerProvider).current?.title}',
+        'readme: mix $m finished, now ${ref.read(playerProvider).current?.title}',
       );
       await settle(1500);
       await attempts('dopo mix $m', 5);
@@ -564,16 +562,16 @@ Future<void> runReadmeShots(WidgetRef ref) async {
     if (!hadAutomix) player.toggleAutomix();
     await player.toggle();
     root().pop();
-    debugPrint('readme: fatto');
+    debugPrint('readme: done');
     return;
   }
 
-  // Non per il README: le barre (avanzamento e volume) a riposo, col mouse
-  // sopra e tenute col dito, con eventi di puntatore finti.
+  // Not for the README: the bars (progress and volume) at rest, with the
+  // mouse over and held with the finger, with fake pointer events.
   if (readmeShotsSet == 'sliders') {
     final g = GestureBinding.instance;
     Rect? rectOf(String seed) {
-      // L'ultima: quella della pagina in cima (la tana sotto ha la sua).
+      // The last one: the page's at the top (the lair below has its own).
       Rect? hit;
       for (final e in _findAll<SpotSlider>()) {
         if ((e.widget as SpotSlider).seed != seed) continue;
@@ -581,7 +579,7 @@ Future<void> runReadmeShots(WidgetRef ref) async {
         if (box is! RenderBox || !box.attached) continue;
         hit = box.localToGlobal(Offset.zero) & box.size;
       }
-      debugPrint('readme: barra $seed $hit');
+      debugPrint('readme: bar $seed $hit');
       return hit;
     }
 
@@ -597,7 +595,7 @@ Future<void> runReadmeShots(WidgetRef ref) async {
       g.handlePointerEvent(
         PointerDownEvent(pointer: id, position: a, kind: touch),
       );
-      // Col delta: e' lui che il riconoscitore del trascinamento somma.
+      // With the delta: that is what the drag recognizer sums.
       var last = a;
       for (var i = 1; i <= 10; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 25));
@@ -664,11 +662,11 @@ Future<void> runReadmeShots(WidgetRef ref) async {
         math.min(0.97, volume / 100) - 0.25,
         's_drag_volume',
       );
-      // Il volume si salva: si rimette quello di prima.
+      // The volume is saved: the previous one is put back.
       ref.read(playerProvider.notifier).setVolume(volume);
     }
-    // Il mix: prima il segno di dove partira', poi in corso. Il brano
-    // torna dov'era: le prese di prima l'hanno spostato.
+    // The mix: first the sign of where it will start, then in progress. The
+    // track goes back to where it was: the previous grabs moved it.
     if (star != null) player.debugStageForShots(star, at);
     player.debugMixForShots();
     await settle(1500);
@@ -699,7 +697,7 @@ Future<void> runReadmeShots(WidgetRef ref) async {
     select(NavTabController.home);
     await settle(1500);
     await shot('s_home');
-    debugPrint('readme: fatto');
+    debugPrint('readme: done');
     return;
   }
 
@@ -707,7 +705,7 @@ Future<void> runReadmeShots(WidgetRef ref) async {
     select(NavTabController.home);
     await settle();
     await shot('wide');
-    debugPrint('readme: fatto');
+    debugPrint('readme: done');
     return;
   }
 
@@ -753,10 +751,10 @@ Future<void> runReadmeShots(WidgetRef ref) async {
     root().pop();
     await settle(900);
   }
-  debugPrint('readme: fatto');
+  debugPrint('readme: done');
 }
 
-/// Tutti gli elementi dell'albero con un widget di tipo [T].
+/// All the elements of the tree with a widget of type [T].
 List<Element> _findAll<T extends Widget>() {
   final hits = <Element>[];
   void visit(Element e) {
@@ -768,7 +766,7 @@ List<Element> _findAll<T extends Widget>() {
   return hits;
 }
 
-/// Il primo elemento dell'albero con un widget di tipo [T].
+/// The first element of the tree with a widget of type [T].
 Element? _find<T extends Widget>() {
   Element? hit;
   void visit(Element e) {

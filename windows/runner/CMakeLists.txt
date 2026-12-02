@@ -35,11 +35,11 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")
 # dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)
 target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib")
-# I controlli multimediali di Windows (now_playing.cpp), con C++/WinRT.
+# Windows media controls (now_playing.cpp), with C++/WinRT.
 target_link_libraries(${BINARY_NAME} PRIVATE "windowsapp.lib")
-# Gli header di C++/WinRT di alcuni Windows SDK (10.0.19041) danno avvisi
-# dentro base.h (C4458, un nome che ne nasconde un altro): con /WX
-# fermerebbero la build. Spenti solo per questo file.
+# The C++/WinRT headers of some Windows SDKs (10.0.19041) give warnings
+# inside base.h (C4458, a name hiding another one): with /WX they
+# would stop the build. Turned off only for this file.
 set_source_files_properties("now_playing.cpp" PROPERTIES COMPILE_OPTIONS "/wd4458")
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 

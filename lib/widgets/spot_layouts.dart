@@ -6,7 +6,7 @@ import '../design/app_theme.dart';
 import 'content_width.dart';
 import 'thumbnail.dart';
 
-/// Una voce del manto: copertina, didascalia, cosa fa il tocco.
+/// An entry of the spread: cover, caption, what the tap does.
 class CoatItem {
   final String imageUrl;
   final String title;
@@ -23,25 +23,25 @@ class CoatItem {
   });
 }
 
-/// Le copertine disposte come le macchie di un manto.
+/// Covers laid out like the spots of a coat.
 ///
-/// Due file sfalsate di mezza colonna, con macchie di misure diverse: la
-/// seconda fila si incastra negli spazi della prima invece di starle sotto
-/// in righe e colonne. E' la sezione che dice "Macchia" appena si apre la
-/// Home, quindi la disposizione e' fissa (le misure seguono un ritmo, non il
-/// caso) e cambia solo la larghezza delle colonne.
+/// Two rows offset by half a column, with blobs of different sizes: the
+/// second row fits into the gaps of the first instead of sitting under it
+/// in rows and columns. It is the section that says "Blob" as soon as Home
+/// opens, so the layout is fixed (the sizes follow a rhythm, not
+/// chance) and only the column width changes.
 ///
-/// Se le colonne a misura piena non ci stanno — il telefono — il manto
-/// scorre di lato invece di rimpicciolirsi.
+/// If full-size columns don't fit — the phone — the spread
+/// scrolls sideways instead of shrinking.
 class SpotCoat extends StatelessWidget {
   final List<CoatItem> items;
 
-  /// La larghezza di una colonna sotto la quale il manto smette di
-  /// stringersi e comincia a scorrere.
+  /// The width of a column below which the spread stops
+  /// shrinking and starts scrolling.
   final double minColumn;
 
-  /// Quella oltre la quale non si allarga piu': su un monitor grande nove
-  /// copertine larghe trecento pixel diventano un muro.
+  /// The one beyond which it no longer widens: on a big monitor nine
+  /// covers three hundred pixels wide become a wall.
   final double maxColumn;
 
   const SpotCoat({
@@ -51,12 +51,12 @@ class SpotCoat extends StatelessWidget {
     this.maxColumn = 230,
   });
 
-  /// Il ritmo delle misure: grande, piccola, media... mai due uguali vicine.
+  /// The rhythm of the sizes: big, small, medium... never two equal ones adjacent.
   static const _sizes = [1.0, 0.74, 0.9, 0.68, 0.96, 0.8, 0.7, 0.92, 0.78];
 
-  /// Quanto ogni macchia scende dalla cima della sua fila, in frazioni della
-  /// colonna: le piccole stanno piu' in basso, cosi' le didascalie non
-  /// formano una riga dritta.
+  /// How far each blob drops from the top of its row, as a fraction of the
+  /// column: the small ones sit lower, so the captions don't
+  /// form a straight line.
   static const _drop = [0.0, 0.16, 0.04, 0.2, 0.0, 0.1, 0.18, 0.02, 0.12];
 
   static const double _caption = 50;
@@ -75,7 +75,7 @@ class SpotCoat extends StatelessWidget {
         final scrolls = fit < minColumn;
         final width = col * (top + 0.5);
 
-        // Prima fila sulle colonne intere, seconda a meta' fra due.
+        // First row on whole columns, second halfway between two.
         final placed = <({Offset at, double size, CoatItem item})>[];
         var rowOneBottom = 0.0;
         for (var i = 0; i < items.length; i++) {
@@ -93,7 +93,7 @@ class SpotCoat extends StatelessWidget {
             rowOneBottom = math.max(rowOneBottom, dy + size + _caption);
           }
         }
-        // La seconda fila sale un poco dentro la prima: e' l'incastro.
+        // The second row rises a little into the first: that is the fit.
         final rowTwoTop = rowOneBottom - col * 0.14;
         var height = rowOneBottom;
         for (var i = top; i < placed.length; i++) {
@@ -188,9 +188,9 @@ class _CoatSpotState extends State<_CoatSpot> {
   }
 }
 
-/// La didascalia sotto una macchia: titolo chiaro, riga sotto nel colore
-/// del brano spento. Centrata, perche' la macchia non ha un bordo sinistro
-/// a cui allinearsi.
+/// The caption under a blob: light title, line below in the muted
+/// track color. Centered, because the blob has no left edge
+/// to align to.
 class CoatCaption extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -235,14 +235,14 @@ class CoatCaption extends StatelessWidget {
   }
 }
 
-/// Un grappolo: tre copertine come tre macchie vicine, una grande e due
-/// piccole. E' la faccia di una raccolta — un mix, una stazione, una
-/// playlist — che non ha una copertina sua ma e' fatta di altre.
+/// A cluster: three covers like three nearby blobs, one big and two
+/// small. It is the face of a collection — a mix, a station, a
+/// playlist — that has no cover of its own but is made of others.
 class SpotCluster extends StatelessWidget {
   final List<String> urls;
   final double size;
 
-  /// Un segno al centro della macchia grande (l'icona di un mix).
+  /// A mark at the center of the big blob (a mix's icon).
   final Widget? badge;
 
   const SpotCluster({
@@ -297,17 +297,17 @@ class SpotCluster extends StatelessWidget {
   }
 }
 
-/// Una griglia lunga (gli album della libreria, le uscite) disposta come un
-/// manto: le colonne dispari scendono di mezza macchia e le macchie cambiano
-/// un poco misura, cosi' seicento album non diventano un foglio a quadretti.
-/// Resta una griglia — si scorre e si cerca con l'occhio per colonne — ma
-/// non si legge piu' come una tabella.
+/// A long grid (the library's albums, the new releases) laid out like a
+/// coat: odd columns drop by half a blob and the blobs change
+/// size a little, so six hundred albums don't become a checkered sheet.
+/// It stays a grid — you scroll and scan by columns with the eye — but
+/// no longer reads as a table.
 class SpotGrid extends StatelessWidget {
   final int itemCount;
   final CoatItem Function(int index) itemAt;
   final EdgeInsets padding;
 
-  /// La larghezza a cui puntano le colonne.
+  /// The width the columns aim for.
   final double targetColumn;
 
   const SpotGrid({
@@ -390,9 +390,9 @@ class _GridSpotState extends State<_GridSpot> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            // La macchia sta in basso a sinistra del suo quadrato: le
-            // didascalie restano allineate fra loro anche se le macchie
-            // cambiano misura.
+            // The blob sits at the bottom left of its square: the
+            // captions stay aligned with each other even if the blobs
+            // change size.
             SizedBox(
               width: widget.width,
               height: widget.width,

@@ -42,9 +42,9 @@ List<Track> tracks(int n) => [
 ];
 
 void main() {
-  test('due link alla stessa sezione sono lo stesso link', () {
-    // E' la chiave di un provider family: con la sola identita' una pagina
-    // artista ricaricata rifarebbe una richiesta gia' fatta.
+  test('two links to the same section are the same link', () {
+    // It's the key of a provider family: with identity alone a reloaded
+    // artist page would redo a request already made.
     const a = SectionLink(title: 'Singles', browseId: 'X', params: 'p');
     const b = SectionLink(title: 'Altro nome', browseId: 'X', params: 'p');
     expect(a, b);
@@ -54,9 +54,7 @@ void main() {
     expect(a, isNot(diverso));
   });
 
-  testWidgets('la sezione di copertine e una griglia, non un carosello', (
-    tester,
-  ) async {
+  testWidgets('the covers section is a grid, not a carousel', (tester) async {
     await capture(
       tester,
       const SectionScreen(link: singles),
@@ -70,8 +68,8 @@ void main() {
     );
 
     expect(find.byType(SpotGrid), findsOneWidget);
-    // Il titolo grande, nella pagina: quello piccolo in cima e' una
-    // seconda copia, che compare solo scorrendo.
+    // The big title, in the page: the small one at the top is a
+    // second copy, which appears only when scrolling.
     expect(
       find.descendant(
         of: find.byType(LargeTitle),
@@ -80,10 +78,10 @@ void main() {
       findsOneWidget,
     );
 
-    // Due per riga su un telefono: la seconda accanto alla prima, la terza
-    // va a capo sotto la prima. E' la differenza col carosello, dove
-    // scorrevano tutte di lato. Le colonne sono sfalsate (il manto), quindi
-    // la seconda sta un poco piu' in basso della prima, ma sopra la terza.
+    // Two per row on a phone: the second next to the first, the third
+    // wraps below the first. That's the difference from the carousel, where
+    // they all scrolled sideways. The columns are staggered (the coat), so
+    // the second sits slightly lower than the first, but above the third.
     final r0 = tester.getRect(find.text('Release 0'));
     final r1 = tester.getRect(find.text('Release 1'));
     final r2 = tester.getRect(find.text('Release 2'));
@@ -94,7 +92,7 @@ void main() {
     expect(r2.left, closeTo(r0.left, 1));
   });
 
-  testWidgets('la sezione di brani e un elenco completo', (tester) async {
+  testWidgets('the songs section is a complete list', (tester) async {
     await capture(
       tester,
       const SectionScreen(link: songs),
@@ -107,8 +105,8 @@ void main() {
       ],
     );
 
-    // Il titolo grande, nella pagina: quello piccolo in cima e' una
-    // seconda copia, che compare solo scorrendo.
+    // The big title, in the page: the small one at the top is a
+    // second copy, which appears only when scrolling.
     expect(
       find.descendant(
         of: find.byType(LargeTitle),
@@ -117,7 +115,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.byType(TrackTile), findsWidgets);
-    // In cima ci sono i primi, non i soliti cinque dell'anteprima.
+    // At the top are the first ones, not the usual five of the preview.
     expect(find.text('Song 0'), findsOneWidget);
     expect(find.text('Song 6'), findsOneWidget);
   });

@@ -4,9 +4,9 @@ import 'package:crocuta/models/artist_names.dart';
 
 void main() {
   group('dedupeFeatGroups', () {
-    test('toglie il gruppo ripetuto che arriva da YouTube Music', () {
-      // Titoli reali: il gruppo e' scritto due volte, la seconda con "e"
-      // al posto della virgola.
+    test('removes the repeated group that comes from YouTube Music', () {
+      // Real titles: the group is written twice, the second time with "e"
+      // instead of the comma.
       expect(
         ArtistNames.dedupeFeatGroups(
           'CLUB TEST (con IvanBi, Diss Gacha) (con IvanBi e Diss Gacha)',
@@ -21,27 +21,27 @@ void main() {
       );
     });
 
-    test('non tocca un titolo con un gruppo solo', () {
+    test('leaves a title with a single group alone', () {
       const one = 'Pura Purissima (con Nerissima Serpe)';
       expect(ArtistNames.dedupeFeatGroups(one), one);
       expect(ArtistNames.dedupeFeatGroups('MUSICA TRAP'), 'MUSICA TRAP');
     });
 
-    test('non perde nessun nome', () {
-      // Il secondo gruppo nomina qualcuno che il primo non nomina: va
-      // tenuto, altrimenti un artista sparirebbe dal titolo.
+    test('loses no name', () {
+      // The second group names someone the first doesn't: it must be
+      // kept, otherwise an artist would vanish from the title.
       const both = 'Brano (con Tizio, Caio) (feat. Sempronio)';
       expect(ArtistNames.dedupeFeatGroups(both), both);
     });
 
-    test('toglie anche un gruppo contenuto in uno precedente', () {
+    test('also removes a group contained in an earlier one', () {
       expect(
         ArtistNames.dedupeFeatGroups('Brano (con Tizio, Caio) (feat. Tizio)'),
         'Brano (con Tizio, Caio)',
       );
     });
 
-    test('ignora maiuscole e forma del separatore', () {
+    test('ignores case and separator form', () {
       expect(
         ArtistNames.dedupeFeatGroups(
           'Brano (feat. Tizio & Caio) (CON caio, TIZIO)',
@@ -50,7 +50,7 @@ void main() {
       );
     });
 
-    test('non lascia spazi doppi', () {
+    test('leaves no double spaces', () {
       final out = ArtistNames.dedupeFeatGroups(
         'Brano (con Tizio) (con Tizio) finale',
       );
@@ -58,9 +58,9 @@ void main() {
       expect(out.contains('  '), isFalse);
     });
 
-    test('gli ospiti restano leggibili dopo la pulizia', () {
-      // La deduplica non deve rendere invisibile un artista a chi legge il
-      // titolo per costruire i collegamenti.
+    test('guests stay readable after cleanup', () {
+      // Deduplication must not make an artist invisible to whoever reads
+      // the title to build the links.
       final clean = ArtistNames.dedupeFeatGroups(
         'CLUB TEST (con IvanBi, Diss Gacha) (con IvanBi e Diss Gacha)',
       );

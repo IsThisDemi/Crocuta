@@ -13,7 +13,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
-        // Solo quando l'app si chiude davvero, non a ogni rotazione.
+        // Only when the app really closes, not on every rotation.
         if (isFinishing) NowPlaying.detach()
         super.onDestroy()
     }

@@ -12,7 +12,7 @@ class EqBand {
 
   const EqBand({required this.frequency, this.gain = 0});
 
-  /// "32", "1K", "16K": come le scrive l'equalizzatore di Musica sul Mac.
+  /// "32", "1K", "16K": as written by the Music app's equalizer on the Mac.
   String get label => frequency >= 1000
       ? '${(frequency / 1000).toStringAsFixed(0)}K'
       : frequency.toStringAsFixed(0);
@@ -21,7 +21,7 @@ class EqBand {
       EqBand(frequency: frequency, gain: gain ?? this.gain);
 }
 
-/// Un preset: un guadagno per banda. [custom] se l'hai salvato tu.
+/// A preset: one gain per band. [custom] if you saved it yourself.
 class EqPreset {
   final String name;
   final List<double> gains;
@@ -44,11 +44,11 @@ class EqPreset {
   );
 }
 
-/// Le dieci bande dell'equalizzatore di Apple, un'ottava l'una.
+/// The ten bands of Apple's equalizer, one octave each.
 ///
-/// Erano cinque, con una sola banda per tutti i bassi a 60 Hz: il sub e il
-/// corpo di una cassa si muovevano insieme, e non si poteva togliere il
-/// rimbombo senza togliere anche la botta.
+/// There used to be five, with a single band for all the bass at 60 Hz: the
+/// sub and the body of a kick moved together, and you couldn't remove the
+/// rumble without also removing the punch.
 const eqFrequencies = <double>[
   32,
   64,
@@ -62,11 +62,11 @@ const eqFrequencies = <double>[
   16000,
 ];
 
-/// I preset, con i nomi e la forma di quelli di Apple Music.
+/// The presets, with the names and shape of Apple Music's.
 ///
-/// I valori sono ricostruiti sulle curve di iTunes, dove si potevano
-/// leggere banda per banda; Apple non li pubblica, quindi sono una buona
-/// approssimazione, non una copia al decimo di decibel.
+/// The values are reconstructed from the iTunes curves, where they could be
+/// read band by band; Apple doesn't publish them, so they're a good
+/// approximation, not a copy to the tenth of a decibel.
 const List<EqPreset> eqPresets = [
   EqPreset(name: 'Flat', gains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
   EqPreset(name: 'Acoustic', gains: [5, 5, 4, 1, 2, 2, 3.5, 4, 3.5, 2]),
@@ -120,12 +120,11 @@ const List<EqPreset> eqPresets = [
   ),
 ];
 
-/// Porta le vecchie impostazioni a cinque bande sulle dieci nuove.
+/// Maps the old five-band settings onto the ten new ones.
 ///
-/// Ogni banda nuova prende il valore della vecchia piu' vicina in ottave:
-/// la curva che avevi resta la stessa, solo disegnata piu' fitta. Senza,
-/// l'aggiornamento avrebbe azzerato l'equalizzatore di chi l'aveva
-/// regolato.
+/// Each new band takes the value of the nearest old one in octaves: the
+/// curve you had stays the same, just drawn denser. Without it, the update
+/// would have zeroed the equalizer of anyone who had adjusted it.
 List<double> gainsFromFiveBands(List<double> old) {
   const oldFreqs = [60.0, 250.0, 1000.0, 4000.0, 12000.0];
   double octaves(double a, double b) => (math.log(a / b) / math.ln2).abs();
@@ -137,17 +136,17 @@ List<double> gainsFromFiveBands(List<double> old) {
   ];
 }
 
-/// Lo stato dell'equalizzatore.
+/// The state of the equalizer.
 class EqState {
   final List<EqBand> bands;
 
-  /// Guadagno applicato prima delle bande, in dB. Serve a lasciare spazio
-  /// quando si alza qualcosa: sei decibel sui bassi sopra un master gia'
-  /// al massimo fanno saturare i picchi, e si sente gracchiare.
+  /// Gain applied before the bands, in dB. It leaves headroom when
+  /// something is raised: six decibels of bass on top of an already maxed
+  /// master make the peaks clip, and you hear crackling.
   final double preamp;
 
-  /// Spento, l'audio passa com'e', ma le regolazioni restano: e' il modo
-  /// di confrontare con e senza, invece di doverle rifare.
+  /// Off, the audio passes as is, but the adjustments are kept: it's the way
+  /// to compare with and without, instead of having to redo them.
   final bool enabled;
 
   final List<EqPreset> customPresets;
@@ -169,12 +168,12 @@ class EqState {
 
   bool get isFlat => bands.every((b) => b.gain == 0);
 
-  /// L'audio arriva al player cosi' com'e'.
+  /// The audio reaches the player as is.
   bool get isBypassed => !enabled || (isFlat && preamp == 0);
 
   List<EqPreset> get allPresets => [...eqPresets, ...customPresets];
 
-  /// Il preset che corrisponde alle bande, o null se non ce n'e' uno.
+  /// The preset that matches the bands, or null if there is none.
   EqPreset? get activePreset {
     for (final p in allPresets) {
       if (p.gains.length != bands.length) continue;
@@ -202,16 +201,16 @@ class EqState {
     customPresets: customPresets ?? this.customPresets,
   );
 
-  /// La catena di filtri per libmpv. Vuota se non c'e' niente da fare.
+  /// The filter chain for libmpv. Empty if there is nothing to do.
   ///
-  /// Solo le bande: il preamplificatore non e' un filtro, lo applica il
-  /// player al suo volume. Il filtro `volume`, nudo o dentro `lavfi`, in
-  /// questo libmpv non esiste e rifiutava la catena intera — "Audio filter
-  /// initialized failed", e il brano non suonava piu'.
+  /// Bands only: the preamp is not a filter, the player applies it to its
+  /// volume. The `volume` filter, bare or inside `lavfi`, doesn't exist in
+  /// this libmpv and it rejected the whole chain — "Audio filter
+  /// initialized failed", and the song stopped playing.
   ///
-  /// Bande di un'ottava (`t=o:w=1`), come un equalizzatore grafico: prima
-  /// era un Q fisso, che su bande a due ottave di distanza lasciava buchi
-  /// fra l'una e l'altra.
+  /// One-octave bands (`t=o:w=1`), like a graphic equalizer: before it was a
+  /// fixed Q, which on bands two octaves apart left gaps between one and
+  /// the other.
   String get filterChain {
     if (!enabled || isFlat) return '';
     final graph = [
@@ -277,8 +276,8 @@ class EqController extends Notifier<EqState> {
 
   Future<void> applyPreset(EqPreset preset) {
     if (preset.gains.length != state.bands.length) return Future.value();
-    // Scegliere un preset e' voler sentire l'equalizzatore: se era spento
-    // si riaccende, altrimenti il tocco non farebbe niente di udibile.
+    // Choosing a preset means wanting to hear the equalizer: if it was off
+    // it turns back on, otherwise the tap would do nothing audible.
     return _set(
       state.copyWith(
         enabled: true,
@@ -297,8 +296,8 @@ class EqController extends Notifier<EqState> {
     ),
   );
 
-  /// Salva le bande attuali come preset tuo. Un nome gia' usato lo
-  /// sostituisce, invece di creare due voci uguali nel menu.
+  /// Saves the current bands as your own preset. A name already in use
+  /// replaces it, instead of creating two identical entries in the menu.
   Future<void> savePreset(String name) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
@@ -325,12 +324,12 @@ class EqController extends Notifier<EqState> {
     [for (final p in state.customPresets) p.toJson()],
   );
 
-  /// Riapplica l'EQ al player attivo. Serve dopo uno scambio di player
-  /// durante il crossfade: il filtro era impostato su quello uscente.
+  /// Reapplies the EQ to the active player. Needed after a player swap
+  /// during the crossfade: the filter was set on the outgoing one.
   Future<void> reapply() => _apply();
 
-  /// La catena la costruisce il player, che ci mette anche AutoMix e la
-  /// applica a entrambi i suoi player: qui basta dirgli che e' cambiata.
+  /// The chain is built by the player, which also adds AutoMix and
+  /// applies it to both its players: here it's enough to tell it it changed.
   Future<void> _apply() async {
     try {
       await ref.read(playerProvider.notifier).refreshFilters();

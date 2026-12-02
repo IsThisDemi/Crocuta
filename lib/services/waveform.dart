@@ -2,28 +2,28 @@ import 'dart:math' as math;
 
 import 'beat_analysis.dart';
 
-/// Quanti valori al secondo ha l'onda di [waveformOf].
+/// How many values per second the wave from [waveformOf] has.
 const double waveformRate = 8;
 
-/// L'onda di un brano per la barra di avanzamento: [waveformRate] valori al
-/// secondo, 0-1, dall'inizio alla fine.
+/// A track's wave for the progress bar: [waveformRate] values per
+/// second, 0-1, from start to end.
 ///
-/// Il volume medio non serve: nei brani di oggi, compressi, fra medio e
-/// forte ci sono 2-5 dB, e l'onda usciva tutta alla stessa altezza. Quello
-/// che cambia davvero sono i bassi, che spariscono negli stacchi e nelle
-/// strofe vuote: le sezioni si leggono da loro (pesati piu' di medi e
-/// acuti, e misurati fra il punto piu' piano e il piu' forte del brano).
-/// Dentro ogni sezione, se c'e' l'inviluppo a 30 al secondo
-/// ([BeatGrid.envelope]), i colpi di quell'istante: la cassa che batte o
-/// no, gli attacchi di rullante e charleston. Viene dall'analisi di
-/// AutoMix; vuota per le analisi senza feature.
+/// The average volume is no use: in today's compressed tracks, between
+/// medium and loud there are 2-5 dB, and the wave came out all at the same
+/// height. What really changes is the bass, which vanishes in the breaks
+/// and in the empty verses: sections are read from it (weighted more than
+/// mids and highs, and measured between the quietest and the loudest point
+/// of the track). Inside each section, if there is the 30-per-second
+/// envelope ([BeatGrid.envelope]), the hits of that instant: the kick
+/// beating or not, the snare and hi-hat attacks. It comes from the AutoMix
+/// analysis; empty for analyses without features.
 List<double> waveformOf(BeatGrid grid, {List<double>? envelope}) {
   final b = bandsOf(grid);
   if (b == null) return const [];
   final n = b.low.length;
   final duration = n / BeatGrid.featureRate;
-  // Le sezioni: bassi per sei decimi, medi e acuti per il resto, sul
-  // mezzo secondo e mezzo attorno.
+  // The sections: bass for six tenths, mids and highs for the rest, over
+  // the second and a half around.
   final midHigh = _norm(
     [
       for (var i = 0; i < n; i++)
@@ -71,9 +71,9 @@ List<double> waveformOf(BeatGrid grid, {List<double>? envelope}) {
   ];
 }
 
-/// Bassi, medi e acuti del brano nel tempo, 0-1, a
-/// [BeatGrid.featureRate] valori al secondo: per la barra durante il mix,
-/// dove ognuno si alza e si abbassa come lo lascia passare AutoMix.
+/// Bass, mids and highs of the track over time, 0-1, at
+/// [BeatGrid.featureRate] values per second: for the bar during the mix,
+/// where each one rises and falls as AutoMix lets it through.
 ({List<double> low, List<double> mid, List<double> high, List<double> lowDb})?
 bandsOf(BeatGrid grid) {
   const dims = BeatGrid.featureDims;
@@ -100,15 +100,15 @@ double _pct(List<double> v, double q) {
   return s[((s.length - 1) * q).round()];
 }
 
-/// [v] (in dB) fra il suo [lo]-esimo e il suo [hi]-esimo percentile, a
-/// 0-1, con la curva [gamma] che allarga le differenze in alto. Almeno 6
-/// dB di scarto: in una banda quasi ferma mezzo dB di rumore diventerebbe
-/// un'onda a tutta altezza.
+/// [v] (in dB) between its [lo]-th and its [hi]-th percentile, at
+/// 0-1, with the [gamma] curve that widens the differences at the top. At
+/// least 6 dB of spread: in an almost still band half a dB of noise would
+/// become a full-height wave.
 List<double> _norm(List<double> v, double lo, double hi, double gamma) {
   if (v.isEmpty) return const [];
   final b = _pct(v, hi);
-  // Ancorato in alto: in un brano tutto uguale le parti forti restano
-  // alte, non scendono a meta'.
+  // Anchored at the top: in an all-the-same track the loud parts stay
+  // high, they do not drop to the middle.
   final a = math.min(_pct(v, lo), b - 6.0);
   final span = b - a;
   return [

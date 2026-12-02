@@ -17,7 +17,7 @@ const _track = Track(
   thumbnailUrl: '',
 );
 
-/// Un equalizzatore gia' regolato: piatto non si vedrebbe la curva.
+/// An already-adjusted equalizer: flat, the curve would not show.
 class _FakeEq extends EqController {
   @override
   EqState build() => EqState([
@@ -38,7 +38,7 @@ class _FakeEq extends EqController {
 }
 
 void main() {
-  testWidgets('cattura: equalizzatore', (tester) async {
+  testWidgets('capture: equalizer', (tester) async {
     await capture(
       tester,
       const EqScreen(),
@@ -55,7 +55,7 @@ void main() {
     );
   });
 
-  testWidgets('cattura: equalizzatore su finestra larga', (tester) async {
+  testWidgets('capture: equalizer on a wide window', (tester) async {
     await capture(
       tester,
       const EqScreen(),

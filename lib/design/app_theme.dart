@@ -53,12 +53,12 @@ ThemeData buildAppTheme({Color accent = AppColors.irisBright}) {
     splashFactory: InkSparkle.splashFactory,
     extensions: [AppColorsExt.standard(accent: accent)],
 
-    // Su iPhone lo scorrimento di iOS, col gesto per tornare indietro; sul
-    // Mac e su Windows una dissolvenza breve, come le app Apple per Mac.
-    // Prima non c'era niente e ogni piattaforma prendeva il suo default:
-    // sul Mac lo scorrimento di iOS su tutta la larghezza della finestra.
-    // Macchia: le pagine nuove si aprono dentro una macchia che parte dal
-    // punto toccato (vedi SpotPageTransitionsBuilder), su ogni piattaforma.
+    // On iPhone iOS's slide, with the swipe-back gesture; on Mac and Windows
+    // a short fade, like Apple's Mac apps. Before there was nothing and each
+    // platform took its own default: on the Mac iOS's slide across the whole
+    // window width.
+    // Macchia: new pages open inside a blob that starts from the touched
+    // point (see SpotPageTransitionsBuilder), on every platform.
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
         TargetPlatform.iOS: SpotPageTransitionsBuilder(),
@@ -263,8 +263,8 @@ ThemeData buildAppTheme({Color accent = AppColors.irisBright}) {
 GlassThemeData buildGlassTheme({Color accent = AppColors.irisBright}) {
   final variant = GlassThemeVariant(
     settings: const GlassThemeSettings(
-      // Sfocatura piu' marcata: a 18 la barra leggeva come un semplice velo
-      // traslucido, con il contenuto sottostante ancora nitido.
+      // A stronger blur: at 18 the bar read as a mere translucent veil,
+      // with the content below still sharp.
       blur: 32,
       thickness: 14,
       glassColor: Color(0x1FFFFFFF),

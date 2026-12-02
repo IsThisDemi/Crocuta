@@ -41,7 +41,7 @@ class _Fake extends YouTubeService {
 }
 
 void main() {
-  test('riconosce un video salvato', () {
+  test('recognizes a saved video', () {
     expect(looksLikeVideo(_video), isTrue);
     expect(looksLikeVideo(_song), isFalse);
     expect(
@@ -50,32 +50,29 @@ void main() {
     );
   });
 
-  test(
-    'i video in libreria diventano canzoni, le canzoni non si toccano',
-    () async {
-      final dir = await Directory.systemTemp.createTemp('tidy');
-      final storage = StorageService();
-      await storage.init(path: dir.path);
-      await storage.addFavorite(_video);
-      await storage.addFavorite(_song);
-      await storage.addRecentlyPlayed(_video);
+  test('videos in the library become songs, songs are left alone', () async {
+    final dir = await Directory.systemTemp.createTemp('tidy');
+    final storage = StorageService();
+    await storage.init(path: dir.path);
+    await storage.addFavorite(_video);
+    await storage.addFavorite(_song);
+    await storage.addRecentlyPlayed(_video);
 
-      final service = _Fake();
-      var changed = false;
-      final fixed = await tidyLibrary(
-        storage: storage,
-        service: service,
-        onChanged: () => changed = true,
-        pause: Duration.zero,
-      );
-      expect(changed, isTrue);
-      expect(fixed, 1);
-      expect(service.asked, ['vid'], reason: 'una canzone non si controlla');
+    final service = _Fake();
+    var changed = false;
+    final fixed = await tidyLibrary(
+      storage: storage,
+      service: service,
+      onChanged: () => changed = true,
+      pause: Duration.zero,
+    );
+    expect(changed, isTrue);
+    expect(fixed, 1);
+    expect(service.asked, ['vid'], reason: 'a song is not checked');
 
-      final fav = storage.favorites.firstWhere((t) => t.id == 'vid');
-      expect(fav.title, 'Lontano');
-      expect(fav.thumbnailUrl, contains('lontano'));
-      expect(storage.recentlyPlayed.first.title, 'Lontano');
-    },
-  );
+    final fav = storage.favorites.firstWhere((t) => t.id == 'vid');
+    expect(fav.title, 'Lontano');
+    expect(fav.thumbnailUrl, contains('lontano'));
+    expect(storage.recentlyPlayed.first.title, 'Lontano');
+  });
 }

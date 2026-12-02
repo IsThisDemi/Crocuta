@@ -12,39 +12,39 @@ import '../models/track.dart';
 import '../providers.dart';
 import 'sync_service.dart';
 
-/// Crocuta Connect: i tuoi Crocuta sulla rete di casa si vedono, e da uno
-/// si comanda l'altro — o gli si passa la musica.
+/// Crocuta Connect: your Crocutas on the home network see each other, and
+/// from one you control the other — or hand over the music.
 ///
-/// Ogni Crocuta aperto tiene un piccolo server WebSocket e si annuncia con
-/// Bonjour, come fanno le stampanti e gli altoparlanti AirPlay; gli altri
-/// lo trovano da soli, senza indirizzi da scrivere. Niente server esterni:
-/// tutto resta fra i tuoi dispositivi.
+/// Every open Crocuta keeps a small WebSocket server and announces itself
+/// with Bonjour, like printers and AirPlay speakers do; the others find it
+/// on their own, with no addresses to type. No external servers:
+/// everything stays between your devices.
 ///
-/// Si riconoscono dal segreto della sincronizzazione, quello scritto nelle
-/// Impostazioni: solo chi ha lo stesso segreto puo' comandare. Uno
-/// sconosciuto sulla stessa Wi-Fi vede che c'e' un Crocuta, ma non lo
-/// tocca. Senza sincronizzazione il segreto e' vuoto, e si riconoscono fra
-/// loro solo i Crocuta che non l'hanno configurata.
+/// They recognize each other by the sync secret, the one written in
+/// Settings: only someone with the same secret can control. A stranger on
+/// the same Wi-Fi sees that a Crocuta is there, but can't touch it. Without
+/// sync the secret is empty, and only Crocutas that haven't configured it
+/// recognize each other.
 const _serviceType = '_crocuta._tcp';
 
-/// La prova di conoscere il segreto, senza mandarlo in chiaro sulla rete.
-/// Letto a ogni stretta di mano, cosi' un segreto cambiato vale subito.
+/// Proof of knowing the secret, without sending it in clear over the network.
+/// Read at every handshake, so a changed secret takes effect right away.
 String _token() => sha256
     .convert(utf8.encode('crocuta-connect:${SyncService.secret}'))
     .toString();
 
-/// Un altro Crocuta sulla rete.
+/// Another Crocuta on the network.
 class ConnectDevice {
   final String id;
   final String name;
 
-  /// "macos", "ios", "windows": per l'icona.
+  /// "macos", "ios", "windows": for the icon.
   final String platform;
 
-  /// Gli indirizzi a cui provare, dal piu' probabile. Un Mac col cavo di un
-  /// iPhone, un bridge Thunderbolt o una VPN annuncia anche indirizzi che
-  /// dagli altri dispositivi non si raggiungono (169.254...): prendere il
-  /// primo della lista faceva fallire il collegamento a caso.
+  /// The addresses to try, most likely first. A Mac with an iPhone cable, a
+  /// Thunderbolt bridge or a VPN also announces addresses that other devices
+  /// can't reach (169.254...): taking the first one in the list made
+  /// connecting fail at random.
   final List<String> hosts;
   final int port;
 
@@ -59,24 +59,24 @@ class ConnectDevice {
   String get host => hosts.first;
 }
 
-/// Come e' andato un collegamento a un altro Crocuta.
+/// How a connection to another Crocuta went.
 enum ConnectResult {
   ok,
 
-  /// Nessun indirizzo ha risposto.
+  /// No address answered.
   unreachable,
 
-  /// Ha risposto, ma con un altro segreto: non e' un dispositivo tuo, o
-  /// la sincronizzazione e' configurata diversa.
+  /// It answered, but with a different secret: it's not your device, or
+  /// sync is configured differently.
   notYours,
 }
 
-/// Gli indirizzi in ordine di speranza: prima quelli di una rete di casa,
-/// poi il resto, per ultimi i link-local e il nome .local, che il sistema
-/// risolve da se'.
+/// The addresses in order of hope: home-network ones first, then the rest,
+/// with link-local ones and the .local name last, which the system
+/// resolves by itself.
 List<String> connectHosts(Iterable<String> addresses, String? hostname) {
   int rank(String a) {
-    if (a.contains(':')) return 4; // IPv6: senza zona spesso non va
+    if (a.contains(':')) return 4; // IPv6: without a zone it often fails
     if (a.startsWith('127.')) return 9;
     if (a.startsWith('169.254.')) return 3;
     if (a.startsWith('192.168.') || a.startsWith('10.')) return 0;
@@ -94,7 +94,7 @@ List<String> connectHosts(Iterable<String> addresses, String? hostname) {
   return list;
 }
 
-/// Cosa sta suonando su un altro dispositivo, visto dal telecomando.
+/// What is playing on another device, as seen from the remote.
 class RemoteState {
   final String device;
   final Track? track;
@@ -104,8 +104,8 @@ class RemoteState {
   final double volume;
   final List<Track> upcoming;
 
-  /// Quando e' arrivato: la posizione avanza da sola fra un aggiornamento e
-  /// l'altro, e la barra la stima invece di scattare ogni secondo.
+  /// When it arrived: the position advances by itself between one update and
+  /// the next, and the bar estimates it instead of jumping every second.
   final DateTime at;
 
   const RemoteState({
@@ -142,12 +142,12 @@ class RemoteState {
   );
 }
 
-/// Il nome scelto nelle Impostazioni, se c'e'.
+/// The name chosen in Settings, if any.
 String? _customName;
 
-/// Il nome con cui questo dispositivo si presenta agli altri: quello
-/// scelto, o il nome del computer. Su iPhone il nome del sistema non si
-/// puo' leggere e arrivava "localhost": allora "iPhone".
+/// The name this device shows to the others: the chosen one, or the
+/// computer's name. On iPhone the system name can't be read and "localhost"
+/// came back: so "iPhone" is used.
 String _deviceName() {
   final custom = _customName?.trim();
   if (custom != null && custom.isNotEmpty) return custom;
@@ -173,7 +173,7 @@ String get _platform => Platform.isIOS
     ? 'android'
     : 'other';
 
-/// Il lato server: questo Crocuta, comandabile dagli altri.
+/// The server side: this Crocuta, controllable by the others.
 class ConnectService {
   final Ref _ref;
   ConnectService(this._ref);
@@ -186,7 +186,7 @@ class ConnectService {
   ProviderSubscription<Object?>? _playerSub;
   late final String _id = _selfId();
 
-  /// I dispositivi trovati, per id. Chi li mostra ascolta [devices].
+  /// The devices found, by id. Whoever shows them listens to [devices].
   final _found = <String, ConnectDevice>{};
   final devices = ValueNotifier<List<ConnectDevice>>(const []);
 
@@ -203,7 +203,7 @@ class ConnectService {
     return id;
   }
 
-  /// Il nome con cui gli altri vedono questo dispositivo.
+  /// The name under which the others see this device.
   String get name => _deviceName();
 
   bool get running => _server != null;
@@ -228,10 +228,10 @@ class ConnectService {
       _broadcast = broadcast;
       await broadcast.initialize();
       await broadcast.start();
-      debugPrint('connect: annunciato su ${server.port} come ${_deviceName()}');
+      debugPrint('connect: announced on ${server.port} as ${_deviceName()}');
       await _discover();
-      // Lo stato a chi comanda: a ogni cambio del player, e ogni secondo
-      // mentre suona, per la posizione.
+      // The state to whoever is controlling: at every player change, and every
+      // second while playing, for the position.
       _playerSub = _ref.listen(
         playerProvider,
         (_, _) => _schedulePush(),
@@ -241,7 +241,7 @@ class ConnectService {
         if (_clients.isNotEmpty) _sendState();
       });
     } catch (e) {
-      debugPrint('connect: non avviato ($e)');
+      debugPrint('connect: not started ($e)');
     }
   }
 
@@ -326,8 +326,8 @@ class ConnectService {
       (raw) async {
         final m = jsonDecode(raw as String) as Map;
         if (!trusted) {
-          // Il primo messaggio e' la stretta di mano: senza il segreto
-          // giusto si chiude, e basta.
+          // The first message is the handshake: without the right secret the
+          // connection is closed, and that's it.
           if (m['t'] == 'hello' && m['token'] == _token()) {
             trusted = true;
             _clients.add(ws);
@@ -361,8 +361,8 @@ class ConnectService {
         final s = _ref.read(playerProvider);
         final i = s.currentIndex + 1 + (m['i'] as num).toInt();
         if (i < s.queue.length) await player.playAt(i);
-      // "Riproduci qui", chiesto dall'altro: gli si manda la coda e il
-      // punto, e ci si ferma. Suonera' lui.
+      // "Play here", requested by the other: send it the queue and the
+      // position, and stop. It will play.
       case 'take':
         final s = _ref.read(playerProvider);
         ws.add(
@@ -374,14 +374,14 @@ class ConnectService {
           }),
         );
         if (s.isPlaying) await player.toggle();
-      // "Riproduci su questo": l'altro ci passa la sua musica.
+      // "Play on this one": the other hands us its music.
       case 'play':
         await _playHandoff(m);
     }
   }
 
-  /// Fa partire qui una coda arrivata da un altro dispositivo, dal punto in
-  /// cui era.
+  /// Starts a queue received from another device here, from the point where
+  /// it was.
   Future<void> _playHandoff(Map m) async {
     final queue = [
       for (final t in (m['queue'] as List? ?? const []))
@@ -400,8 +400,8 @@ class ConnectService {
         );
   }
 
-  /// Cambia il nome con cui questo dispositivo si presenta: si salva, e
-  /// l'annuncio riparte col nome nuovo.
+  /// Changes the name this device shows: it is saved, and the announcement
+  /// restarts with the new name.
   Future<void> rename(String name) async {
     await _ref.read(storageServiceProvider).setConnectName(name);
     _customName = name;
@@ -410,7 +410,7 @@ class ConnectService {
     await start();
   }
 
-  /// Passa la musica di qui a [device]: la manda, e qui si ferma.
+  /// Hands the music over from here to [device]: sends it, and stops here.
   Future<ConnectResult> giveTo(ConnectDevice device) async {
     final s = _ref.read(playerProvider);
     if (s.current == null) return ConnectResult.unreachable;
@@ -428,15 +428,15 @@ class ConnectService {
       if (s.isPlaying) await _ref.read(playerProvider.notifier).toggle();
       return ConnectResult.ok;
     } catch (e) {
-      debugPrint('connect: passaggio non riuscito ($e)');
+      debugPrint('connect: handover failed ($e)');
       return ConnectResult.unreachable;
     } finally {
       unawaited(Future.delayed(const Duration(seconds: 2), remote.close));
     }
   }
 
-  /// Prende qui la musica di [device]: lui si ferma, qui riparte dal
-  /// punto in cui era.
+  /// Takes [device]'s music here: it stops, and here it resumes from the
+  /// point where it was.
   Future<ConnectResult> takeFrom(ConnectDevice device) async {
     final remote = ConnectRemote(device);
     try {
@@ -447,15 +447,15 @@ class ConnectService {
       await _playHandoff(await handoff);
       return ConnectResult.ok;
     } catch (e) {
-      debugPrint('connect: presa non riuscita ($e)');
+      debugPrint('connect: takeover failed ($e)');
       return ConnectResult.unreachable;
     } finally {
       unawaited(remote.close());
     }
   }
 
-  /// Spento dalle impostazioni: sparisce dalla rete, chi lo comandava
-  /// viene staccato, e non cerca piu' gli altri.
+  /// Turned off from settings: it disappears from the network, whoever was
+  /// controlling it is disconnected, and it no longer looks for the others.
   Future<void> stop() async {
     _playerSub?.close();
     _playerSub = null;
@@ -486,7 +486,7 @@ class ConnectService {
   }
 }
 
-/// Il telecomando: una connessione a un altro Crocuta.
+/// The remote: a connection to another Crocuta.
 class ConnectRemote {
   final ConnectDevice device;
   ConnectRemote(this.device);
@@ -496,10 +496,10 @@ class ConnectRemote {
   final _handoffs = StreamController<Map>.broadcast();
   Stream<Map> get handoffs => _handoffs.stream;
 
-  /// Si collega al primo indirizzo che risponde e aspetta la conferma:
-  /// il primo stato arriva solo se il segreto e' giusto. Prima si dava per
-  /// fatto appena aperta la connessione, anche quando l'altro la chiudeva
-  /// subito per un segreto diverso.
+  /// Connects to the first address that answers and waits for confirmation:
+  /// the first state arrives only if the secret is right. Before, it was
+  /// taken for granted as soon as the connection opened, even when the other
+  /// side closed it right away because of a different secret.
   Future<ConnectResult> connect() async {
     WebSocket? ws;
     for (final host in device.hosts) {
@@ -507,10 +507,10 @@ class ConnectRemote {
         ws = await WebSocket.connect(
           'ws://${host.contains(':') ? '[$host]' : host}:${device.port}/',
         ).timeout(const Duration(milliseconds: 2500));
-        debugPrint('connect: collegato a ${device.name} su $host');
+        debugPrint('connect: connected to ${device.name} on $host');
         break;
       } catch (e) {
-        debugPrint('connect: ${device.name} non risponde su $host ($e)');
+        debugPrint('connect: ${device.name} not answering on $host ($e)');
       }
     }
     if (ws == null) return ConnectResult.unreachable;

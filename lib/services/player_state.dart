@@ -17,13 +17,13 @@ class PlayerState {
   /// Crossfade duration (0 = disabled).
   final Duration crossfadeDuration;
 
-  /// AutoMix: transizioni scelte brano per brano, al posto della
-  /// dissolvenza a durata fissa. Quando e' acceso [crossfadeDuration] non
-  /// conta.
+  /// AutoMix: transitions chosen track by track, in place of the
+  /// fixed-length crossfade. When it's on, [crossfadeDuration] doesn't
+  /// count.
   final bool automix;
 
-  /// Una transizione di AutoMix in corso: due brani suonano insieme, e la
-  /// barra mostra il mix invece del tempo del brano che finisce.
+  /// An AutoMix transition in progress: two tracks play together, and the
+  /// bar shows the mix instead of the time of the track that's ending.
   final bool mixing;
 
   /// Output volume, 0-100. Persisted only in memory; the crossfade fades

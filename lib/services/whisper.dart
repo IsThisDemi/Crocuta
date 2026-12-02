@@ -4,32 +4,32 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
-/// Whisper (OpenAI, licenza MIT), la versione "small" quantizzata di
-/// onnx-community: il riconoscimento vocale su Windows e Linux.
+/// Whisper (OpenAI, MIT license), the quantized "small" version from
+/// onnx-community: speech recognition on Windows and Linux.
 ///
-/// Il dettato di Windows (SAPI) conosce solo l'inglese, e in italiano
-/// scriveva parole a caso; su Linux il sistema non ne ha uno. Whisper capisce
-/// l'italiano con dentro i titoli in inglese, gira sul dispositivo e
-/// l'audio non esce da li'. Non ascolta mentre parli: la frase si registra
-/// e si trascrive alla fine, in circa mezzo secondo.
+/// Windows dictation (SAPI) only knows English, and in Italian it wrote
+/// random words; on Linux the system has none. Whisper understands
+/// Italian with English titles in it, runs on the device and the audio
+/// does not leave it. It does not listen while you speak: the phrase is
+/// recorded and transcribed at the end, in about half a second.
 ///
-/// Qui c'e' quello che non dipende da ONNX Runtime, per i test: lo
-/// spettrogramma che la rete si aspetta, il tokenizer e la ricerca della
-/// frase passo per passo. La rete sta in whisper_net.dart.
+/// Here is what does not depend on ONNX Runtime, for the tests: the
+/// spectrogram the network expects, the tokenizer and the step-by-step
+/// phrase search. The network lives in whisper_net.dart.
 const whisperSampleRate = 16000;
 
-/// I campioni di 30 s: Whisper guarda sempre una finestra intera.
+/// The 30 s samples: Whisper always looks at a whole window.
 const _windowSamples = 30 * whisperSampleRate;
 const _fftSize = 400;
 const _hop = 160;
 const _frames = _windowSamples ~/ _hop; // 3000
 
-/// Lo spettrogramma mel logaritmico di [audio] (mono, 16 kHz, -1..1),
-/// [mels] righe per 3000 colonne, come WhisperFeatureExtractor: finestra
-/// di Hann da 400 campioni ogni 160, filtri mel "slaney".
+/// The logarithmic mel spectrogram of [audio] (mono, 16 kHz, -1..1),
+/// [mels] rows by 3000 columns, like WhisperFeatureExtractor: a 400-sample
+/// Hann window every 160, "slaney" mel filters.
 ///
-/// Le colonne dopo la fine dell'audio sono silenzio e non si calcolano: con
-/// una frase di cinque secondi si risparmia l'ottanta per cento del lavoro.
+/// The columns after the end of the audio are silence and are not computed:
+/// with a five-second phrase eighty percent of the work is saved.
 Float32List whisperLogMel(Float32List audio, {int mels = 80}) {
   final n = math.min(audio.length, _windowSamples);
   final filters = _melFilters(mels);
@@ -41,9 +41,9 @@ Float32List whisperLogMel(Float32List audio, {int mels = 80}) {
     sinT[i] = math.sin(2 * math.pi * i / _fftSize);
     window[i] = 0.5 - 0.5 * cosT[i];
   }
-  // Il campione j del segnale allungato di 200 per parte, riflesso
-  // all'inizio; dopo l'audio solo zeri (la frase e' molto piu' corta di
-  // 30 s).
+  // Sample j of the signal extended by 200 on each side, reflected
+  // at the start; after the audio only zeros (the phrase is much shorter
+  // than 30 s).
   double at(int j) {
     final k = j - _fftSize ~/ 2;
     final idx = k < 0 ? -k : k;
@@ -51,7 +51,7 @@ Float32List whisperLogMel(Float32List audio, {int mels = 80}) {
   }
 
   final used = math.min(_frames, (n + _fftSize ~/ 2) ~/ _hop + 1);
-  final mel = Float64List(mels * _frames); // zeri: il silenzio
+  final mel = Float64List(mels * _frames); // zeros: silence
   final frame = Float64List(_fftSize);
   final power = Float64List(bins);
   for (var t = 0; t < used; t++) {
@@ -106,7 +106,7 @@ double _melToHz(double m) {
       : fSp * m;
 }
 
-/// I filtri mel triangolari, normalizzati "slaney" come in librosa.
+/// The triangular mel filters, "slaney"-normalized as in librosa.
 Float64List _melFilters(int mels) {
   const bins = _fftSize ~/ 2 + 1;
   final fft = [
@@ -129,9 +129,9 @@ Float64List _melFilters(int mels) {
   return w;
 }
 
-/// Il tokenizer di Whisper (BPE a byte, quello di GPT-2), da
-/// tokenizer.json: per scrivere il suggerimento con i nomi e leggere la
-/// frase.
+/// Whisper's tokenizer (byte-level BPE, GPT-2's), from
+/// tokenizer.json: to write the hint with the names and read the
+/// phrase.
 class WhisperTokenizer {
   final Map<String, int> _vocab;
   final List<String?> _tokens;
@@ -164,12 +164,12 @@ class WhisperTokenizer {
     return WhisperTokenizer._(vocab, tokens, ranks);
   }
 
-  /// L'id di un token speciale (`<|it|>`), o null.
+  /// The id of a special token (`<|it|>`), or null.
   int? special(String token) => _vocab[token];
 
   int get endOfText => _vocab['<|endoftext|>']!;
 
-  /// I byte come caratteri stampabili, come in GPT-2.
+  /// The bytes as printable characters, as in GPT-2.
   static final List<String> _byteChars = () {
     final bs = <int>[
       for (var b = 0x21; b <= 0x7e; b++) b,
@@ -228,7 +228,7 @@ class WhisperTokenizer {
     return [for (final w in word) _vocab[w]!];
   }();
 
-  /// Il testo dei token, senza quelli speciali.
+  /// The text of the tokens, without the special ones.
   String decode(Iterable<int> ids) {
     final bytes = <int>[];
     for (final id in ids) {
@@ -242,7 +242,7 @@ class WhisperTokenizer {
   }
 }
 
-/// I numeri di generation_config.json che servono alla ricerca.
+/// The numbers from generation_config.json needed by the search.
 class WhisperConfig {
   final Set<int> suppress;
   final Set<int> beginSuppress;
@@ -258,24 +258,25 @@ class WhisperConfig {
   }
 }
 
-/// Un passo del decoder: i token nuovi dentro, i logit dell'ultimo fuori.
-/// Il primo passo calcola anche l'attenzione sull'audio, che poi resta.
+/// One decoder step: the new tokens in, the logits of the last one out.
+/// The first step also computes the attention over the audio, which then
+/// stays.
 typedef WhisperStep = Float32List Function(List<int> tokens);
 
-/// Le frasi che Whisper inventa sul silenzio o sul rumore, imparate dai
-/// sottotitoli: se la trascrizione e' solo questo, non si e' detto niente.
+/// The phrases Whisper invents on silence or noise, learned from
+/// subtitles: if the transcription is only this, nothing was said.
 final _hallucination = RegExp(
   r'sottotitol|amara\.org|grazie (a tutti )?per (la visione|l.attenzione)'
   r'|thanks? (you )?for watching|subtitles by|iscriviti al canale',
   caseSensitive: false,
 );
 
-/// La frase, con ricerca golosa: a ogni passo il token piu' probabile.
+/// The phrase, with greedy search: at each step the most likely token.
 ///
-/// [prompt] sono parole da far conoscere alla rete prima della frase (i
-/// nomi degli artisti della libreria): Whisper le scrive giuste invece di
-/// "sfera e basta". [language] il codice della lingua (`it`), o null per
-/// lasciarla scegliere a Whisper.
+/// [prompt] is words to make the network aware of before the phrase (the
+/// names of the library's artists): Whisper writes them right instead of
+/// "sfera e basta". [language] the language code (`it`), or null to
+/// let Whisper choose.
 String whisperDecode(
   WhisperStep step,
   WhisperTokenizer tok,
@@ -293,7 +294,7 @@ String whisperDecode(
   var promptIds = prompt.trim().isEmpty || prev == null
       ? const <int>[]
       : tok.encode(' ${prompt.trim()}');
-  // Al massimo meta' del contesto, come fa Whisper: gli ultimi token.
+  // At most half the context, as Whisper does: the last tokens.
   if (promptIds.length > 223) {
     promptIds = promptIds.sublist(promptIds.length - 223);
   }
@@ -304,7 +305,7 @@ String whisperDecode(
 
   var lang = language == null ? null : tok.special('<|$language|>');
   if (lang == null) {
-    // La lingua piu' probabile tra quelle di Whisper.
+    // The most likely language among Whisper's.
     var best = double.negativeInfinity;
     for (var id = sot + 1; id < transcribe - 1; id++) {
       if (logits[id] > best) {
@@ -320,7 +321,7 @@ String whisperDecode(
     var best = -1;
     var bestScore = double.negativeInfinity;
     for (var id = 0; id < logits.length; id++) {
-      // Niente segni dei tempi, niente token speciali tranne la fine.
+      // No timestamp marks, no special tokens except the end.
       if (id > noTimestamps || (id > eot && id <= noTimestamps)) continue;
       if (cfg.suppress.contains(id)) continue;
       if (i == 0 && cfg.beginSuppress.contains(id)) continue;
@@ -331,13 +332,13 @@ String whisperDecode(
     }
     if (best < 0 || best == eot) break;
     out.add(best);
-    // La stessa sequenza che si ripete: la rete e' in un giro, basta.
+    // The same sequence repeating: the network is in a loop, enough.
     if (_looping(out)) break;
     logits = step([best]);
   }
   final text = tok.decode(out).trim();
   if (_hallucination.hasMatch(text)) {
-    debugPrint('voce: whisper ha inventato "$text", scartato');
+    debugPrint('voice: whisper invented "$text", discarded');
     return '';
   }
   return text;
@@ -360,8 +361,8 @@ bool _looping(List<int> ids) {
   return false;
 }
 
-/// Dove sta il modello: data/whisper accanto all'app (lo copia la build,
-/// dopo tool/fetch_models), o null se manca.
+/// Where the model is: data/whisper next to the app (copied by the build,
+/// after tool/fetch_models), or null if missing.
 String? whisperModelDir() {
   if (kIsWeb || !(Platform.isWindows || Platform.isLinux)) return null;
   final sep = Platform.pathSeparator;

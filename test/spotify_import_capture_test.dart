@@ -13,7 +13,7 @@ import 'package:crocuta/services/spotify_import_controller.dart';
 import 'support/capture.dart';
 import 'support/fake_player.dart';
 
-/// Il controller con una vista fissa: la pagina si guarda senza Spotify.
+/// The controller with a fixed view: the page can be viewed without Spotify.
 class _Fixed extends SpotifyImportController {
   final SpotifyImportView view;
 
@@ -96,13 +96,13 @@ SpotifyImportState _job() {
 }
 
 void main() {
-  testWidgets('cattura: import da Spotify, istruzioni', (tester) async {
+  testWidgets('capture: Spotify import, instructions', (tester) async {
     await _shot(tester, 'spotify_setup', const SpotifyImportView());
     expect(find.text('Connect to Spotify'), findsOneWidget);
     expect(find.text('http://127.0.0.1:8888/callback'), findsOneWidget);
   });
 
-  testWidgets('cattura: import da Spotify, scelta', (tester) async {
+  testWidgets('capture: Spotify import, choice', (tester) async {
     await _shot(
       tester,
       'spotify_choose',
@@ -120,7 +120,7 @@ void main() {
     expect(find.text('Liked Songs'), findsOneWidget);
   });
 
-  testWidgets('cattura: import da Spotify, avanzamento', (tester) async {
+  testWidgets('capture: Spotify import, progress', (tester) async {
     await _shot(
       tester,
       'spotify_progress',
@@ -140,7 +140,7 @@ void main() {
     expect(find.text('120 of 812 songs · 1 found'), findsOneWidget);
   });
 
-  testWidgets('cattura: import da Spotify, riepilogo', (tester) async {
+  testWidgets('capture: Spotify import, summary', (tester) async {
     await _shot(
       tester,
       'spotify_summary',

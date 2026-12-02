@@ -2,14 +2,14 @@ import AVKit
 import Flutter
 import UIKit
 
-/// Il pulsante AirPlay di sistema, dentro una platform view.
+/// The system AirPlay button, inside a platform view.
 ///
-/// `AVRoutePickerView` e' interfaccia di Apple: apre il suo pannello per
-/// scegliere dove suonare — cassa, TV, cuffie — e sposta l'uscita audio
-/// dell'app intera, quindi anche quella di libmpv. Non serve nessuna
-/// autorizzazione: e' lo stesso pulsante che usano le app di sistema.
+/// `AVRoutePickerView` is Apple's interface: it opens its panel to
+/// choose where to play — speaker, TV, headphones — and moves the whole app's
+/// audio output, including libmpv's. No
+/// authorization is needed: it's the same button the system apps use.
 ///
-/// Al contrario del vetro, qui il tocco deve arrivare: e' un pulsante.
+/// Unlike glass, here the touch must arrive: it's a button.
 final class RoutePickerView: NSObject, FlutterPlatformView {
   private let picker: AVRoutePickerView
 
@@ -18,7 +18,7 @@ final class RoutePickerView: NSObject, FlutterPlatformView {
     let params = args as? [String: Any] ?? [:]
     picker.tintColor = RoutePickerView.color(params["tint"]) ?? .white
     picker.activeTintColor = RoutePickerView.color(params["activeTint"]) ?? .systemBlue
-    // Solo audio: senza, il pannello metterebbe in cima le TV per i video.
+    // Audio only: without it, the panel would put TVs at the top for video.
     picker.prioritizesVideoDevices = false
     picker.backgroundColor = .clear
     super.init()

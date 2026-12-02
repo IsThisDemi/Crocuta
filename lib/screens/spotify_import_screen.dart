@@ -27,11 +27,11 @@ import '../widgets/toast.dart';
 const _spotifyGreen = Color(0xFF1DB954);
 const _appleRed = Color(0xFFFA2D48);
 
-/// Da dove si importa.
+/// Where the import comes from.
 enum ImportService { spotify, appleMusic }
 
-/// Porta in Crocuta la libreria di Apple Music: la stessa pagina di
-/// Spotify, con un primo passo diverso (vedi [SpotifyImportScreen]).
+/// Brings the Apple Music library into Crocuta: the same page as Spotify,
+/// with a different first step (see [SpotifyImportScreen]).
 class AppleMusicImportScreen extends StatelessWidget {
   const AppleMusicImportScreen({super.key});
 
@@ -40,15 +40,16 @@ class AppleMusicImportScreen extends StatelessWidget {
       const SpotifyImportScreen(service: ImportService.appleMusic);
 }
 
-/// Porta in Crocuta la libreria di Spotify (o di Apple Music), scegliendo
-/// cosa.
+/// Brings the Spotify (or Apple Music) library into Crocuta, choosing
+/// what.
 ///
-/// Quattro momenti nella stessa pagina, uno alla volta: come leggere la
-/// libreria (per Spotify il Client ID con le istruzioni per crearlo, per
-/// Apple Music l'app Musica o un file esportato), la scelta di cosa
-/// importare, l'avanzamento, il riepilogo coi brani non trovati. Quale
-/// mostrare lo dice lo stato del controller, che vive fuori dalla pagina:
-/// chiudendola l'import continua, e riaprendola si ritrova dov'era.
+/// Four moments on the same page, one at a time: how to read the library
+/// (for Spotify the Client ID with instructions to create it, for Apple
+/// Music the Music app or an exported file), the choice of what to import,
+/// the progress, the summary with the tracks not found. Which one to show
+/// is told by the controller's state, which lives outside the page: closing
+/// it, the import continues, and reopening it you find yourself where you
+/// were.
 class SpotifyImportScreen extends ConsumerStatefulWidget {
   final ImportService service;
 
@@ -69,7 +70,7 @@ class _SpotifyImportScreenState extends ConsumerState<SpotifyImportScreen> {
 
   LibraryImportController get _ctrl => ref.read(_provider.notifier);
 
-  /// Solo per Spotify: l'accesso.
+  /// Only for Spotify: the login.
   SpotifyImportController get _spotify =>
       ref.read(spotifyImportProvider.notifier);
 
@@ -82,7 +83,7 @@ class _SpotifyImportScreenState extends ConsumerState<SpotifyImportScreen> {
     super.initState();
     final view = ref.read(_provider);
     _clientId = TextEditingController(text: view.clientId ?? '');
-    // Collegati ma senza libreria (pagina appena aperta): la si legge.
+    // Connected but without a library (page just opened): read it.
     if (view.connected &&
         view.library == null &&
         !view.loadingLibrary &&
@@ -110,7 +111,7 @@ class _SpotifyImportScreenState extends ConsumerState<SpotifyImportScreen> {
     return true;
   }
 
-  /// L'accesso nella web view: la pagina di Spotify, e al ritorno il codice.
+  /// The login in the web view: the Spotify page, and on return the code.
   Future<void> _connect() async {
     if (!await _saveClientId() || !mounted) return;
     final login = _spotify.startLogin();
@@ -129,8 +130,8 @@ class _SpotifyImportScreenState extends ConsumerState<SpotifyImportScreen> {
     await _spotify.finishLogin(result.code!, login.verifier);
   }
 
-  /// L'accesso nel browser, per chi entra in Spotify con Google o Apple:
-  /// quelle pagine non si aprono dentro una web view.
+  /// The login in the browser, for those who sign in to Spotify with Google
+  /// or Apple: those pages don't open inside a web view.
   Future<void> _connectInBrowser() async {
     if (!await _saveClientId() || !mounted) return;
     final login = _spotify.startLogin();
@@ -248,7 +249,7 @@ class _SpotifyImportScreenState extends ConsumerState<SpotifyImportScreen> {
     );
   }
 
-  // --- Client ID e istruzioni ----------------------------------------------
+  // --- Client ID and instructions ----------------------------------------------
 
   List<Widget> _setup(SpotifyImportView view) {
     final muted = context.colors.textMuted;
@@ -442,9 +443,9 @@ class _SpotifyImportScreenState extends ConsumerState<SpotifyImportScreen> {
     ];
   }
 
-  // --- Cosa importare ------------------------------------------------------
+  // --- What to import ------------------------------------------------------
 
-  // --- Apple Music: da dove leggere -------------------------------------------
+  // --- Apple Music: where to read from -------------------------------------------
 
   Future<void> _openFile() async {
     const group = XTypeGroup(
@@ -693,7 +694,7 @@ class _SpotifyImportScreenState extends ConsumerState<SpotifyImportScreen> {
     ];
   }
 
-  // --- Avanzamento ---------------------------------------------------------
+  // --- Progress ---------------------------------------------------------
 
   List<Widget> _progress(SpotifyImportView view, SpotifyImportState job) {
     final p = view.progress;
@@ -830,7 +831,7 @@ class _SpotifyImportScreenState extends ConsumerState<SpotifyImportScreen> {
     ];
   }
 
-  // --- Riepilogo -----------------------------------------------------------
+  // --- Summary -----------------------------------------------------------
 
   List<Widget> _summary(SpotifyImportView view, SpotifyImportState job) {
     final muted = context.colors.textMuted;
@@ -969,11 +970,11 @@ class _SpotifyImportScreenState extends ConsumerState<SpotifyImportScreen> {
 }
 
 // ---------------------------------------------------------------------------
-// Pezzi
+// Pieces
 // ---------------------------------------------------------------------------
 
-/// Un gruppo come quelli delle Impostazioni: titoletto, righe in un
-/// riquadro arrotondato, spiegazione sotto.
+/// A group like those in Settings: small title, rows in a rounded box,
+/// explanation below.
 class _Section extends StatelessWidget {
   final String header;
   final String? footer;
@@ -1058,8 +1059,8 @@ class _Section extends StatelessWidget {
   }
 }
 
-/// Un comando largo a capsula, come "Riproduci" e "Casuale": pieno
-/// d'accento il principale, grigio di vetro l'altro.
+/// A wide capsule control, like "Play" and "Shuffle": the main one filled
+/// with the accent, the other glass grey.
 class _PillButton extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -1143,16 +1144,16 @@ class _ErrorBanner extends StatelessWidget {
   }
 }
 
-/// Una cosa da importare: copertina, nome, sottotitolo, e il segno di
-/// spunta tondo come nelle liste di scelta di iOS. Senza [selected] la
-/// spunta non c'e' (nel riepilogo).
+/// Something to import: cover, name, subtitle, and the round check mark
+/// as in iOS's choice lists. Without [selected] the check mark isn't there
+/// (in the summary).
 class _SourceRow extends StatelessWidget {
   final SpotifySource source;
   final bool? selected;
   final VoidCallback? onTap;
 
-  /// I brani della libreria di Apple Music, invece dei piaciuti di
-  /// Spotify: la nota sul rosso di Apple, non il cuore sul viola.
+  /// The Apple Music library's tracks, instead of Spotify's liked songs:
+  /// the note on Apple's red, not the heart on purple.
   final bool apple;
 
   const _SourceRow({
@@ -1209,9 +1210,9 @@ class _SourceRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            // Playlist e artisti sono macchie come nel resto dell'app,
-            // piccole e quindi poco storte; il seme e' l'immagine, o il
-            // nome per i "Liked Songs" che un'immagine non ce l'hanno.
+            // Playlists and artists are blobs as in the rest of the app, small and
+            // so barely crooked; the seed is the image, or the name for the "Liked
+            // Songs" which have no image.
             SizedBox.square(
               dimension: 40,
               child: Spot(
@@ -1350,8 +1351,9 @@ class _MissingRow extends StatelessWidget {
   }
 }
 
-/// Cerca a mano un brano non trovato: la ricerca "Songs" di YouTube Music,
-/// gia' scritta con interprete e titolo, e si tocca quello giusto.
+/// Searches by hand for a track not found: YouTube Music's "Songs"
+/// search, already written with performer and title, and you tap the right
+/// one.
 class _ManualSearch extends ConsumerStatefulWidget {
   final SpotifyTrack track;
 
@@ -1495,13 +1497,13 @@ class _ManualSearchState extends ConsumerState<_ManualSearch> {
   }
 }
 
-/// La pagina di consenso di Spotify in una web view.
+/// Spotify's consent page in a web view.
 ///
-/// Spotify, finito, rimanda a [spotifyRedirectUri]: la web view vede
-/// l'indirizzo prima di caricarlo, ne prende il codice e chiude. Su quella
-/// porta non c'e' niente in ascolto, e non serve. In incognito: niente
-/// sessione Spotify lasciata nella web view, e chi vuole entrare con un
-/// altro account non si ritrova dentro quello di prima.
+/// Spotify, when done, redirects to [spotifyRedirectUri]: the web view sees
+/// the address before loading it, takes the code from it and closes. Nothing
+/// is listening on that port, and none needs to. Incognito: no Spotify
+/// session left in the web view, and whoever wants to sign in with another
+/// account doesn't find themselves in the previous one.
 class _SpotifyLoginPage extends StatefulWidget {
   final SpotifyLogin login;
 
@@ -1515,14 +1517,14 @@ class _SpotifyLoginPageState extends State<_SpotifyLoginPage> {
   bool _done = false;
   double _progress = 0;
 
-  /// Vero se [url] era il ritorno da Spotify (e la pagina si chiude).
+  /// True if [url] was the return from Spotify (and the page closes).
   bool _handle(String? url) {
     if (_done || url == null) return false;
     final result = parseSpotifyRedirect(url, expectedState: widget.login.state);
     if (result == null) return false;
     _done = true;
-    // Dopo il fotogramma: la web view sta ancora decidendo della
-    // navigazione, e toglierla da sotto a quel punto la fa protestare.
+    // After the frame: the web view is still deciding about the navigation,
+    // and removing it from under it at that point makes it complain.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) Navigator.of(context).pop(result);
     });
@@ -1553,8 +1555,8 @@ class _SpotifyLoginPageState extends State<_SpotifyLoginPage> {
                   _handle(action.request.url?.toString())
                   ? NavigationActionPolicy.CANCEL
                   : NavigationActionPolicy.ALLOW,
-              // Dove il controllo sopra non arriva (un redirect del server
-              // su qualche piattaforma), l'indirizzo si vede qui.
+              // Where the check above doesn't reach (a server redirect on some
+              // platforms), the address is seen here.
               onLoadStart: (controller, url) {
                 if (_handle(url?.toString())) controller.stopLoading();
               },

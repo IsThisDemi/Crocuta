@@ -7,8 +7,8 @@ import 'package:crocuta/services/key_analysis.dart';
 
 const rate = 11025;
 
-/// Una progressione di accordi, un secondo ciascuno, con qualche armonico:
-/// abbastanza per avere un centro tonale, come un brano.
+/// A chord progression, one second each, with a few harmonics: enough to
+/// have a tonal center, like a song.
 Int16List chords(List<List<double>> progression, {int seconds = 24}) {
   final out = Int16List(rate * seconds);
   for (var i = 0; i < out.length; i++) {
@@ -31,7 +31,7 @@ List<double> triad(int root, {bool minor = false}) => [
 ];
 
 void main() {
-  test('do maggiore: I IV V I', () {
+  test('C major: I IV V I', () {
     final key = estimateKey(
       chords([triad(60), triad(65), triad(67), triad(60)]),
       rate,
@@ -40,7 +40,7 @@ void main() {
     expect(key.camelotName, '8B');
   });
 
-  test('la minore: i iv v i', () {
+  test('A minor: i iv v i', () {
     final key = estimateKey(
       chords([
         triad(57, minor: true),
@@ -54,7 +54,7 @@ void main() {
     expect(key.camelotName, '8A');
   });
 
-  test('sol maggiore', () {
+  test('G major', () {
     final key = estimateKey(
       chords([triad(55), triad(60), triad(62), triad(55)]),
       rate,
@@ -62,7 +62,7 @@ void main() {
     expect(key.name, 'G');
   });
 
-  test('la ruota di Camelot: vicine, relative, lontane', () {
+  test('the Camelot wheel: neighbors, relatives, distant keys', () {
     const c = MusicalKey(0, false); // 8B
     expect(c.distanceTo(const MusicalKey(0, false)), 0);
     expect(c.distanceTo(const MusicalKey(7, false)), 0.3); // G, 9B
@@ -70,7 +70,7 @@ void main() {
     expect(c.distanceTo(const MusicalKey(6, false)), 1); // F#, 2B
   });
 
-  test('troppo corto o muto: nessuna tonalita\'', () {
+  test('too short or silent: no key', () {
     expect(estimateKey(Int16List(rate * 2), rate), isNull);
     expect(estimateKey(Int16List(rate * 30), rate), isNull);
   });

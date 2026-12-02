@@ -7,7 +7,7 @@ import 'package:http/testing.dart';
 import 'package:crocuta/services/youtube_service.dart';
 
 void main() {
-  // Registrate da music.youtube.com.
+  // Recorded from music.youtube.com.
   final moods = File('test/fixtures/moods_and_genres.json').readAsStringSync();
   final chill = File('test/fixtures/category_chill.json').readAsStringSync();
 
@@ -23,7 +23,7 @@ void main() {
     return http.runWithClient(() => run(YouTubeService()), () => client);
   }
 
-  test('umori e generi, ognuno col suo colore', () async {
+  test('moods and genres, each with its color', () async {
     final groups = await withResponses((s) => s.getCategories());
     expect(groups.map((g) => g.title), ['Moods & moments', 'Genres']);
     expect(groups.first.items.first.title, 'Chill');
@@ -32,14 +32,14 @@ void main() {
     expect(groups[1].items.length, 25);
   });
 
-  test('una categoria aperta: file di playlist', () async {
+  test('an open category: rows of playlists', () async {
     final shelves = await withResponses((s) => s.getCategory('x'));
     expect(shelves.first.$1, 'Coffee shop blends');
     expect(shelves.first.$2.first.title, 'Coffee Shop Blend');
     expect(shelves.first.$2.first.browseId, startsWith('VL'));
   });
 
-  test("le schede dei dischi dicono l'artista, non solo il tipo", () {
+  test("album cards name the artist, not just the type", () {
     expect(
       YouTubeService.cardSubtitle('Single • Elysia Vale'),
       'Elysia Vale · Single',

@@ -3,18 +3,18 @@ import 'dart:async';
 import 'package:dbus/dbus.dart';
 import 'package:flutter/foundation.dart';
 
-/// Crocuta per il desktop Linux: MPRIS, la voce con cui i lettori musicali
-/// parlano al sistema su D-Bus.
+/// Crocuta for the Linux desktop: MPRIS, the voice with which music players
+/// talk to the system over D-Bus.
 ///
-/// Con questo il brano compare nei controlli multimediali di GNOME e KDE,
-/// i tasti multimediali della tastiera e delle cuffie lo comandano, e lo
-/// vede anche `playerctl`. Il gemello di NowPlayingController.swift, che
-/// su Mac e iPhone fa lo stesso con il Centro di Controllo.
+/// With this the track shows up in GNOME and KDE's media controls,
+/// the keyboard and headphone media keys control it, and
+/// `playerctl` sees it too. The twin of NowPlayingController.swift, which
+/// on Mac and iPhone does the same with Control Center.
 ///
-/// Senza un bus di sessione (un container, un server) non fa niente.
+/// Without a session bus (a container, a server) it does nothing.
 class Mpris {
-  /// Un comando dal desktop: `play`, `pause`, `toggle`, `next`, `previous`,
-  /// `seek` (con la posizione in secondi), come sugli altri sistemi.
+  /// A command from the desktop: `play`, `pause`, `toggle`, `next`, `previous`,
+  /// `seek` (with the position in seconds), as on the other systems.
   final void Function(String command, double? position) onCommand;
 
   Mpris(this.onCommand);
@@ -25,7 +25,7 @@ class Mpris {
   _MprisObject? _object;
   Future<void>? _starting;
 
-  /// Si presenta sul bus. Si puo' chiamare piu' volte.
+  /// Introduces itself on the bus. It can be called several times.
   Future<void> start() => _starting ??= _start();
 
   Future<void> _start() async {
@@ -39,21 +39,21 @@ class Mpris {
       );
       if (reply != DBusRequestNameReply.primaryOwner &&
           reply != DBusRequestNameReply.alreadyOwner) {
-        // Un'altra Crocuta aperta: il desktop parla con lei.
+        // Another open Crocuta: the desktop talks to that one.
         await client.close();
         return;
       }
       _client = client;
       _object = object;
     } catch (e) {
-      debugPrint('mpris: niente bus di sessione ($e)');
+      debugPrint('mpris: no session bus ($e)');
     }
   }
 
-  /// Lo stato di adesso, come lo manda il player.
+  /// The current state, as the player sends it.
   void update(MprisState state) => _object?.update(state);
 
-  /// Niente in riproduzione.
+  /// Nothing playing.
   void clear() => _object?.update(const MprisState.stopped());
 
   Future<void> dispose() async {
@@ -65,7 +65,7 @@ class Mpris {
   }
 }
 
-/// Quello che il desktop mostra del brano.
+/// What the desktop shows of the track.
 @immutable
 class MprisState {
   final String? trackId;
@@ -108,8 +108,8 @@ class MprisState {
       : 'Paused';
 }
 
-/// L'id del brano come lo vuole MPRIS: un percorso D-Bus, quindi solo
-/// lettere, cifre e trattini bassi.
+/// The track id as MPRIS wants it: a D-Bus path, so only
+/// letters, digits and underscores.
 @visibleForTesting
 DBusObjectPath mprisTrackPath(String? id) {
   if (id == null) {
@@ -123,8 +123,8 @@ DBusObjectPath mprisTrackPath(String? id) {
   return DBusObjectPath('/dev/riccardo/crocuta/track/t$safe');
 }
 
-/// I metadati MPRIS di [s]: titolo, artista, durata in microsecondi e
-/// copertina.
+/// The MPRIS metadata of [s]: title, artist, duration in microseconds and
+/// cover.
 @visibleForTesting
 Map<String, DBusValue> mprisMetadata(MprisState s) {
   if (s.trackId == null) {
@@ -151,8 +151,8 @@ class _MprisObject extends DBusObject {
 
   _MprisObject(this.owner) : super(DBusObjectPath('/org/mpris/MediaPlayer2'));
 
-  /// Dove e' il brano adesso: l'ultima posizione ricevuta, piu' il tempo
-  /// passato se suona. Il desktop la chiede quando vuole, non quando arriva.
+  /// Where the track is now: the last position received, plus the time
+  /// elapsed if it's playing. The desktop asks when it wants, not when it arrives.
   Duration get _position {
     final s = _state;
     if (!s.playing) return s.position;
@@ -191,8 +191,8 @@ class _MprisObject extends DBusObject {
     if (changed.isNotEmpty && client != null) {
       unawaited(emitPropertiesChanged(_player, changedProperties: changed));
     }
-    // Un salto nel brano (non il tempo che scorre): il desktop sposta la
-    // sua barra solo se glielo si dice.
+    // A jump in the track (not time flowing): the desktop moves its
+    // bar only if told.
     if (next.trackId == before.trackId &&
         next.trackId != null &&
         (next.position - expected).abs() > const Duration(milliseconds: 1500) &&
@@ -275,8 +275,8 @@ class _MprisObject extends DBusObject {
           }
           return DBusMethodSuccessResponse();
         case 'SetPosition':
-          // Vale solo per il brano di adesso: un comando arrivato tardi,
-          // per quello di prima, non sposta quello nuovo.
+          // Valid only for the current track: a command that arrives late,
+          // for the previous one, doesn't move the new one.
           if (call.values.length == 2 &&
               call.values[0] == mprisTrackPath(_state.trackId) &&
               call.values[1] is DBusInt64) {
@@ -310,7 +310,7 @@ class _MprisObject extends DBusObject {
     String name,
     DBusValue value,
   ) async {
-    // Volume, velocita', ripetizione: dal desktop non si cambiano.
+    // Volume, speed, repeat: they can't be changed from the desktop.
     return DBusMethodErrorResponse.propertyReadOnly();
   }
 

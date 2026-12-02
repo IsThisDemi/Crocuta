@@ -4,11 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:crocuta/design/app_theme.dart';
 import 'package:crocuta/design/motion.dart';
 
-/// Le pagine si aprono dentro una macchia che parte dal punto toccato.
+/// Pages open inside a blob that starts from the touched point.
 void main() {
-  testWidgets('a meta\' apertura la pagina e\' ritagliata a macchia', (
-    tester,
-  ) async {
+  testWidgets('halfway open the page is clipped to a blob', (tester) async {
     final nav = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       MaterialApp(
@@ -34,7 +32,7 @@ void main() {
     expect(lastTapPosition, const Offset(100, 100));
 
     await tester.pumpAndSettle();
-    // A fine corsa il ritaglio sparisce: la pagina e' intera.
+    // At the end of the run the clip disappears: the page is whole.
     expect(
       find.ancestor(of: find.text('page'), matching: find.byType(ClipPath)),
       findsNothing,

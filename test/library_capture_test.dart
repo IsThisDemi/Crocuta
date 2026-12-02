@@ -51,7 +51,7 @@ class _FakeFavorites extends FavoritesController {
 }
 
 void main() {
-  testWidgets('cattura: libreria', (tester) async {
+  testWidgets('capture: library', (tester) async {
     await capture(
       tester,
       const LibraryScreen(),
@@ -64,7 +64,7 @@ void main() {
     );
   });
 
-  testWidgets('cattura: libreria su finestra larga', (tester) async {
+  testWidgets('capture: library on a wide window', (tester) async {
     await capture(
       tester,
       const LibraryScreen(),
@@ -77,12 +77,12 @@ void main() {
       ],
     );
 
-    // Il contenuto deve restare in una colonna, non correre da bordo a bordo.
-    // La voce e' una parola grande con il conteggio accanto, in un unico
-    // Text.rich: si cerca il testo dentro.
+    // The content must stay in a column, not run from edge to edge.
+    // The entry is a big word with the count beside it, in a single
+    // Text.rich: we look for the text inside.
     final row = tester.getRect(
       find.textContaining('Liked songs', findRichText: true),
     );
-    expect(row.left, greaterThan(200), reason: 'la colonna non e\' centrata');
+    expect(row.left, greaterThan(200), reason: 'the column is not centered');
   });
 }

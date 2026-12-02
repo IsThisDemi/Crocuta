@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:crocuta/design/spot.dart';
 
-/// Le macchie vive: ondeggiano col tempo, ma senza saltare quando partono
-/// e senza uscire dal loro riquadro.
+/// The live spots: they sway over time, but without jumping when they start
+/// and without leaving their box.
 void main() {
   const rect = Rect.fromLTWH(0, 0, 200, 200);
   const seed = 'https://example.com/cover.jpg';
@@ -16,7 +16,7 @@ void main() {
         m.getTangentForOffset(d)!.position,
   ];
 
-  test('a tempo zero la macchia e\' quella ferma: niente scatto', () {
+  test('at time zero the spot is the still one: no jump', () {
     final still = samples(spotPath(rect, seed));
     final zero = samples(spotPath(rect, seed, time: 0));
     for (var i = 0; i < still.length; i++) {
@@ -24,7 +24,7 @@ void main() {
     }
   });
 
-  test('col tempo cambia forma, restando nel riquadro', () {
+  test('over time it changes shape, staying inside the box', () {
     final a = spotPath(rect, seed, time: 0);
     final b = spotPath(rect, seed, time: 2.5);
     final moved = [
@@ -38,7 +38,7 @@ void main() {
     expect(bounds.bottom, closeTo(200, 0.5));
   });
 
-  testWidgets('l\'orologio delle macchie avanza, e col movimento ridotto no', (
+  testWidgets('the spots clock advances, and with reduced motion it does not', (
     tester,
   ) async {
     ValueListenable<double>? clock;
@@ -58,7 +58,7 @@ void main() {
     final t1 = clock!.value;
     expect(t1, greaterThan(0.3));
 
-    // Col movimento ridotto l'orologio si ferma dov'e'.
+    // With reduced motion the clock stops where it is.
     await tester.pumpWidget(app(reduce: true));
     await tester.pump(const Duration(seconds: 1));
     expect(clock!.value, closeTo(t1, 0.05));

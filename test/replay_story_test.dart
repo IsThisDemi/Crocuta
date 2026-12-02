@@ -45,15 +45,15 @@ ReplaySummary _replay() {
 }
 
 void main() {
-  testWidgets('il Replay: tutte le schede, senza straripare', (tester) async {
+  testWidgets('the Replay: all the cards, without overflowing', (tester) async {
     await capture(
       tester,
       const ReplayStoryScreen(period: ReplayPeriod.month),
       name: 'replay',
       overrides: [replayProvider.overrideWith((ref, p) => _replay())],
       interact: (t) async {
-        // Si scorre fino all'ultima: ogni scheda viene costruita e
-        // disposta, e un testo che straripa fa fallire il test.
+        // Scroll to the last one: every card gets built and laid out, and
+        // text that overflows makes the test fail.
         for (var i = 0; i < 6; i++) {
           await t.tap(find.byType(PageView), warnIfMissed: false);
           await t.tapAt(const Offset(380, 400));

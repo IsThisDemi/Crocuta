@@ -3,15 +3,15 @@ import 'dart:typed_data';
 
 import 'package:fftea/fftea.dart';
 
-/// La tonalita' di un brano: la nota di base (0 = do, 11 = si), maggiore o
-/// minore, e quanto ci si puo' fidare della stima.
+/// A song's key: the root note (0 = C, 11 = B), major or minor, and how
+/// far the estimate can be trusted.
 class MusicalKey {
   final int pitchClass;
   final bool minor;
 
-  /// Di quanto la tonalita' scelta batte la seconda, 0-1. Sotto 0,05 la
-  /// stima e' quasi un tiro di moneta: brani senza un centro chiaro, o
-  /// parlati.
+  /// By how much the chosen key beats the second, 0-1. Below 0.05 the
+  /// estimate is almost a coin toss: songs with no clear center, or
+  /// spoken ones.
   final double confidence;
 
   const MusicalKey(this.pitchClass, this.minor, [this.confidence = 1]);
@@ -22,25 +22,25 @@ class MusicalKey {
 
   String get name => '${_names[pitchClass]}${minor ? 'm' : ''}';
 
-  /// Il numero sulla ruota di Camelot, quella dei DJ: tonalita' con numeri
-  /// vicini, o con lo stesso numero, si mescolano senza stonare.
+  /// The number on the Camelot wheel, the DJs' one: keys with close numbers,
+  /// or with the same number, mix without clashing.
   int get camelot => minor
       ? const [5, 12, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10][pitchClass]
       : const [8, 3, 10, 5, 12, 7, 2, 9, 4, 11, 6, 1][pitchClass];
 
   String get camelotName => '$camelot${minor ? 'A' : 'B'}';
 
-  /// La stessa tonalita' spostata di [semitones] semitoni, con la stessa
-  /// fiducia: e' quella che si sente quando AutoMix sposta un brano (vedi
-  /// keyShiftFor). Un semitono in su sono sette caselle avanti sulla ruota,
-  /// uno in giu' cinque.
+  /// The same key shifted by [semitones] semitones, with the same
+  /// confidence: it's the one you hear when AutoMix shifts a song (see
+  /// keyShiftFor). One semitone up is seven slots ahead on the wheel,
+  /// one down five.
   MusicalKey transposed(int semitones) => semitones == 0
       ? this
       : MusicalKey((pitchClass + semitones) % 12, minor, confidence);
 
-  /// Quanto stona passare da questa tonalita' a [other], 0-1, sulla ruota:
-  /// stessa casella 0, una accanto o la relativa (stesso numero, altra
-  /// lettera) poco, piu' lontano sempre di piu'.
+  /// How much it clashes to go from this key to [other], 0-1, on the wheel:
+  /// same slot 0, one next to it or the relative (same number, other
+  /// letter) a little, farther away always more.
   double distanceTo(MusicalKey other) {
     final d = (camelot - other.camelot).abs();
     final steps = math.min(d, 12 - d) + (minor == other.minor ? 0 : 1);
@@ -53,12 +53,12 @@ class MusicalKey {
   }
 }
 
-/// I profili di Albrecht e Shanahan: quanto ciascuna delle dodici note
-/// "appartiene" a una tonalita' maggiore o minore, misurato su un corpus di
-/// musica. Provati sui brani della libreria contro le tonalita' pubblicate,
-/// insieme a Krumhansl-Kessler, Temperley e quelli di KeyFinder: questi ne
-/// azzeccano 5 su 7 (Krumhansl 2), e gli altri due li sbagliano di una
-/// quinta, cioe' di una casella sulla ruota — per il riordino, quasi nulla.
+/// The Albrecht and Shanahan profiles: how much each of the twelve notes
+/// "belongs" to a major or minor key, measured on a corpus of music.
+/// Tested on the library songs against the published keys, together with
+/// Krumhansl-Kessler, Temperley and KeyFinder's: these get 5 out of 7
+/// right (Krumhansl 2), and the other two they get wrong by a fifth, i.e.
+/// one slot on the wheel — for reordering, almost nothing.
 const _majorProfile = [
   0.238, 0.006, 0.111, 0.006, 0.137, 0.094, 0.016, 0.214, 0.009, 0.080, //
   0.008, 0.081,
@@ -70,13 +70,13 @@ const _minorProfile = [
 
 const int _frame = 8192;
 
-/// Stima la tonalita' da campioni mono a [rate] Hz.
+/// Estimates the key from mono samples at [rate] Hz.
 ///
-/// Il metodo classico: per ogni finestra, quanta energia cade su ciascuna
-/// delle dodici note (il cromagramma), sommata su tutto il brano e
-/// confrontata con i profili delle 24 tonalita'. Ogni finestra pesa uguale,
-/// cosi' il ritornello forte non conta piu' della strofa. Null su un brano
-/// troppo corto o muto.
+/// The classic method: for each window, how much energy falls on each of
+/// the twelve notes (the chromagram), summed over the whole song and
+/// compared with the profiles of the 24 keys. Every window weighs the
+/// same, so the loud chorus doesn't count more than the verse. Null on a
+/// song that is too short or silent.
 MusicalKey? estimateKey(Int16List samples, int rate) {
   final frames = samples.length ~/ _frame;
   if (frames < 8) return null;
@@ -85,8 +85,8 @@ MusicalKey? estimateKey(Int16List samples, int rate) {
   for (var i = 0; i < _frame; i++) {
     window[i] = 0.5 - 0.5 * math.cos(2 * math.pi * i / (_frame - 1));
   }
-  // Da ogni banda alla sua nota, fra 100 Hz e 5 kHz: sotto c'e' soprattutto
-  // la cassa, che confonde. Provato anche 65 Hz - 2 kHz: peggio.
+  // From each band to its note, between 100 Hz and 5 kHz: below it's mostly
+  // the kick, which confuses. Also tried 65 Hz - 2 kHz: worse.
   final pcOf = Int8List(_frame ~/ 2)..fillRange(0, _frame ~/ 2, -1);
   for (var k = 1; k < _frame ~/ 2; k++) {
     final f = k * rate / _frame;
@@ -110,14 +110,14 @@ MusicalKey? estimateKey(Int16List samples, int rate) {
       final pc = pcOf[k];
       if (pc < 0) continue;
       final z = bins[k];
-      // L'energia e non l'ampiezza: le note che dominano contano di piu'
-      // del tappeto di armonici fra una e l'altra.
+      // The energy and not the amplitude: the dominant notes count more than
+      // the carpet of harmonics between one and the other.
       final m = z.x * z.x + z.y * z.y;
       frameChroma[pc] += m;
       sum += m;
     }
-    // Le finestre quasi mute non dicono niente, e normalizzate
-    // gonfierebbero il rumore.
+    // Nearly silent windows say nothing, and normalized they would
+    // inflate the noise.
     if (sum < 1e-3) continue;
     for (var pc = 0; pc < 12; pc++) {
       chroma[pc] += frameChroma[pc] / sum;
@@ -145,8 +145,8 @@ MusicalKey? estimateKey(Int16List samples, int rate) {
   return MusicalKey(bestPc, bestMinor, (best - second).clamp(0.0, 1.0));
 }
 
-/// La correlazione di Pearson fra il cromagramma e il profilo spostato
-/// sulla tonica [tonic].
+/// Pearson correlation between the chromagram and the profile shifted to
+/// the tonic [tonic].
 double _correlation(Float64List chroma, List<double> profile, int tonic) {
   var mc = 0.0, mp = 0.0;
   for (var i = 0; i < 12; i++) {

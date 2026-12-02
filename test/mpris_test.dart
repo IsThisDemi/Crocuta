@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:crocuta/services/mpris.dart';
 
 void main() {
-  test("l'id del brano diventa un percorso D-Bus valido", () {
+  test('the track id becomes a valid D-Bus path', () {
     final p = mprisTrackPath('aB3-x_Z9');
     expect(p.value, '/dev/riccardo/crocuta/track/taB3_2dx_5fZ9');
     expect(
@@ -13,7 +13,7 @@ void main() {
     );
   });
 
-  test('i metadati: titolo, artisti, durata in microsecondi, copertina', () {
+  test('metadata: title, artists, duration in microseconds, cover', () {
     final m = mprisMetadata(
       const MprisState(
         trackId: 'abc',
@@ -34,7 +34,7 @@ void main() {
     expect(m['mpris:trackid'], mprisTrackPath('abc'));
   });
 
-  test('senza brano: fermo, e solo il segnaposto', () {
+  test('without a track: stopped, and only the placeholder', () {
     const s = MprisState.stopped();
     expect(s.status, 'Stopped');
     expect(mprisMetadata(s).keys, ['mpris:trackid']);

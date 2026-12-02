@@ -2,30 +2,32 @@ import 'dart:math' as math;
 
 import 'beat_analysis.dart';
 
-/// Che parte di un brano e' un tratto fra due confini di frase. Grossolana,
-/// dal solo volume e dai bassi: a un mix non serve sapere se e' una strofa
-/// o un ritornello, serve sapere se e' fatto per entrare (l'intro), per
-/// uscire (l'outro), se e' un momento vuoto (il break) o il brano pieno.
+/// What part of a track a stretch between two phrase boundaries is. Coarse,
+/// from loudness and lows alone: a mix doesn't need to know whether it's a
+/// verse or a chorus, it needs to know whether it's made for entering (the
+/// intro), for leaving (the outro), whether it's an empty moment (the
+/// break) or the full track.
 enum SectionKind { intro, body, breakdown, outro }
 
-/// Di quanti dB deve salire una sezione piena, rispetto a quella prima,
-/// perche' sia un "drop": il momento in cui il brano esplode, dove un DJ fa
-/// cadere il cambio dei bassi.
+/// By how many dB a full section must rise, compared to the one before, to
+/// be a "drop": the moment the track explodes, where a DJ drops the bass
+/// swap.
 const double dropRiseDb = 4;
 
-/// Un tratto del brano fra due confini di frase.
+/// A stretch of the track between two phrase boundaries.
 class Section {
-  /// Dove comincia e finisce, in secondi della griglia da cui viene.
+  /// Where it starts and ends, in seconds of the grid it comes from.
   final double start;
   final double end;
 
-  /// Le stesse, in battute dal primo battere della musica.
+  /// The same, in bars from the first downbeat of the music.
   final int fromBar;
   final int toBar;
 
   final SectionKind kind;
 
-  /// Il volume medio, in dB, e di quanto sale rispetto alla sezione prima.
+  /// The average loudness, in dB, and how much it rises compared to the
+  /// previous section.
   final double level;
   final double rise;
 
@@ -44,44 +46,45 @@ class Section {
   bool get isDrop => kind == SectionKind.body && rise >= dropRiseDb;
 }
 
-/// Le frasi e le sezioni di un brano, sulla sua griglia dei battiti.
+/// The phrases and sections of a track, on its beat grid.
 ///
-/// Un DJ non comincia un mix a caso: lo comincia sull'"1" di una frase, il
-/// primo battere di un gruppo di 8, 16 o 32 battute, perche' li' la musica
-/// stessa cambia — entra la batteria, parte il ritornello, comincia
-/// l'outro. Le due frasi, quella che finisce e quella che comincia,
-/// coincidono, e il mix suona come se fosse scritto.
+/// A DJ doesn't start a mix at random: they start it on the "1" of a
+/// phrase, the first downbeat of a group of 8, 16 or 32 bars, because
+/// that's where the music itself changes: the drums come in, the chorus
+/// starts, the outro begins. The two phrases, the one ending and the one
+/// starting, coincide, and the mix sounds as if it were written.
 ///
-/// I confini si trovano con la novelty di Foote: per ogni battuta un
-/// vettore di feature (bassi, medi, acuti, attacchi, volume), la matrice di
-/// quanto ogni battuta somiglia a ogni altra, e un "kernel a scacchiera"
-/// che scorre lungo la diagonale e si accende dove le battute prima si
-/// somigliano fra loro, quelle dopo pure, ma le une non somigliano alle
-/// altre. Poi ogni picco si porta sulla frase da 8 battute piu' vicina,
-/// contata dal primo battere della musica (o con lo sfasamento che mettono
-/// d'accordo la maggior parte dei confini: un brano con due battute di
-/// pick-up ha le frasi spostate di due).
+/// Boundaries are found with Foote's novelty: for each bar a feature
+/// vector (lows, mids, highs, onsets, loudness), the matrix of how much
+/// each bar resembles every other, and a "checkerboard kernel" that slides
+/// along the diagonal and lights up where the bars before resemble each
+/// other, the bars after do too, but the two groups don't resemble each
+/// other. Then each peak is snapped to the nearest 8-bar phrase, counted
+/// from the first downbeat of the music (or with the offset most
+/// boundaries agree on: a track with two bars of pick-up has its phrases
+/// shifted by two).
 class PhraseMap {
-  /// Il primo battere della musica, da cui si contano le battute.
+  /// The first downbeat of the music, from which bars are counted.
   final double origin;
 
-  /// Quanto dura una battuta.
+  /// How long a bar lasts.
   final double bar;
 
-  /// Quante battute intere ci sono fra [origin] e la fine della musica.
+  /// How many whole bars there are between [origin] and the end of the
+  /// music.
   final int bars;
 
-  /// Lo sfasamento delle frasi da 8, in battute da [origin] (0-7).
+  /// The offset of the 8-bar phrases, in bars from [origin] (0-7).
   final int offset;
 
-  /// I confini trovati, in battute da [origin], in ordine. Il primo e'
-  /// sempre 0, l'inizio della musica.
+  /// The boundaries found, in bars from [origin], in order. The first is
+  /// always 0, the start of the music.
   final List<int> boundaryBars;
 
   final List<Section> sections;
 
-  /// Se le frasi vengono davvero dall'audio. Falso per le griglie senza
-  /// feature: allora il mix usa le frasi da quattro battute di sempre.
+  /// Whether the phrases really come from the audio. False for grids
+  /// without features: then the mix uses the usual four-bar phrases.
   final bool phrased;
 
   const PhraseMap({
@@ -94,7 +97,7 @@ class PhraseMap {
     required this.phrased,
   });
 
-  /// Nessuna frase: la griglia non ha feature.
+  /// No phrases: the grid has no features.
   factory PhraseMap.none(BeatGrid g) => PhraseMap(
     origin: g.barAtOrAfter(g.musicStart - 0.05),
     bar: g.barLength,
@@ -107,10 +110,10 @@ class PhraseMap {
 
   double timeOf(int k) => origin + k * bar;
 
-  /// I confini trovati, in secondi.
+  /// The boundaries found, in seconds.
   List<double> get boundaries => [for (final b in boundaryBars) timeOf(b)];
 
-  /// La battuta (frazionaria) di [t].
+  /// The (fractional) bar of [t].
   double barOf(double t) => (t - origin) / bar;
 
   bool _onGrid(double t, int every) {
@@ -125,20 +128,20 @@ class PhraseMap {
     return boundaryBars.any((b) => (b - k).abs() < 1e-3);
   }
 
-  /// Che punto e' [t], per il registro: un confine trovato, l'"1" di una
-  /// frase da 8 o da 4, o una battuta qualunque.
+  /// What kind of point [t] is, for the log: a boundary found, the "1" of
+  /// an 8- or 4-bar phrase, or any bar.
   String levelOf(double t) {
-    if (!phrased) return 'nessuna analisi delle frasi';
-    if (_detected(t)) return 'confine di sezione';
-    if (_onGrid(t, 8)) return 'frase da 8';
-    if (_onGrid(t, 4)) return 'frase da 4';
-    return 'battuta';
+    if (!phrased) return 'no phrase analysis';
+    if (_detected(t)) return 'section boundary';
+    if (_onGrid(t, 8)) return '8-bar phrase';
+    if (_onGrid(t, 4)) return '4-bar phrase';
+    return 'bar';
   }
 
-  /// Il punto di frase piu' vicino a [t] che vada bene a [ok]: prima un
-  /// confine trovato entro due battute, poi l'"1" di una frase da 8 entro
-  /// due, poi quello di una frase da 4 entro una. A parita' di distanza, il
-  /// prima. Nullo se nessuno va bene: allora resta [t].
+  /// The phrase point nearest to [t] that [ok] accepts: first a boundary
+  /// found within two bars, then the "1" of an 8-bar phrase within two,
+  /// then that of a 4-bar phrase within one. At equal distance, the
+  /// earlier one. Null if none fits: then [t] stays.
   double? nearest(double t, {required bool Function(double) ok}) {
     if (!phrased) return null;
     final k = barOf(t);
@@ -164,8 +167,8 @@ class PhraseMap {
     return pick(boundaryBars, 2) ?? pick(grid(8), 2) ?? pick(grid(4), 1);
   }
 
-  /// Il primo punto di frase da [t] in avanti: un confine trovato o l'"1"
-  /// di una frase da 8. Nullo oltre l'ultima battuta.
+  /// The first phrase point from [t] onward: a boundary found or the "1"
+  /// of an 8-bar phrase. Null past the last bar.
   double? atOrAfter(double t) {
     if (!phrased) return null;
     final k = barOf(t) - 1e-6;
@@ -181,10 +184,10 @@ class PhraseMap {
     return best == null ? null : timeOf(best);
   }
 
-  /// L'ultimo punto di frase da [t] indietro, entro [reach] battute: un
-  /// confine trovato o l'"1" di una frase da 8, e se non ce n'e' quello di
-  /// una frase da 4 — che entro quattro battute c'e' sempre. Nullo prima
-  /// dell'inizio della musica.
+  /// The last phrase point from [t] backward, within [reach] bars: a
+  /// boundary found or the "1" of an 8-bar phrase, and if there's none,
+  /// that of a 4-bar phrase, which always exists within four bars. Null
+  /// before the start of the music.
   double? atOrBefore(double t, {int reach = 4}) {
     if (!phrased) return null;
     final k = barOf(t) + 1e-6;
@@ -206,7 +209,7 @@ class PhraseMap {
     return best == null ? null : timeOf(best);
   }
 
-  /// La sezione che contiene [t].
+  /// The section that contains [t].
   Section? sectionAt(double t) {
     for (final s in sections) {
       if (t >= s.start - 1e-6 && t < s.end - 1e-6) return s;
@@ -214,8 +217,8 @@ class PhraseMap {
     return null;
   }
 
-  /// Dove comincia l'outro: la prima delle sezioni calme in fondo al brano.
-  /// Nullo se il brano finisce pieno.
+  /// Where the outro starts: the first of the quiet sections at the end of
+  /// the track. Null if the track ends full.
   double? get outroStart {
     double? from;
     for (final s in sections.reversed) {
@@ -225,9 +228,9 @@ class PhraseMap {
     return from;
   }
 
-  /// Dove finisce l'intro, cioe' dove entra il brano: la fine delle sezioni
-  /// calme dell'inizio, o, se il brano comincia gia' pieno, il primo drop
-  /// entro le prime 64 battute. Nullo se non c'e' ne' l'una ne' l'altro.
+  /// Where the intro ends, that is where the track kicks in: the end of the
+  /// quiet sections at the start, or, if the track already starts full, the
+  /// first drop within the first 64 bars. Null if there's neither.
   double? get introEnd {
     if (sections.isEmpty) return null;
     if (sections.first.kind == SectionKind.intro) {
@@ -243,33 +246,33 @@ class PhraseMap {
     return null;
   }
 
-  /// Di quanto sale il brano dove finisce l'intro, in dB.
+  /// How much the track rises where the intro ends, in dB.
   double? get introRise {
     final e = introEnd;
     if (e == null) return null;
     return sectionAt(e)?.rise;
   }
 
-  /// Le sezioni in una riga, per il registro: `intro@0.5 body@32.5(+6) ...`.
+  /// The sections on one line, for the log: `intro@0.5 body@32.5(+6) ...`.
   String describe() {
-    if (!phrased) return 'senza frasi';
+    if (!phrased) return 'no phrases';
     final parts = [
       for (final s in sections)
         '${s.kind.name}@${s.start.toStringAsFixed(1)}'
             '${s.rise >= 1 ? '(+${s.rise.toStringAsFixed(0)})' : ''}',
     ];
-    return 'frasi da 8 sfasate di $offset, ${parts.join(' ')}';
+    return '8-bar phrases offset by $offset, ${parts.join(' ')}';
   }
 }
 
-/// Le frasi e le sezioni di [g]. Senza feature, nessuna.
+/// The phrases and sections of [g]. Without features, none.
 PhraseMap analyzePhrases(BeatGrid g) {
   final none = PhraseMap.none(g);
   if (g.features.isEmpty || g.musicEnd <= g.musicStart) return none;
   final origin = none.origin;
   final bar = g.barLength;
   final n = ((g.musicEnd - origin) / bar).floor();
-  // Meno di sedici battute: niente frasi da cercare.
+  // Fewer than sixteen bars: no phrases to look for.
   if (n < 16) return none;
   final feats = barFeatures(g, origin: origin, bars: n);
   final novelty = footeNovelty(feats);
@@ -328,9 +331,9 @@ PhraseMap analyzePhrases(BeatGrid g) {
   );
 }
 
-/// Un vettore per battuta: le [BeatGrid.featureDims] feature del brano, e
-/// il volume secondo per secondo se c'e', in media sulla battuta (pesata
-/// per quanto di ogni fotogramma ci cade dentro).
+/// One vector per bar: the track's [BeatGrid.featureDims] features, and
+/// the loudness second by second if present, averaged over the bar
+/// (weighted by how much of each frame falls inside it).
 List<List<double>> barFeatures(
   BeatGrid g, {
   required double origin,
@@ -340,7 +343,8 @@ List<List<double>> barFeatures(
   const rate = BeatGrid.featureRate;
   final frames = g.features.length ~/ dims;
   final bar = g.barLength;
-  // La media di una serie a passo [step] fra [from] e [to], per colonna.
+  // The mean of a series at step [step] between [from] and [to], per
+  // column.
   double mean(double from, double to, int count, double Function(int) at) {
     var sum = 0.0, weight = 0.0;
     final a = math.max(0, from.floor()), b = math.min(count, to.ceil());
@@ -374,16 +378,17 @@ List<List<double>> barFeatures(
   ];
 }
 
-/// La novelty di Foote fra una battuta e la precedente, per ogni battuta.
+/// Foote's novelty between a bar and the previous one, for each bar.
 ///
-/// Ogni feature si misura in "quanto si muove nel brano": divisa per la sua
-/// deviazione standard, ma mai per meno di [floor] dB — un brano piatto ha
-/// variazioni di mezzo decibel che, ingrandite, sembrerebbero sezioni.
-/// Poi, per ogni battuta i, il kernel a scacchiera largo [halfWidth]
-/// battute per parte: la distanza media fra le battute prima e quelle
-/// dopo, meno la distanza media dentro ciascuno dei due blocchi, pesate da
-/// una gaussiana che conta di piu' le battute vicine al confine. Il
-/// risultato e' zero dove il brano continua com'era, e cresce dove cambia.
+/// Each feature is measured in "how much it moves in the track": divided by
+/// its standard deviation, but never by less than [floor] dB, since a flat
+/// track has half-decibel variations that, magnified, would look like
+/// sections. Then, for each bar i, the checkerboard kernel [halfWidth] bars
+/// wide on each side: the average distance between the bars before and
+/// those after, minus the average distance within each of the two blocks,
+/// weighted by a Gaussian that counts the bars near the boundary more. The
+/// result is zero where the track continues as it was, and grows where it
+/// changes.
 List<double> footeNovelty(
   List<List<double>> bars, {
   int halfWidth = 8,
@@ -423,8 +428,8 @@ List<double> footeNovelty(
   for (var i = 2; i <= n - 2; i++) {
     final w = math.min(halfWidth, math.min(i, n - i));
     final sigma = math.max(1.0, w / 2);
-    // Il peso di una battuta a [k] battute dal confine (mezza battuta in
-    // piu': il confine sta fra due battute).
+    // The weight of a bar [k] bars from the boundary (half a bar more: the
+    // boundary sits between two bars).
     double g(int k) => math.exp(-0.5 * math.pow((k + 0.5) / sigma, 2));
     var cross = 0.0, cw = 0.0, within = 0.0, ww = 0.0;
     for (var a = i - w; a < i; a++) {
@@ -452,13 +457,13 @@ List<double> footeNovelty(
   return out;
 }
 
-/// I picchi della novelty: le battute dove il brano cambia davvero.
+/// The novelty peaks: the bars where the track really changes.
 ///
-/// Un picco e' il massimo nel raggio di [radius] battute — due confini a
-/// meno di quattro battute non sono due sezioni — e supera sia [minNovelty]
-/// (un cambio vero, non il respiro di un brano piatto) sia [relative] del
-/// picco piu' alto (in un brano molto contrastato, i cambi minori non sono
-/// sezioni).
+/// A peak is the maximum within a radius of [radius] bars (two boundaries
+/// less than four bars apart aren't two sections) and exceeds both
+/// [minNovelty] (a real change, not the breathing of a flat track) and
+/// [relative] of the highest peak (in a very contrasted track, the minor
+/// changes aren't sections).
 List<int> pickBoundaries(
   List<double> novelty, {
   double minNovelty = 1.0,
@@ -487,14 +492,15 @@ List<int> pickBoundaries(
   ];
 }
 
-/// Lo sfasamento delle frasi da 8 battute che mette d'accordo i confini.
+/// The offset of the 8-bar phrases that the boundaries agree on.
 ///
-/// Ogni confine vota per il suo resto modulo 8, col peso della sua novelty
-/// (e meta' voto ai due resti accanto: un confine trovato una battuta in
-/// la' e' comune). Lo zero — frasi contate dal primo battere della musica,
-/// come sono scritti quasi tutti i brani — parte col voto del picco piu'
-/// forte: un confine solo non lo sposta, per spostarlo servono almeno due
-/// confini d'accordo. A parita', il resto piu' piccolo: nessun caso.
+/// Each boundary votes for its remainder modulo 8, weighted by its novelty
+/// (and half a vote to the two neighboring remainders: a boundary found one
+/// bar off is common). Zero (phrases counted from the first downbeat of the
+/// music, as almost all tracks are written) starts with the vote of the
+/// strongest peak: a single boundary doesn't move it, moving it takes at
+/// least two agreeing boundaries. On a tie, the smaller remainder: no
+/// special case.
 int phraseOffset(List<int> peaks, List<double> novelty) {
   if (peaks.isEmpty) return 0;
   final top = peaks.map((p) => novelty[p]).reduce(math.max);
@@ -520,10 +526,10 @@ int phraseOffset(List<int> peaks, List<double> novelty) {
   return best;
 }
 
-/// I confini portati sulle frasi: sull'"1" di una frase da 8 se ce n'e'
-/// uno entro due battute, di una da 4 entro una, altrimenti dove sono. Lo
-/// zero c'e' sempre; due confini a meno di quattro battute si tengono il
-/// primo.
+/// The boundaries snapped to phrases: onto the "1" of an 8-bar phrase if
+/// there's one within two bars, of a 4-bar one within one, otherwise where
+/// they are. Zero is always there; of two boundaries less than four bars
+/// apart, the first is kept.
 List<int> snapBoundaries(
   List<int> peaks, {
   required int offset,
@@ -549,14 +555,15 @@ List<int> snapBoundaries(
   return out;
 }
 
-/// Il tipo di ogni sezione, dal suo volume e dai suoi bassi.
+/// The kind of each section, from its loudness and its lows.
 ///
-/// Calma e' una sezione almeno 3 dB sotto il volume tipico del brano, o
-/// coi bassi 8 dB sotto i soliti (la cassa che sparisce si sente anche a
-/// volume pieno). Le sezioni calme dell'inizio, fino a meta' brano, sono
-/// l'intro; quelle della fine, da meta' in poi, l'outro; le altre calme
-/// sono break; il resto e' il brano pieno. [starts] e [ends] dicono dove
-/// cade ogni sezione, in frazione del brano.
+/// Quiet means a section at least 3 dB below the track's typical loudness,
+/// or with the lows 8 dB below the usual (a kick that disappears is heard
+/// even at full volume). The quiet sections at the start, up to the middle
+/// of the track, are the intro; those at the end, from the middle on, the
+/// outro; the other quiet ones are breaks; the rest is the full track.
+/// [starts] and [ends] say where each section falls, as a fraction of the
+/// track.
 List<SectionKind> labelSections(
   List<double> levels,
   List<double> lows, {
@@ -590,8 +597,8 @@ double _median(List<double> v) {
   return s[s.length ~/ 2];
 }
 
-/// Il volume di un tratto dalle sole tre bande, quando manca quello
-/// secondo per secondo.
+/// The loudness of a stretch from the three bands alone, when the
+/// second-by-second one is missing.
 double _bandLevel(List<List<double>> bars) {
   var p = 0.0;
   for (final b in bars) {

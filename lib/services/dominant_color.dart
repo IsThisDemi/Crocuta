@@ -3,40 +3,40 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
-/// I due colori che si ricavano da una copertina.
+/// The two colors derived from a cover.
 ///
-/// Servono per due lavori opposti, e usarne uno solo per entrambi era il
-/// motivo per cui certe copertine finivano sul viola di marca.
+/// They serve two opposite jobs, and using only one for both was why some
+/// covers ended up on the brand purple.
 class ArtworkPalette {
-  /// Scuro e saturo: sta dietro al contenuto, sfocato, e deve restare
-  /// indietro.
+  /// Dark and saturated: it sits behind the content, blurred, and must stay
+  /// in the background.
   final Color? backdrop;
 
-  /// Il colore piu' vivo della copertina, ignorando il quasi-nero e il
-  /// quasi-bianco. Su una copertina scura la massa dominante e' lo sfondo,
-  /// quindi [backdrop] tornava nero e l'accento non aveva nessuna tinta da
-  /// cui partire.
+  /// The most vivid color of the cover, ignoring near-black and
+  /// near-white. On a dark cover the dominant mass is the background,
+  /// so [backdrop] came out black and the accent had no hue to start
+  /// from.
   final Color? vivid;
 
-  /// La fascia orizzontale piu' chiara della copertina, come media sRGB.
+  /// The lightest horizontal band of the cover, as an sRGB average.
   ///
-  /// Serve a prevedere quanto sara' chiaro lo sfondo sfocato sotto il testo.
-  /// Non la media dell'immagine intera: lo sfocato stende la copertina su
-  /// tutto lo schermo, e in cima alla pagina c'e' la parte alta del disegno.
-  /// Su "early life crisis" la media mescolava il muro azzurro in alto con la
-  /// felpa scura in basso, e stimava uno sfondo sei volte piu' scuro di
-  /// quello misurato sotto il titolo. Il caso peggiore invece regge dovunque
-  /// stia il testo.
+  /// It serves to predict how light the blurred background under the text
+  /// will be. Not the average of the whole image: the blur spreads the
+  /// cover over the whole screen, and at the top of the page is the upper
+  /// part of the artwork. On "early life crisis" the average mixed the blue
+  /// wall at the top with the dark sweatshirt at the bottom, and estimated a
+  /// background six times darker than the one measured under the title. The
+  /// worst case instead holds wherever the text sits.
   ///
-  /// In sRGB perche' e' li' che Flutter sfoca e mescola. [backdrop] non
-  /// serve, e' scelto apposta scuro.
+  /// In sRGB because that's where Flutter blurs and blends. [backdrop] isn't
+  /// needed, it's deliberately chosen dark.
   final Color? lightest;
 
-  /// Fino a quattro tinte diverse della copertina, dalla piu' presente.
+  /// Up to four different hues of the cover, from the most present.
   ///
-  /// Sono le macchie "satellite" attorno alla copertina nel player: devono
-  /// sembrare cadute dalla copertina stessa, quindi colori suoi e diversi
-  /// fra loro, non quattro sfumature dello stesso rosa.
+  /// They're the "satellite" blotches around the cover in the player: they
+  /// must look like they fell from the cover itself, so colors of its own
+  /// and different from each other, not four shades of the same pink.
   final List<Color> swatches;
 
   const ArtworkPalette({
@@ -49,15 +49,15 @@ class ArtworkPalette {
   static const empty = ArtworkPalette();
 }
 
-/// Il colore dominante di una copertina, tarato per lo sfondo sfocato.
+/// The dominant color of a cover, tuned for the blurred background.
 Future<Color?> dominantColorOf(String url) async =>
     (await paletteOf(url)).backdrop;
 
-/// Estrae entrambi i colori in un solo passaggio.
+/// Extracts both colors in a single pass.
 ///
-/// Un solo scaricamento: la copertina cambia a ogni brano e questo sta sul
-/// percorso caldo, quindi due estrazioni separate significherebbero due
-/// richieste HTTP per ogni traccia.
+/// A single download: the cover changes with every song and this sits on
+/// the hot path, so two separate extractions would mean two HTTP requests
+/// for every track.
 Future<ArtworkPalette> paletteOf(String url) async {
   try {
     final resp = await http
@@ -85,7 +85,7 @@ Future<ArtworkPalette> paletteOf(String url) async {
     final sums = <int, List<double>>{};
 
     final bytes = data.buffer.asUint8List();
-    // Sei fasce orizzontali di otto righe: l'immagine arriva a 48x48.
+    // Six horizontal bands of eight rows: the image comes in at 48x48.
     const bands = 6, side = 48;
     final br = List.filled(bands, 0), bg = List.filled(bands, 0);
     final bb = List.filled(bands, 0), bn = List.filled(bands, 0);
@@ -110,9 +110,9 @@ Future<ArtworkPalette> paletteOf(String url) async {
       // Prefer darker, saturated buckets so the backdrop looks rich.
       final w = (1 - lightness) * (0.35 + saturation);
 
-      // Per l'accento conta il colore, non la massa: il quasi-nero e il
-      // quasi-bianco non sono tinte, e vanno esclusi invece di vincere
-      // perche' occupano meta' immagine.
+      // For the accent the color counts, not the mass: near-black and
+      // near-white aren't hues, and must be excluded instead of winning
+      // because they fill half the image.
       if (lightness > 0.15 && lightness < 0.95 && saturation > 0.25) {
         vividWeights[key] = (vividWeights[key] ?? 0) + saturation * saturation;
       }
@@ -156,8 +156,8 @@ Future<ArtworkPalette> paletteOf(String url) async {
       );
     }
 
-    // Le tinte: i secchi piu' pesanti fra quelli colorati, scartando chi e'
-    // troppo vicino (in tinta e luce) a uno gia' preso.
+    // The hues: the heaviest buckets among the colored ones, discarding any
+    // too close (in hue and lightness) to one already taken.
     final swatches = <Color>[];
     final ranked =
         (vividWeights.entries.toList()

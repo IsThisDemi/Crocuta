@@ -4,19 +4,19 @@ import ImageIO
 import UniformTypeIdentifiers
 import Vision
 
-/// Il soggetto di un'immagine staccato dallo sfondo, per le copertine in
-/// rilievo (vedi lib/services/subject_lift.dart): la persona di una foto
-/// d'artista esce dalla macchia, lo sfondo resta dentro.
+/// The subject of an image cut out from the background, for the raised
+/// covers (see lib/services/subject_lift.dart): the person in an
+/// artist photo comes out of the blot, the background stays inside.
 ///
-/// E' la stessa funzione di "solleva il soggetto" delle Foto, con Vision
-/// (VNGenerateForegroundInstanceMaskRequest, da iOS 17 e macOS 14), sul
-/// chip neurale. Torna un PNG grande quanto l'immagine, trasparente fuori
-/// dal soggetto, o niente se un soggetto non c'e' o non serve: troppo
-/// piccolo per vedersi, o grande quasi quanto tutta l'immagine (una
-/// copertina grafica, una texture).
+/// It's the same function as Photos' "lift subject", with Vision
+/// (VNGenerateForegroundInstanceMaskRequest, from iOS 17 and macOS 14), on the
+/// neural engine. It returns a PNG as large as the image, transparent outside
+/// the subject, or nothing if there's no subject or it isn't needed: too
+/// small to be seen, or nearly as large as the whole image (a
+/// graphic cover, a texture).
 enum SubjectLifter {
-  /// Il lato piu' lungo con cui si lavora: basta per una copertina grande
-  /// sullo schermo, e tiene il calcolo e il file piccoli.
+  /// The longest side to work at: enough for a big cover
+  /// on screen, and keeps the computation and the file small.
   static let maxSide = 1024
 
   static func register(messenger: FlutterBinaryMessenger) {
@@ -62,8 +62,8 @@ enum SubjectLifter {
       let mask = try observation.generateScaledMaskForImage(
         forInstances: instances, from: handler)
       let coverage = Self.coverage(mask)
-      // Meno di un ventesimo: non si vedrebbe. Piu' di quattro quinti:
-      // non e' un soggetto, e' tutta l'immagine.
+      // Less than a twentieth: it wouldn't be visible. More than four fifths:
+      // it's not a subject, it's the whole image.
       guard coverage > 0.05, coverage < 0.8 else { return nil }
       let masked = try observation.generateMaskedImage(
         ofInstances: instances, from: handler, croppedToInstancesExtent: false)
@@ -73,8 +73,8 @@ enum SubjectLifter {
     }
   }
 
-  /// Quanta parte dell'immagine e' soggetto, 0-1, contando un pixel ogni
-  /// quattro per lato.
+  /// How much of the image is subject, 0-1, counting one pixel in
+  /// four per side.
   static func coverage(_ mask: CVPixelBuffer) -> Double {
     CVPixelBufferLockBaseAddress(mask, .readOnly)
     defer { CVPixelBufferUnlockBaseAddress(mask, .readOnly) }

@@ -16,12 +16,12 @@ class SectionHeader extends StatelessWidget {
   /// Trailing widget used when [actionLabel] is not enough.
   final Widget? trailing;
 
-  /// Dove porta il titolo, quando la sezione ne ha una versione completa.
+  /// Where the title leads, when the section has a full version.
   ///
-  /// Con questa il titolo diventa toccabile e gli spunta accanto una
-  /// freccia, come in Apple Music: e' l'affordance piu' leggera che si
-  /// possa mettere, e occupa lo spazio di un carattere invece che di un
-  /// pulsante "See All" appeso a destra.
+  /// With this the title becomes tappable and an arrow appears next to it,
+  /// as in Apple Music: it's the lightest affordance one can add, and it
+  /// takes the space of one character instead of a "See All" button
+  /// hanging on the right.
   final VoidCallback? onTitleTap;
 
   const SectionHeader({
@@ -53,8 +53,8 @@ class SectionHeader extends StatelessWidget {
                 if (onTitleTap != null)
                   _TappableTitle(title: title, onTap: onTitleTap!)
                 else
-                  // Su una riga: se non ci sta si stringe un poco, invece
-                  // di andare a capo o perdere la fine ("New from artists
+                  // On one line: if it doesn't fit it shrinks a little, instead
+                  // of wrapping or losing the end ("New from artists
                   // you fo...").
                   FittedBox(
                     fit: BoxFit.scaleDown,
@@ -83,7 +83,7 @@ class SectionHeader extends StatelessWidget {
   }
 }
 
-/// Il titolo con la freccia, toccabile tutto insieme.
+/// The title with the arrow, tappable as a whole.
 class _TappableTitle extends StatelessWidget {
   final String title;
   final VoidCallback onTap;
@@ -96,12 +96,12 @@ class _TappableTitle extends StatelessWidget {
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         onTap: onTap,
-        // Il bersaglio comprende la freccia e lo spazio fra le due, non il
-        // solo testo: una freccia da dodici pixel presa da sola sarebbe
-        // difficile da centrare col dito.
+        // The target includes the arrow and the space between the two, not
+        // just the text: a twelve-pixel arrow on its own would be hard to
+        // hit with a finger.
         behavior: HitTestBehavior.opaque,
-        // Su una riga, freccia compresa: se non ci sta si stringe un poco
-        // invece di perdere la fine del titolo.
+        // On one line, arrow included: if it doesn't fit it shrinks a little
+        // instead of losing the end of the title.
         child: FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
@@ -123,8 +123,8 @@ class _TappableTitle extends StatelessWidget {
   }
 }
 
-/// Il titolo di una sezione: stretto e pesante come il titolo di pagina, a
-/// meta' misura. Fra le sezioni deve leggersi la struttura della pagina,
-/// non una fila di etichette tutte uguali al testo delle righe.
+/// A section's title: tight and heavy like the page title, at half size.
+/// The structure of the page must be readable across the sections, not a
+/// row of labels all identical to the row text.
 TextStyle? sectionTitleStyle(BuildContext context) =>
     context.texts.headlineMedium?.copyWith(fontSize: 30, height: 1.05);

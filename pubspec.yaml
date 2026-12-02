@@ -1,5 +1,5 @@
 name: crocuta
-description: "Crocuta — lettore musicale che cerca su YouTube Music ed estrae solo l'audio."
+description: "Crocuta — music player that searches YouTube Music and extracts only the audio."
 publish_to: 'none'
 version: 1.5.1+8
 
@@ -46,15 +46,15 @@ flutter:
 
   assets:
     - assets/pot_bundle.js
-    # Il modello che separa voce e base per AutoMix: fuori da git, lo
-    # scarica tool/fetch_models.sh (lo chiamano gli script di build).
+    # The model that separates vocals and backing for AutoMix: kept out of
+    # git, downloaded by tool/fetch_models.sh (the build scripts call it).
     - assets/models/voc_ft.onnx
     - assets/models/beat_this.onnx
 
-  # Font variabili impacchettati: due file coprono tutti i pesi. Sono
-  # inclusi negli asset invece di essere scaricati a runtime, così il
-  # primo avvio non lampeggia col font di fallback e il rendering del
-  # testo non dipende dalla rete.
+  # Variable fonts bundled: two files cover all weights. They are
+  # included in the assets instead of being downloaded at runtime, so the
+  # first launch does not flash the fallback font and text rendering does
+  # not depend on the network.
   fonts:
     - family: Outfit
       fonts:
@@ -63,13 +63,13 @@ flutter:
       fonts:
         - asset: assets/fonts/Inter-Variable.ttf
 
-# libmpv ricompilato con i filtri audio di ffmpeg (volume, highpass,
-# ebur128, alimiter, atempo...): quello di media_kit ha solo equalizer.
-# Vedi tool/build_libmpv.sh.
+# libmpv recompiled with ffmpeg's audio filters (volume, highpass,
+# ebur128, alimiter, atempo...): media_kit's has only equalizer.
+# See tool/build_libmpv.sh.
 dependency_overrides:
   onnxruntime:
     path: third_party/onnxruntime
-  # Il riconoscimento vocale di Windows, con la scelta del microfono (vedi
+  # Windows speech recognition, with microphone choice (see
   # third_party/speech_to_text_windows/CROCUTA.md).
   speech_to_text_windows:
     path: third_party/speech_to_text_windows

@@ -1,32 +1,32 @@
 #!/usr/bin/env python3
-"""Genera l'icona dell'app per iOS e macOS.
+"""Generates the app icon for iOS and macOS.
 
-Il segno e' una C fatta di macchie, come una stampa a retino: Crocuta e'
-il genere della iena macchiata, e le macchie bastano a dirlo senza
-disegnare l'animale. Tre anelli di macchie lungo gli stessi raggi, grandi
-sul dorso della C e sempre piu' piccole verso le punte.
+The mark is a C made of spots, like a halftone print: Crocuta is
+the genus of the spotted hyena, and the spots are enough to say so without
+drawing the animal. Three rings of spots along the same radii, large
+on the back of the C and ever smaller toward the tips.
 
-E' disegnato qui, in codice, e non importato da un'immagine: cosi' e'
-esatto a ogni misura e si ritocca cambiando un numero.
+It's drawn here, in code, and not imported from an image: so it's
+exact at every size and is tweaked by changing a number.
 
-Le due piattaforme vogliono cose diverse dallo stesso disegno, ed e' una
-differenza che si dimentica:
+The two platforms want different things from the same drawing, and it's a
+difference that gets forgotten:
 
-  - iOS vuole un quadrato pieno fino al bordo e applica la propria maschera.
-  - macOS vuole lo squircle gia' ritagliato, dentro un margine trasparente.
-  - Windows un .ico con piu' misure, con la stessa forma del Mac.
+  - iOS wants a full square to the edge and applies its own mask.
+  - macOS wants the squircle already cut out, inside a transparent margin.
+  - Windows a .ico with several sizes, with the same shape as the Mac.
 
-  - Android vuole due cose: le PNG di una volta (mipmap-*/ic_launcher) e
-    l'icona adattiva, fondo e macchie su due strati separati: il launcher
-    la ritaglia a cerchio, goccia o quadrato e la muove col dito. Le
-    macchie stanno nei 72dp centrali dei 108 del livello, che e' la parte
-    che nessuna maschera taglia; e c'e' lo strato monocromo, per le icone
-    a tema di Android 13.
+  - Android wants two things: the legacy PNGs (mipmap-*/ic_launcher) and
+    the adaptive icon, background and spots on two separate layers: the launcher
+    crops it to a circle, teardrop or square and moves it with the finger. The
+    spots sit in the central 72dp of the layer's 108, which is the part
+    that no mask cuts; and there's the monochrome layer, for Android 13's
+    themed icons.
 
-  - iOS 26 e macOS 26 vogliono un documento di Icon Composer (.icon): il
-    disegno a strati, a cui il sistema aggiunge il Liquid Glass — riflessi,
-    rifrazione, le varianti scura, colorata e trasparente. Le PNG restano
-    per i sistemi precedenti.
+  - iOS 26 and macOS 26 want an Icon Composer document (.icon): the
+    layered drawing, to which the system adds Liquid Glass — reflections,
+    refraction, the dark, tinted and clear variants. The PNGs stay
+    for earlier systems.
 
     python3 tool/make_icons.py
 """
@@ -40,44 +40,44 @@ from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-SS = 4  # supersampling, ridotto alla fine per bordi puliti
+SS = 4  # supersampling, reduced at the end for clean edges
 
-# Fondo: il bruno-fulvo scuro del manto della iena, piu' chiaro in alto,
-# come la luce che viene dall'alto sulle icone di sistema; in basso scende
-# quasi al nero, come l'app. Le macchie color avorio e non bianche: il
-# bianco puro su quel fondo vibra, l'avorio si posa.
+# Background: the dark tawny brown of the hyena's coat, lighter at the top,
+# like the light coming from above on system icons; at the bottom it drops
+# almost to black, like the app. The spots ivory and not white: pure
+# white on that background vibrates, ivory settles.
 TOP = (96, 50, 20)
 BOTTOM = (28, 14, 8)
 SPOT = (244, 232, 210)
 
-# Raggi dei tre anelli, in frazioni del lato.
+# Radii of the three rings, as fractions of the side.
 RINGS = (0.335, 0.255, 0.175)
-# Quante macchie per anello, tutte sugli stessi raggi: e' l'allineamento
-# a far leggere il retino invece di una nuvola di pallini.
+# How many spots per ring, all on the same radii: it's the alignment
+# that makes the halftone read instead of a cloud of dots.
 RAYS = 13
-# Mezza apertura della C, verso destra.
+# Half-opening of the C, toward the right.
 GAP = math.radians(58)
-# La C pesa tutta a sinistra: il centro geometrico sembrerebbe scentrato,
-# quindi si sposta il disegno a destra fino al centro ottico.
+# The C weighs all on the left: the geometric center would look off-center,
+# so the drawing is shifted right to the optical center.
 SHIFT = 0.055
-# Raggio delle macchie: sul dorso e alle punte, in frazioni del lato. Le
-# piu' piccole non scendono sotto una misura che a 29px si veda ancora.
+# Radius of the spots: on the back and at the tips, as fractions of the side. The
+# smaller ones don't go below a size that is still visible at 29px.
 SPOT_MAX = 0.038
 SPOT_MIN = 0.013
 
 
 def spots(n=1.0):
-    """Le macchie della C, come (x, y, raggio), su un lato lungo [n]."""
+    """The C's spots, as (x, y, radius), on a side [n] long."""
     out = []
     cx, cy = n * (0.5 + SHIFT), n * 0.5
     for ring, r in enumerate(RINGS):
         radius = r * n
-        # Gli anelli interni hanno macchie piu' piccole: il retino si
-        # schiarisce verso l'interno della C.
+        # The inner rings have smaller spots: the halftone
+        # lightens toward the inside of the C.
         weight = 1 - ring / len(RINGS) * 0.55
         for k in range(RAYS):
             a = GAP + (2 * math.pi - 2 * GAP) * k / (RAYS - 1)
-            # 1 sul dorso della C, 0 alle punte.
+            # 1 on the back of the C, 0 at the tips.
             back = math.cos((a - math.pi) / (math.pi - GAP) * math.pi / 2)
             s = (SPOT_MIN + (SPOT_MAX - SPOT_MIN) * back**1.1 * weight) * n
             out.append((cx + radius * math.cos(a), cy - radius * math.sin(a), s))
@@ -89,7 +89,7 @@ def _lerp(a, b, t):
 
 
 def build(size):
-    """Il disegno come quadrato pieno, fino al bordo."""
+    """The drawing as a full square, to the edge."""
     n = size * SS
     img = Image.new("RGB", (n, n))
     d = ImageDraw.Draw(img)
@@ -103,7 +103,7 @@ def build(size):
 
 
 def rounded(img, radius_ratio=0.2237):
-    """macOS vuole lo squircle gia' ritagliato; iOS lo fa da se'."""
+    """macOS wants the squircle already cut out; iOS does it itself."""
     size = img.size[0]
     mask = Image.new("L", (size * SS, size * SS), 0)
     ImageDraw.Draw(mask).rounded_rectangle(
@@ -117,7 +117,7 @@ def rounded(img, radius_ratio=0.2237):
 
 
 def macos_icon(size):
-    """La griglia di macOS: la forma sta dentro l'~82% della tela."""
+    """macOS's grid: the shape sits within ~82% of the canvas."""
     content = round(size * 0.82)
     canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     art = rounded(build(content))
@@ -126,13 +126,13 @@ def macos_icon(size):
     return canvas
 
 
-# Il secondo strato delle macchie, sotto l'avorio: piu' grande, spostato in
-# basso a destra e di un ambra caldo. Col vetro sopra, ogni macchia diventa
-# una lente avorio posata su un'ombra colorata — la profondita' che il
-# disegno piatto non aveva.
+# The second layer of spots, under the ivory: larger, shifted
+# down right and a warm amber. With the glass on top, each spot becomes
+# an ivory lens resting on a colored shadow — the depth that the
+# flat drawing didn't have.
 UNDER = (232, 146, 84)
 UNDER_SCALE = 1.16
-UNDER_OFFSET = 0.013  # in frazioni del lato, verso il basso a destra
+UNDER_OFFSET = 0.013  # as a fraction of the side, down and to the right
 
 
 def _svg(circles, color, scale=1.0, offset=0.0):
@@ -153,10 +153,10 @@ def _color(rgb):
 
 
 def icon_document(path):
-    """Il documento di Icon Composer: sfondo e due strati di macchie.
+    """The Icon Composer document: background and two layers of spots.
 
-    Il vetro lo mette il sistema, strato per strato: qui si dice solo cosa
-    sta sopra cosa. Le macchie in SVG, cosi' restano esatte a ogni misura.
+    The glass is added by the system, layer by layer: here we only say what
+    sits above what. The spots as SVG, so they stay exact at every size.
     """
     if os.path.exists(path):
         shutil.rmtree(path)
@@ -198,7 +198,7 @@ ANDROID_DENSITIES = {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi":
 
 
 def android_foreground(size, color):
-    """Le macchie da sole, su fondo trasparente, nei 72/108 centrali."""
+    """The spots alone, on a transparent background, in the central 72/108."""
     n = size * SS
     img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
@@ -214,8 +214,8 @@ def android_icons():
     for name, k in ANDROID_DENSITIES.items():
         folder = os.path.join(res, f"mipmap-{name}")
         os.makedirs(folder, exist_ok=True)
-        # Le PNG di una volta, per i launcher senza icone adattive: la
-        # stessa forma arrotondata del Mac.
+        # The legacy PNGs, for launchers without adaptive icons: the
+        # same rounded shape as the Mac.
         macos_icon(round(48 * k)).save(os.path.join(folder, "ic_launcher.png"))
         android_foreground(round(108 * k), SPOT + (255,)).save(
             os.path.join(folder, "ic_launcher_foreground.png")
@@ -231,7 +231,7 @@ def android_icons():
     with open(os.path.join(drawable, "ic_launcher_background.xml"), "w") as f:
         f.write(
             '<?xml version="1.0" encoding="utf-8"?>\n'
-            "<!-- Il fondo dell'icona: lo stesso gradiente di tools/make_icons.py. -->\n"
+            "<!-- The icon's background: the same gradient as tools/make_icons.py. -->\n"
             '<shape xmlns:android="http://schemas.android.com/apk/res/android">\n'
             f'    <gradient android:angle="270" android:startColor="{hexc(TOP)}"\n'
             f'        android:endColor="{hexc(BOTTOM)}" />\n'
@@ -252,8 +252,8 @@ def android_icons():
 
 
 def linux_icon():
-    """Linux: una PNG per la finestra e per il file .desktop, con la forma
-    arrotondata di Windows (anche qui nessuna maschera di sistema)."""
+    """Linux: a PNG for the window and for the .desktop file, with the
+    rounded shape of Windows (here too no system mask)."""
     folder = os.path.join(ROOT, "linux/runner/resources")
     os.makedirs(folder, exist_ok=True)
     macos_icon(512).save(os.path.join(folder, "crocuta.png"))
@@ -272,7 +272,7 @@ def main():
         path = os.path.join(ios_dir, name)
         with Image.open(path) as existing:
             w = existing.size[0]
-        # Opache e piene fino al bordo: la maschera la mette il sistema.
+        # Opaque and full to the edge: the system applies the mask.
         master.resize((w, w), Image.LANCZOS).convert("RGB").save(path)
         print("ios ", name, w)
 
@@ -283,15 +283,15 @@ def main():
         path = os.path.join(mac_dir, name)
         with Image.open(path) as existing:
             w = existing.size[0]
-        # Disegnata a ogni misura, non ridotta dalla grande: a 16px le
-        # macchie restano tonde invece di impastarsi.
+        # Drawn at every size, not reduced from the large one: at 16px the
+        # spots stay round instead of smudging together.
         macos_icon(w).save(path)
         print("macos", name, w)
 
-    # Windows: un .ico con dentro tutte le misure che Esplora risorse e la
-    # barra delle applicazioni chiedono. Stessa forma arrotondata del Mac:
-    # Windows non applica maschere, e un quadrato pieno spiccherebbe fra le
-    # icone di sistema.
+    # Windows: an .ico containing all the sizes that File Explorer and the
+    # taskbar ask for. Same rounded shape as the Mac:
+    # Windows doesn't apply masks, and a full square would stand out among the
+    # system icons.
     ico = os.path.join(ROOT, "windows/runner/resources/app_icon.ico")
     big = macos_icon(256)
     big.save(ico, sizes=[(s, s) for s in (16, 24, 32, 48, 64, 128, 256)])
@@ -301,9 +301,9 @@ def main():
 
     android_icons()
 
-    # Il documento a strati, per iOS 26 e macOS 26: uno per progetto, con
-    # lo stesso nome del set di PNG, cosi' Xcode li tratta come la stessa
-    # icona — il vetro dove c'e', le PNG dove no.
+    # The layered document, for iOS 26 and macOS 26: one per project, with
+    # the same name as the PNG set, so Xcode treats them as the same
+    # icon — the glass where there is, the PNGs where there isn't.
     doc = os.path.join(ROOT, "assets/icon/Crocuta.icon")
     icon_document(doc)
     for target in ("ios/Runner/AppIcon.icon", "macos/Runner/AppIcon.icon"):

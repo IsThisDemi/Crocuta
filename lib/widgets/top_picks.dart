@@ -10,13 +10,13 @@ import '../providers.dart';
 import 'content_width.dart';
 import 'thumbnail.dart';
 
-/// Un artista che ascolti spesso, con cio' che serve per la sua stazione.
+/// An artist you listen to often, with what is needed for their station.
 class TopPick {
   final String artist;
   final String? artistId;
 
-  /// Il suo brano che hai ascoltato di piu': ne presta la copertina, e fa
-  /// da seme quando la pagina dell'artista non si puo' aprire.
+  /// Their track you have played the most: it lends the cover, and serves
+  /// as the seed when the artist page cannot be opened.
   final Track seed;
   final int plays;
 
@@ -28,11 +28,11 @@ class TopPick {
   });
 }
 
-/// Gli artisti piu' ascoltati, dalle statistiche. Nessuna richiesta di rete.
+/// The most listened-to artists, from the stats. No network requests.
 ///
-/// Si conta l'artista principale, non la riga intera: "Yeat & Nettspend"
-/// e "Yeat" sono lo stesso Yeat, e contarli a parte lo dividerebbe in due
-/// schede piu' deboli.
+/// The main artist is counted, not the whole row: "Yeat & Nettspend"
+/// and "Yeat" are the same Yeat, and counting them separately would split
+/// him into two weaker cards.
 List<TopPick> topPicks({
   required Map<String, TrackStats> stats,
   required Iterable<Track> known,
@@ -83,7 +83,7 @@ final topPicksProvider = Provider<List<TopPick>>((ref) {
   );
 });
 
-/// Le stazioni degli artisti che ascolti di piu', in fila.
+/// The stations of the artists you listen to most, in a row.
 class TopPicksRail extends ConsumerWidget {
   final List<TopPick> picks;
 
@@ -108,13 +108,13 @@ class TopPicksRail extends ConsumerWidget {
   }
 }
 
-/// Una stazione: la macchia del brano che ne e' il seme, il nome
-/// dell'artista grande sotto, e una macchia del colore della copertina col
-/// tasto play, appoggiata sul bordo.
+/// A station: the blob of the track that is its seed, the artist's name
+/// big underneath, and a blob in the cover's colour with the
+/// play button, resting on the edge.
 ///
-/// Niente pannello colorato dietro: era la scheda di Apple Music, e in
-/// Macchia una macchia dentro un rettangolo perde la sua forma. Il colore
-/// della stazione lo porta la macchia del play.
+/// No coloured panel behind: it was Apple Music's card, and in
+/// Macchia a blob inside a rectangle loses its shape. The station's
+/// colour is carried by the play blob.
 class _PickCard extends ConsumerStatefulWidget {
   final TopPick pick;
   final double width;
@@ -194,8 +194,8 @@ class _PickCardState extends ConsumerState<_PickCard> {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
-                // Il nome intero, stretto se serve ("passengerprincess" e'
-                // una parola sola: tagliata diventava un altro nome).
+                // The whole name, tightened if needed ("passengerprincess" is
+                // a single word: cut off it became another name).
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,

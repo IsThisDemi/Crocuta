@@ -3,22 +3,22 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
-/// Il soggetto di una copertina con una rete di scontorno, dove il sistema
-/// non lo fa da se' (Windows): il gemello di SubjectLifter.swift, che su
-/// Mac e iPhone usa Vision.
+/// The subject of a cover with a cut-out network, where the system does
+/// not do it by itself (Windows): the twin of SubjectLifter.swift, which on
+/// Mac and iPhone uses Vision.
 ///
-/// La rete e' IS-Net (DIS, "general use", licenza Apache 2.0): un'immagine
-/// quadrata di [subjectNetSize] lati, e per ogni pixel quanto e' soggetto.
-/// Qui solo quello che le sta intorno, senza ONNX Runtime: preparare
-/// l'immagine, decidere se il ritaglio vale, e comporre il PNG. La rete
-/// vera e' in onnx_net.dart.
+/// The network is IS-Net (DIS, "general use", Apache 2.0 license): a square
+/// image with [subjectNetSize] sides, and for each pixel how much it is
+/// subject. Here only what surrounds it, without ONNX Runtime: preparing
+/// the image, deciding whether the crop is worth it, and composing the PNG.
+/// The real network is in onnx_net.dart.
 const subjectNetSize = 1024;
 
-/// Il lato piu' lungo con cui si lavora, come su Mac e iPhone.
+/// The longest side to work with, as on Mac and iPhone.
 const subjectMaxSide = 1024;
 
-/// L'immagine per la rete: [subjectNetSize] al quadrato, i canali in fila
-/// (RGB), da -0,5 a 0,5.
+/// The image for the network: [subjectNetSize] squared, the channels in a
+/// row (RGB), from -0.5 to 0.5.
 Float32List subjectNetInput(img.Image image) {
   const n = subjectNetSize;
   final square = img.copyResize(
@@ -37,8 +37,8 @@ Float32List subjectNetInput(img.Image image) {
   return out;
 }
 
-/// Quello che la rete dice di un'immagine, riportato da 0 a 1 (la rete non
-/// esce gia' cosi').
+/// What the network says about an image, brought to 0-1 (the network does
+/// not already come out that way).
 Float32List normalizeMask(Float32List raw) {
   var lo = double.infinity, hi = -double.infinity;
   for (final v in raw) {
@@ -49,25 +49,25 @@ Float32List normalizeMask(Float32List raw) {
   return Float32List.fromList([for (final v in raw) (v - lo) / span]);
 }
 
-/// Se un ritaglio merita il rilievo.
+/// Whether a crop deserves the emboss.
 ///
-/// Vision un soggetto lo trova o non lo trova; una rete di scontorno
-/// risponde sempre, anche su una copertina fatta di sole scritte. Oltre
-/// alla stessa misura del Mac (ne' troppo piccolo ne' quasi tutta
-/// l'immagine), due segni di un ritaglio sbagliato, misurati sulle
-/// copertine di una libreria vera contro il ritaglio di Vision:
-/// - molti pixel incerti: la rete non sa dove finisce il soggetto, e
-///   sollevato mostrerebbe un alone dello sfondo;
-/// - un contorno lunghissimo per la sua area: lettere, scritte, frammenti
-///   sparsi, non una persona.
+/// Vision either finds a subject or it does not; a cut-out network
+/// always answers, even on a cover made only of lettering. Besides
+/// the same size check as on the Mac (neither too small nor almost the
+/// whole image), two signs of a wrong crop, measured on the covers of a
+/// real library against Vision's crop:
+/// - many uncertain pixels: the network does not know where the subject
+///   ends, and lifted it would show a halo of the background;
+/// - a very long outline for its area: letters, lettering, scattered
+///   fragments, not a person.
 bool maskWorthLifting(Float32List mask, int width, int height) =>
     maskRejection(mask, width, height) == null;
 
-/// Perche' un ritaglio non merita il rilievo, con i numeri, o null se lo
-/// merita: per il log, dove si capisce quale soglia ha tenuto piatta una
-/// copertina.
+/// Why a crop does not deserve the emboss, with the numbers, or null if it
+/// does: for the log, where you can tell which threshold kept a cover
+/// flat.
 String? maskRejection(Float32List mask, int width, int height) {
-  // Su una griglia piccola: bastano le proporzioni.
+  // On a small grid: the proportions are enough.
   const g = 256;
   final cells = Uint8List(g * g);
   var sum = 0.0, area = 0, unsure = 0, seen = 0;
@@ -87,12 +87,12 @@ String? maskRejection(Float32List mask, int width, int height) {
     }
   }
   final coverage = sum / (g * g);
-  final cov = 'copertura ${coverage.toStringAsFixed(2)}';
-  if (coverage <= 0.05) return '$cov: soggetto troppo piccolo';
-  if (coverage >= 0.8) return "$cov: quasi tutta l'immagine";
+  final cov = 'coverage ${coverage.toStringAsFixed(2)}';
+  if (coverage <= 0.05) return '$cov: subject too small';
+  if (coverage >= 0.8) return "$cov: almost the whole image";
   final unsureShare = seen == 0 ? 1.0 : unsure / seen;
   if (unsureShare > 0.5) {
-    return '$cov, incerti ${unsureShare.toStringAsFixed(2)}: bordo incerto';
+    return '$cov, unsure ${unsureShare.toStringAsFixed(2)}: uncertain edge';
   }
   var edges = 0;
   for (var y = 0; y < g; y++) {
@@ -104,19 +104,19 @@ String? maskRejection(Float32List mask, int width, int height) {
   }
   final ragged = edges / math.sqrt(area);
   if (ragged > 30) {
-    return '$cov, contorno ${ragged.toStringAsFixed(1)}: frammenti o scritte';
+    return '$cov, outline ${ragged.toStringAsFixed(1)}: fragments or lettering';
   }
   return null;
 }
 
-/// L'immagine da cui si parte: decodificata, girata come va, e non piu'
-/// grande di [subjectMaxSide].
+/// The image to start from: decoded, rotated as it should be, and no larger
+/// than [subjectMaxSide].
 img.Image? subjectSource(Uint8List bytes) {
   final img.Image? decoded;
   try {
     decoded = img.decodeImage(bytes);
   } catch (_) {
-    return null; // non e' un'immagine
+    return null; // it is not an image
   }
   if (decoded == null) return null;
   var image = img.bakeOrientation(decoded);
@@ -133,9 +133,10 @@ img.Image? subjectSource(Uint8List bytes) {
   return image.convert(format: img.Format.uint8, numChannels: 3);
 }
 
-/// Il soggetto di [bytes] come PNG grande quanto l'immagine, trasparente
-/// fuori dal soggetto, o null se non c'e' o non vale. [net] e' la rete: da
-/// [subjectNetInput] alla sua uscita, [subjectNetSize] al quadrato.
+/// The subject of [bytes] as a PNG as large as the image, transparent
+/// outside the subject, or null if there is none or it is not worth it. [net]
+/// is the network: from [subjectNetInput] to its output, [subjectNetSize]
+/// squared.
 Uint8List? liftSubject(
   Uint8List bytes,
   Float32List Function(Float32List input) net, {
@@ -143,7 +144,7 @@ Uint8List? liftSubject(
 }) {
   final image = subjectSource(bytes);
   if (image == null) {
-    onReject?.call("non e' un'immagine");
+    onReject?.call("not an image");
     return null;
   }
   final raw = net(subjectNetInput(image));
@@ -157,8 +158,8 @@ Uint8List? liftSubject(
   }
   final out = img.Image(width: w, height: h, numChannels: 4);
   for (final p in image) {
-    // Il bordo un po' piu' netto di come esce dalla rete: le mezze tinte
-    // larghe, sollevate, sono un alone dello sfondo.
+    // The edge a bit sharper than it comes out of the network: wide
+    // half-tones, lifted, are a halo of the background.
     final a = _smoothstep(0.2, 0.8, mask[p.y * w + p.x]);
     out.setPixelRgba(p.x, p.y, p.r, p.g, p.b, (a * 255).round());
   }
@@ -170,8 +171,8 @@ double _smoothstep(double a, double b, double v) {
   return t * t * (3 - 2 * t);
 }
 
-/// La maschera quadrata della rete riportata alle misure dell'immagine,
-/// interpolando.
+/// The network's square mask brought back to the image's size,
+/// interpolating.
 Float32List _resize(Float32List src, int n, int w, int h) {
   final out = Float32List(w * h);
   for (var y = 0; y < h; y++) {

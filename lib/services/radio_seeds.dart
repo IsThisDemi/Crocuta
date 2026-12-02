@@ -1,21 +1,21 @@
 import '../models/track.dart';
 
-/// Da quale brano la radio chiede i simili.
+/// From which track the radio asks for similar ones.
 ///
-/// Prima era sempre il brano in riproduzione: dopo il primo giro, un brano
-/// arrivato dalla radio stessa, e poi un simile del simile. Una catena che
-/// ad ogni passo si allontanava, e in mezz'ora si era su un altro genere.
-/// Ora la radio resta ancorata a dove e' partita:
+/// Before it was always the playing track: after the first round, a track
+/// that came from the radio itself, and then a similar of the similar. A chain that
+/// moved further away at every step, and in half an hour you were in another genre.
+/// Now the radio stays anchored to where it started:
 ///
-/// 1. prima i brani che non vengono dalla radio — il brano da cui l'hai
-///    avviata, o la raccolta che stavi ascoltando —, dal piu' vicino al
-///    brano in corso andando indietro: gli ultimi sono l'umore di adesso;
-/// 2. finiti quelli, i brani della radio che hai ascoltato fino in fondo
-///    ([liked]): la radio si allarga seguendo cio' che ti e' piaciuto, non
-///    cio' che e' capitato. Uno saltato non guida niente.
+/// 1. first the tracks not coming from the radio — the track you
+///    started it from, or the collection you were listening to —, from the closest to
+///    the current track going backwards: the latest ones are the mood of now;
+/// 2. once those are done, the radio tracks you listened to all the way
+///    through ([liked]): the radio widens following what you liked, not
+///    what happened. A skipped one guides nothing.
 ///
-/// Ogni brano fa da punto di partenza una volta sola ([used]). Null se
-/// non ne resta nessuno.
+/// Each track serves as a starting point only once ([used]). Null if
+/// none is left.
 Track? pickRadioSeed({
   required List<Track> queue,
   required int current,
@@ -37,8 +37,8 @@ Track? pickRadioSeed({
   return null;
 }
 
-/// I brani della radio di un punto di partenza che si possono ancora
-/// aggiungere: non gia' in coda, non ascoltati di recente, senza doppioni.
+/// The radio tracks of a starting point that can still be
+/// added: not already in the queue, not recently listened to, without duplicates.
 List<Track> freshRadio(
   List<Track> pool, {
   required Set<String> inQueue,
@@ -54,9 +54,9 @@ List<Track> freshRadio(
   ];
 }
 
-/// Se un brano della radio e' stato ascoltato "fino in fondo": almeno
-/// l'80% — o fino a mezzo minuto dalla fine, che con AutoMix e' dove il
-/// brano dopo comincia gia'.
+/// Whether a radio track was listened to "all the way": at least
+/// 80% — or up to half a minute from the end, which with AutoMix is where the
+/// next track already begins.
 bool listenedThrough(Duration listened, Duration? length) {
   if (length == null || length <= Duration.zero) {
     return listened >= const Duration(minutes: 2);

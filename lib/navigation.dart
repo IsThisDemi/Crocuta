@@ -12,48 +12,48 @@ import 'screens/artist_screen.dart';
 /// have to import the screens, which import the track row, which builds the
 /// menu. It is also the natural seam if a router ever arrives.
 
-/// Il navigator radice, quello di MaterialApp: per aprire qualcosa sopra
-/// tutto anche da dove non c'e' un context, come l'assistente vocale
-/// chiesto da un collegamento.
+/// The root navigator, MaterialApp's: to open something above everything
+/// even from where there is no context, like the voice assistant requested
+/// from a link.
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
-/// Quante schede ha la shell.
+/// How many tabs the shell has.
 const int tabCount = 4;
 
-/// I navigator delle schede.
+/// The tabs' navigators.
 ///
-/// Stanno qui e non dentro la shell perche' servono anche da fuori: una
-/// pagina aperta dal player deve finire *dentro* una scheda, non sopra di
-/// essa, altrimenti nasce senza barra delle schede e senza il brano in
-/// riproduzione.
+/// They live here and not inside the shell because they're also needed from
+/// outside: a page opened from the player must end up *inside* a tab, not
+/// on top of it, otherwise it's born without the tab bar and without the
+/// song playing.
 final List<GlobalKey<NavigatorState>> tabNavigatorKeys = List.generate(
   tabCount,
   (_) => GlobalKey<NavigatorState>(),
 );
 
-/// La scheda visibile adesso. La aggiorna la shell.
+/// The tab visible right now. The shell updates it.
 ///
-/// Serve a non dover passare un `WidgetRef` a ogni funzione di apertura:
-/// chi apre una pagina non ha motivo di sapere come sono fatte le schede.
+/// It saves having to pass a `WidgetRef` to every open function: whoever
+/// opens a page has no reason to know how the tabs are built.
 int activeTab = 0;
 
-/// Apre [page] dentro la scheda corrente, chiudendo il player se e' aperto.
+/// Opens [page] inside the current tab, closing the player if it's open.
 ///
-/// Il player vive sul navigator radice e copre la chrome, quindi tutto cio'
-/// che apriva nasceva senza barra delle schede e senza il brano in
-/// riproduzione. Aprendo nella scheda la pagina le eredita entrambe.
+/// The player lives on the root navigator and covers the chrome, so
+/// everything it opened was born without the tab bar and without the song
+/// playing. Opening in the tab, the page inherits both.
 ///
-/// Chiudere il player e' anche cio' che evita il giro chiuso: senza,
-/// player -> album -> player -> album impilerebbe una coppia di schermate
-/// per ogni giro, e il tasto indietro ci passerebbe attraverso una a una.
-/// Cosi' invece il player lascia il posto alla pagina, e per tornarci c'e'
-/// la barra in riproduzione — che e' anche come si comporta Apple Music.
+/// Closing the player is also what avoids the closed loop: without it,
+/// player -> album -> player -> album would stack a pair of screens for
+/// every round, and the back button would go through them one by one.
+/// This way instead the player gives way to the page, and to return to it
+/// there's the now-playing bar — which is also how Apple Music behaves.
 void openInTab(BuildContext context, Widget page) {
   final root = Navigator.of(context, rootNavigator: true);
   final tab = tabNavigatorKeys[activeTab].currentState;
   if (tab == null) {
-    // Nessuna scheda montata (test, o finestra in chiusura): meglio aprire
-    // dove si puo' che non aprire.
+    // No tab mounted (tests, or window closing): better to open where
+    // possible than not to open.
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
     return;
   }
@@ -69,29 +69,29 @@ void openAlbum(BuildContext context, String browseId, {String title = ''}) {
   openInTab(context, AlbumScreen(browseId: browseId, title: title));
 }
 
-/// Una playlist di YouTube Music: le classifiche sono playlist.
+/// A YouTube Music playlist: the charts are playlists.
 void openPlaylist(BuildContext context, String browseId, String title) {
   openInTab(context, PlaylistScreen(browseId: browseId, title: title));
 }
 
-/// La versione completa di una sezione della pagina artista.
+/// The full version of an artist page section.
 void openSection(BuildContext context, SectionLink link) {
   openInTab(context, SectionScreen(link: link));
 }
 
-/// Porta in cima la prima lista verticale sotto [context].
+/// Scrolls the first vertical list under [context] to the top.
 ///
-/// Serve al ritocco della scheda quando sei gia' alla sua pagina iniziale:
-/// su iOS e' il gesto per tornare in cima. Si cerca la lista nell'albero
-/// invece di passarle un controller perche' le quattro schede vivono in un
-/// IndexedStack e restano tutte montate: un controller condiviso sarebbe
-/// attaccato a quattro liste insieme, e muoverlo le muoverebbe tutte.
+/// It serves the tab re-tap when you're already at its initial page: on iOS
+/// it's the gesture to go back to the top. The list is looked for in the
+/// tree instead of passing it a controller because the four tabs live in
+/// an IndexedStack and all stay mounted: a shared controller would be
+/// attached to four lists at once, and moving it would move them all.
 ///
-/// La prima *verticale*: la Home e' piena di file orizzontali di schede, e
-/// quelle non c'entrano. In profondita' la prima che si incontra e' la
-/// lista della pagina, che contiene le altre.
+/// The first *vertical* one: Home is full of horizontal rows of cards, and
+/// those don't count. In depth the first one encountered is the page's
+/// list, which contains the others.
 ///
-/// Restituisce se ha trovato qualcosa da muovere.
+/// Returns whether it found something to move.
 bool scrollFirstListToTop(BuildContext context) {
   ScrollableState? found;
   void visit(Element e) {

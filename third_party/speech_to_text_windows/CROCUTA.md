@@ -1,18 +1,18 @@
-# speech_to_text_windows, con le modifiche di Crocuta
+# speech_to_text_windows, with Crocuta's changes
 
-Copia di [speech_to_text_windows 1.0.1](https://pub.dev/packages/speech_to_text_windows)
-(BSD 3-Clause, vedi LICENSE), collegata da `dependency_overrides` in
-`pubspec.yaml`. Le modifiche, segnate `Crocuta:` nel codice, stanno tutte in
+A copy of [speech_to_text_windows 1.0.1](https://pub.dev/packages/speech_to_text_windows)
+(BSD 3-Clause, see LICENSE), linked through `dependency_overrides` in
+`pubspec.yaml`. The changes, marked `Crocuta:` in the code, are all in
 `windows/speech_to_text_windows_plugin.{h,cpp}`:
 
-- `audioInputs`: i microfoni che SAPI vede (id del token, nome, se e' quello
-  di sistema), per sceglierlo nelle Impostazioni.
-- `setAudioInput {id}`: il microfono da usare; vuoto per quello di sistema.
-  Se il microfono scelto non c'e' piu', si usa quello di sistema.
-- L'interesse per le ipotesi e per l'inizio e la fine del suono: senza,
-  SAPI manda solo il risultato finale.
-- `CoInitializeEx` nel thread che legge gli eventi.
-- `captureStart`, `captureRead`, `captureStop`: l'audio grezzo del
-  microfono scelto, mono a 16 kHz e 16 bit, per Whisper
-  (lib/services/whisper_speech.dart). Un thread legge il microfono e
-  accumula; Dart svuota ogni decimo di secondo.
+- `audioInputs`: the microphones SAPI sees (token id, name, whether it's the
+  system one), to pick one in Settings.
+- `setAudioInput {id}`: the microphone to use; empty for the system one.
+  If the chosen microphone is gone, the system one is used.
+- Interest in hypotheses and in the start and end of sound: without it,
+  SAPI only sends the final result.
+- `CoInitializeEx` in the thread that reads the events.
+- `captureStart`, `captureRead`, `captureStop`: the raw audio of the
+  chosen microphone, mono at 16 kHz and 16 bit, for Whisper
+  (lib/services/whisper_speech.dart). A thread reads the microphone and
+  accumulates; Dart drains it every tenth of a second.

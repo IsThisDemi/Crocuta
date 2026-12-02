@@ -7,25 +7,25 @@ import '../models/artist_names.dart';
 import '../models/track.dart';
 import '../providers.dart';
 
-/// Di quale periodo fare il riepilogo.
+/// Which period to summarise.
 enum ReplayPeriod {
   week('Week', 'this week'),
   month('Month', 'this month'),
   year('Year', 'this year'),
   allTime('All Time', 'yet');
 
-  /// Corta, per stare in quattro in un selettore largo un telefono.
+  /// Short, to fit four in a selector as wide as a phone.
   final String label;
 
   /// Per le frasi: "Nothing played this week".
   final String phrase;
   const ReplayPeriod(this.label, this.phrase);
 
-  /// Da quando conta. Nullo per "sempre".
+  /// Since when it counts. Null for "all time".
   ///
-  /// La settimana comincia lunedi', come nel calendario italiano, e tutto
-  /// comincia a mezzanotte: "questo mese" il primo del mese alle 9 deve
-  /// gia' contenere l'ascolto delle 8.
+  /// The week starts on Monday, as in the Italian calendar, and everything
+  /// starts at midnight: "this month" on the first of the month at 9 must
+  /// already contain the 8 o'clock listening.
   DateTime? start(DateTime now) => switch (this) {
     week => DateTime(now.year, now.month, now.day - (now.weekday - 1)),
     month => DateTime(now.year, now.month),
@@ -34,7 +34,7 @@ enum ReplayPeriod {
   };
 }
 
-/// Un brano in classifica.
+/// A track in the ranking.
 class ReplayTrack {
   final Track track;
   final int plays;
@@ -42,7 +42,7 @@ class ReplayTrack {
   const ReplayTrack(this.track, this.plays, this.seconds);
 }
 
-/// Un artista in classifica.
+/// An artist in the ranking.
 class ReplayArtist {
   final String name;
   final String? artistId;
@@ -58,30 +58,30 @@ class ReplayArtist {
   });
 }
 
-/// Un disco in classifica.
+/// An album in the ranking.
 class ReplayAlbum {
   final AlbumCard album;
   final int plays;
   const ReplayAlbum(this.album, this.plays);
 }
 
-/// Il riepilogo di un periodo.
+/// The summary of a period.
 class ReplaySummary {
   final int plays;
   final int seconds;
   final int songs;
 
-  /// Quanti artisti diversi, tutti: [artists] e' solo la classifica, i
-  /// primi dodici. La scheda dei minuti contava quella, e diceva "12
-  /// artisti" a chiunque ne avesse ascoltati di piu'.
+  /// How many different artists, all of them: [artists] is only the
+  /// ranking, the top twelve. The minutes card counted that, and said "12
+  /// artists" to anyone who had listened to more.
   final int artistCount;
   final List<ReplayTrack> tracks;
   final List<ReplayArtist> artists;
   final List<ReplayAlbum> albums;
 
-  /// Da quando si registrano i singoli ascolti. I periodi prima di allora
-  /// non si possono ricostruire, e la pagina lo deve dire invece di
-  /// mostrare un mese mezzo vuoto come se fosse vero.
+  /// Since when individual listens are recorded. The periods before that
+  /// cannot be reconstructed, and the page must say so instead of showing
+  /// a half-empty month as if it were true.
   final DateTime? countingSince;
 
   const ReplaySummary({
@@ -96,12 +96,12 @@ class ReplaySummary {
   });
 }
 
-/// Il riepilogo di [period], come Replay di Apple.
+/// The summary of [period], like Apple's Replay.
 ///
-/// "Sempre" legge i totali, che contano dal primo giorno dell'app; gli
-/// altri periodi il registro dei singoli ascolti, che esiste da quando c'e'
-/// questa pagina. Le classifiche sono per tempo ascoltato, come in Replay:
-/// dieci ascolti saltati dopo trenta secondi non valgono un disco intero.
+/// "All time" reads the totals, which count from the app's first day; the
+/// other periods the log of individual listens, which exists since this
+/// page did. The rankings are by time listened, as in Replay: ten listens
+/// skipped after thirty seconds are not worth a whole album.
 ReplaySummary buildReplay({
   required ReplayPeriod period,
   required DateTime now,
@@ -114,13 +114,13 @@ ReplaySummary buildReplay({
   final seconds = <String, int>{};
   final since = period.start(now);
   if (since == null) {
-    // I totali di sempre possono essere gonfiati: una versione vecchia
-    // dell'app, su un altro dispositivo, contava anche il tempo in pausa,
-    // e la sincronizzazione tiene il valore piu' alto. Hope risultava 29
-    // ascolti per 68 minuti, il tetto massimo, quando il registro ne aveva
-    // 19 per 16 minuti. Dove c'e' il registro vale lui; gli ascolti piu'
-    // vecchi del registro si stimano con la durata media che quel brano ha
-    // nel registro, e senza registro al massimo la durata del brano.
+    // The all-time totals can be inflated: an old version of the app, on
+    // another device, also counted time spent paused, and the sync keeps
+    // the higher value. Hope showed up as 29 listens for 68 minutes, the
+    // maximum cap, when the log had 19 for 16 minutes. Where there is a
+    // log it wins; the listens older than the log are estimated with the
+    // average duration that track has in the log, and without a log at
+    // most the track's duration.
     final logPlays = <String, int>{};
     final logSecs = <String, int>{};
     for (final (id, _, secs) in log) {
@@ -165,8 +165,8 @@ ReplaySummary buildReplay({
   final aArt = <String, String>{};
   final alPlays = <String, int>{};
   final alCard = <String, AlbumCard>{};
-  // Dal piu' ascoltato: cosi' la copertina di ripiego di un artista e'
-  // quella del suo brano piu' ascoltato, non di uno qualsiasi.
+  // From the most listened: so an artist's fallback cover is that of their
+  // most listened track, not just any one.
   for (final r in ranked) {
     final t = r.track;
     final name = ArtistNames.splitArtists(t.author).firstOrNull ?? t.author;
@@ -221,13 +221,12 @@ final replayProvider = Provider.family<ReplaySummary, ReplayPeriod>((
   ref,
   period,
 ) {
-  // statsProvider cambia a ogni ascolto registrato, e il registro viene
-  // scritto prima: guardare lui basta a tenere aggiornata la pagina.
+  // statsProvider changes on every recorded listen, and the log is written
+  // first: watching it is enough to keep the page up to date.
   final allTime = ref.watch(statsProvider);
   final storage = ref.read(storageServiceProvider);
-  // I brani piu' freschi per ultimi, perche' vincano: recenti e preferiti
-  // possono essere stati ripuliti (video rivestiti da canzone) dopo
-  // l'ultimo ascolto.
+  // The freshest tracks last, so that they win: recents and favorites may
+  // have been cleaned up (videos recast as songs) since the last listen.
   final tracks = {
     ...storage.statTracks,
     for (final t in ref.watch(favoritesProvider)) t.id: t,

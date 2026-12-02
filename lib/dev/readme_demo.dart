@@ -8,14 +8,14 @@ import '../services/storage_service.dart';
 import '../services/youtube_service.dart';
 import 'readme_shots.dart';
 
-/// La libreria finta delle foto del README.
+/// The fake library for the README photos.
 ///
-/// Le foto non devono mostrare la libreria di chi le scatta: ricerche,
-/// ascolti, classifiche e nome del computer sono fatti suoi, e il README
-/// e' pubblico. Con `README_SHOTS` l'app apre quindi i suoi box in una
-/// cartella a parte, svuotata a ogni avvio, e la riempie con brani noti
-/// cercati su YouTube Music come farebbe chiunque. La libreria vera resta
-/// dov'e', mai aperta.
+/// The photos must not show the library of whoever takes them: searches,
+/// plays, rankings and the computer's name are their own business, and the
+/// README is public. With `README_SHOTS` the app therefore opens its boxes
+/// in a separate folder, emptied at every launch, and fills it with
+/// well-known songs searched on YouTube Music as anyone would. The real
+/// library stays where it is, never opened.
 Future<void> openReadmeDemoStorage(StorageService storage) async {
   final dir = Directory('${Directory.systemTemp.path}/readme_demo');
   if (dir.existsSync()) dir.deleteSync(recursive: true);
@@ -24,8 +24,8 @@ Future<void> openReadmeDemoStorage(StorageService storage) async {
   await _seed(storage);
 }
 
-/// (ricerca, artista atteso, ascolti in tutto). Il primo e' il brano delle
-/// foto, gli altri girano intorno.
+/// (search, expected artist, plays in total). The first is the photos'
+/// song, the others revolve around it.
 const _songs = <(String, String, int)>[
   ('$readmeShotsTrack $readmeShotsArtist', readmeShotsArtist, 96),
   ('Espresso Sabrina Carpenter', 'Sabrina Carpenter', 184),
@@ -92,8 +92,8 @@ Future<void> _seed(StorageService storage) async {
         debugPrint('readme demo: artista "$name" non trovato: $e');
       }
     }
-    // La ricerca non porta le durate: senza, la barra del player resta a
-    // "--:--" e ogni ascolto conta tre minuti tondi.
+    // Search doesn't return durations: without them, the player's bar stays
+    // at "--:--" and every play counts a round three minutes.
     final all = [for (final (t, _) in tracks) t];
     await yt.enrichDurations(all);
     await yt.enrichDurations(all);
@@ -111,8 +111,8 @@ Future<void> _seed(StorageService storage) async {
     yt.dispose();
   }
 
-  // Preferiti: quasi tutti. Recenti: in un ordine che non sia la
-  // classifica, col brano delle foto davanti.
+  // Favorites: almost all. Recents: in an order that isn't the
+  // ranking, with the photos' song in front.
   for (final (t, _) in tracks.skip(1)) {
     await storage.addFavorite(t);
   }
@@ -124,7 +124,7 @@ Future<void> _seed(StorageService storage) async {
     await storage.addRecentlyPlayed(t);
   }
 
-  // Un anno d'ascolti, sempre gli stessi: il seme e' fisso.
+  // A year of plays, always the same: the seed is fixed.
   final rnd = Random(7);
   final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
   final log = <String, List<List<int>>>{};
@@ -163,8 +163,9 @@ Future<void> _seed(StorageService storage) async {
     }
   }
 
-  // Il brano delle foto come sessione ripristinata, con una coda dietro
-  // e AutoMix e la coda infinita accesi, come li usa chi ascolta davvero.
+  // The photos' song as the restored session, with a queue behind it
+  // and AutoMix and the infinite queue on, as someone who really listens
+  // uses them.
   if (tracks.isNotEmpty) {
     final star = tracks.first.$1;
     await storage.saveQueue([
@@ -184,8 +185,8 @@ Future<void> _seed(StorageService storage) async {
     );
   }
 
-  // Il nome del computer non deve finire nelle foto, e Connect non deve
-  // trovare i dispositivi veri sulla stessa rete.
+  // The computer's name must not end up in the photos, and Connect must not
+  // find the real devices on the same network.
   await storage.setConnectName('MacBook Pro');
   await storage.setConnectEnabled(false);
   debugPrint(

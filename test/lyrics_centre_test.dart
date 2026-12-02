@@ -39,8 +39,8 @@ final _lyrics = Lyrics(
   ],
 );
 
-/// Un player che si puo' far avanzare: [FakePlayer] restituisce uno stato
-/// fisso, quindi non puo' mostrare se il testo segue il brano nel tempo.
+/// A player that can be advanced: [FakePlayer] returns a fixed state, so
+/// it cannot show whether the lyrics follow the track over time.
 class DrivablePlayer extends PlayerController {
   DrivablePlayer(this._state);
   PlayerState _state;
@@ -55,7 +55,7 @@ class DrivablePlayer extends PlayerController {
 }
 
 void main() {
-  testWidgets('il testo segue il brano mentre avanza', (tester) async {
+  testWidgets('the lyrics follow the track as it advances', (tester) async {
     late final StorageService storage;
     await tester.runAsync(() async {
       final d = await Directory.systemTemp.createTemp('lyr2');
@@ -102,12 +102,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
 
-    // find.text esatto: "Verso numero 1" corrisponderebbe anche a 10-14.
+    // exact find.text: "Verso numero 1" would also match 10-14.
     double centreOf(String text) => tester.getRect(find.text(text)).center.dy;
 
     final atStart = centreOf('Verso numero 1');
 
-    // Il brano avanza: il testo deve scorrere con lui.
+    // The track advances: the lyrics must scroll with it.
     player.moveTo(const Duration(seconds: 48));
     for (var i = 0; i < 30; i++) {
       await tester.pump(const Duration(milliseconds: 50));
@@ -117,13 +117,13 @@ void main() {
     expect(
       afterSeek,
       lessThan(atStart - 100),
-      reason: 'il testo non ha seguito la posizione del brano',
+      reason: 'the lyrics did not follow the track position',
     );
-    // E il verso giusto deve essere al centro.
+    // And the right line must be at the centre.
     expect((centreOf('Verso numero 9') - 932 / 2).abs(), lessThan(24));
   });
 
-  testWidgets('il verso in corso finisce al centro dello schermo', (
+  testWidgets('the current line ends up in the centre of the screen', (
     tester,
   ) async {
     late final StorageService storage;
@@ -186,11 +186,11 @@ void main() {
     expect(
       (rect.center.dy - viewportCentre).abs(),
       lessThan(24),
-      reason: 'il verso in corso non e\' centrato',
+      reason: 'the current line is not centred',
     );
   });
 
-  testWidgets('scorrendo a mano i versi tornano nitidi, poi si riprende', (
+  testWidgets('scrolling by hand the lines become sharp, then it resumes', (
     tester,
   ) async {
     late final StorageService storage;
@@ -245,17 +245,25 @@ void main() {
       matching: find.byType(ImageFiltered),
     );
     await settle();
-    // Da fermi: tutti sfocati tranne quello in corso.
+    // Standing still: all blurred except the current one.
     expect(lines, findsNWidgets(_lyrics.lines.length - 1));
 
     final gesture = await tester.startGesture(const Offset(215, 500));
     await gesture.moveBy(const Offset(0, -120));
     await settle();
-    expect(lines, findsNothing, reason: 'mentre scorri si legge tutto');
+    expect(
+      lines,
+      findsNothing,
+      reason: 'while you scroll everything is readable',
+    );
 
     await gesture.up();
     await settle();
-    expect(lines, findsNothing, reason: 'non riparte appena alzi il dito');
+    expect(
+      lines,
+      findsNothing,
+      reason: 'it does not resume as soon as you lift your finger',
+    );
 
     await tester.pump(const Duration(seconds: 3));
     await settle();

@@ -5,8 +5,8 @@ import 'beat_analysis.dart';
 import 'key_analysis.dart';
 import 'phrase_analysis.dart';
 
-/// Dove finisce la voce: l'ultimo verso con del testo, piu' il tempo di
-/// cantarlo. Nullo senza un testo sincronizzato.
+/// Where the vocals end: the last line with text, plus the time to sing it.
+/// Null without synced lyrics.
 Duration? vocalsEndOf(Lyrics? lyrics) {
   if (lyrics == null) return null;
   for (final line in lyrics.lines.reversed) {
@@ -16,9 +16,9 @@ Duration? vocalsEndOf(Lyrics? lyrics) {
   return null;
 }
 
-/// Dove comincia la voce: il primo verso con del testo. Nullo senza un
-/// testo sincronizzato, o se il primo verso sta nei primi istanti — un
-/// testo che parte da zero di solito e' solo sfasato.
+/// Where the vocals start: the first line with text. Null without synced
+/// lyrics, or if the first line is in the first instants — lyrics that start
+/// at zero are usually just out of sync.
 Duration? vocalsStartOf(Lyrics? lyrics) {
   if (lyrics == null) return null;
   for (final line in lyrics.lines) {
@@ -28,33 +28,35 @@ Duration? vocalsStartOf(Lyrics? lyrics) {
   return null;
 }
 
-/// Lo stato di un player durante un mix, a meta' corsa [t] (0-1): il suo
-/// volume (0-1), il guadagno delle tre bande in dB, i due filtri e quanta
-/// eco a tempo.
+/// The state of a player during a mix, at halfway [t] (0-1): its volume
+/// (0-1), the gain of the three bands in dB, the two filters and how much
+/// tempo echo.
 ///
-/// Tutto solo verso il basso: il volume non supera 1, le bande non
-/// superano lo zero, i filtri tolgono e l'eco prende il posto del suono
-/// asciutto invece di sommarsi (vedi applyTempoEcho in stem_mix.dart). E'
-/// la regola che ha tolto l'"earrape" all'ingresso del secondo brano: in un
-/// mix niente sale mai.
+/// Everything only goes down: the volume doesn't exceed 1, the bands don't
+/// exceed zero, the filters take away and the echo takes the place of the dry
+/// sound instead of adding to it (see applyTempoEcho in stem_mix.dart). It's
+/// the rule that removed the "earrape" at the entrance of the second track:
+/// in a mix nothing ever goes up.
 ///
-/// Era un record di quattro numeri; con filtri ed eco una classe con i
-/// valori neutri gia' scritti, cosi' ogni stile dice solo cosa muove.
+/// It used to be a record of four numbers; with filters and echo it's a class
+/// with the neutral values already written, so each style says only what it
+/// moves.
 class MixStage {
   final double volume;
   final double low;
   final double mid;
   final double high;
 
-  /// La frequenza del passa-alto, in Hz: fino a [highpassOff] e' spento.
+  /// The highpass frequency, in Hz: up to [highpassOff] it's off.
   final double highpass;
 
-  /// La frequenza del passa-basso, in Hz: da [lowpassOpen] in su e' spento.
+  /// The lowpass frequency, in Hz: from [lowpassOpen] up it's off.
   final double lowpass;
 
-  /// Quanta eco a tempo sull'uscente, 0-1: a 1 il suono asciutto e' sparito
-  /// e resta solo la coda delle ripetizioni. Vive nel tratto separato
-  /// dell'uscente, calcolato prima del mix: libmpv non ha filtri d'eco.
+  /// How much tempo echo on the outgoing track, 0-1: at 1 the dry sound is
+  /// gone and only the tail of the repeats remains. It lives in the outgoing
+  /// track's separated stem, computed before the mix: libmpv has no echo
+  /// filters.
   final double echo;
 
   const MixStage({
@@ -67,7 +69,7 @@ class MixStage {
     this.echo = 0,
   });
 
-  /// Un brano che suona come e', fuori da un mix.
+  /// A track that sounds as it is, outside a mix.
   static const flat = MixStage(volume: 1);
 
   @override
@@ -90,19 +92,19 @@ class MixStage {
       'MixStage(vol ${volume.toStringAsFixed(2)}, '
       '${low.toStringAsFixed(1)}/${mid.toStringAsFixed(1)}/'
       '${high.toStringAsFixed(1)} dB, hp ${highpass.round()}, '
-      'lp ${lowpass.round()}, eco ${echo.toStringAsFixed(2)})';
+      'lp ${lowpass.round()}, echo ${echo.toStringAsFixed(2)})';
 }
 
-/// Quanto si tagliano bassi, medi e acuti quando una banda "esce".
+/// How much bass, mids and highs are cut when a band "leaves".
 const double lowCutDb = -26;
 const double midCutDb = -12;
 const double highCutDb = -12;
 
-/// Sotto questa frequenza il passa-alto e' spento: a 20 Hz non toglie
-/// niente che si senta.
+/// Below this frequency the highpass is off: at 20 Hz it removes nothing
+/// audible.
 const double highpassOff = 20;
 
-/// Da questa frequenza in su il passa-basso e' spento: il brano e' aperto.
+/// From this frequency up the lowpass is off: the track is open.
 const double lowpassOpen = 16000;
 
 double _smooth(double t, double from, double to) {
@@ -110,24 +112,24 @@ double _smooth(double t, double from, double to) {
   return x * x * (3 - 2 * x);
 }
 
-/// Una frequenza che va da [from] a [to] in modo esponenziale, come si
-/// sente una sweep: ogni ottava prende lo stesso tempo.
+/// A frequency that goes from [from] to [to] exponentially, the way a sweep
+/// is heard: each octave takes the same time.
 double _sweep(double x, double from, double to) =>
     from * math.pow(to / from, x.clamp(0.0, 1.0)).toDouble();
 
-/// Il passaggio da un brano all'altro, a tappe, come lo fa un DJ con le
-/// tre manopole dell'EQ.
+/// The handover from one track to the other, in stages, the way a DJ does it
+/// with the three EQ knobs.
 ///
-/// L'entrante arriva in fretta ma senza bassi e con i medi bassi: si
-/// sentono i suoi acuti, il charleston, sopra l'uscente pieno. Poi i medi
-/// si scambiano (35-55%), poi i bassi (55-70%), in una battuta o due e non
-/// in un battito: una sola cassa per volta, sempre, ma senza il colpo
-/// secco che si nota. Solo allora l'uscente scende, gia' senza bassi ne'
-/// medi, e i suoi acuti sfumano per ultimi.
+/// The incoming track arrives quickly but without bass and with low mids: you
+/// hear its highs, the hi-hat, over the full outgoing track. Then the mids
+/// swap (35-55%), then the bass (55-70%), over a bar or two and not in one
+/// beat: only one kick at a time, always, but without the sharp hit you'd
+/// notice. Only then does the outgoing track go down, already without bass or
+/// mids, and its highs fade last.
 ///
-/// Era uno scambio secco dei bassi in un battito, e poi l'uscente che si
-/// assottigliava fino a 800 Hz: una mossa da DJ, che proprio per questo si
-/// sentiva. Apple fa sparire la transizione, e cosi' si fa sparire.
+/// It used to be a sharp bass swap in one beat, and then the outgoing track
+/// thinning out down to 800 Hz: a DJ move, which is exactly why you could
+/// hear it. Apple makes the transition disappear, and so does this.
 MixStage blendStage(double t, {required bool incoming}) {
   final mids = _smooth(t, 0.35, 0.55);
   final lows = _smooth(t, 0.55, 0.70);
@@ -146,20 +148,21 @@ MixStage blendStage(double t, {required bool incoming}) {
   );
 }
 
-/// Il blend lungo, da 16 a 32 battute: per due brani che stanno bene
-/// insieme — tempi quasi uguali, tonalita' vicine — e un uscente che esce
-/// da un outro calmo. E' il "rolling" dei DJ: per mezzo minuto o piu' i due
-/// brani suonano davvero insieme, l'entrante che cresce piano sotto l'outro.
+/// The long blend, from 16 to 32 bars: for two tracks that sit well
+/// together — nearly equal tempos, close keys — and an outgoing track leaving
+/// a calm outro. It's the DJs' "rolling": for half a minute or more the two
+/// tracks really play together, the incoming one slowly growing under the
+/// outro.
 ///
-/// Rispetto a [blendStage] tutto e' piu' disteso: l'entrante impiega il
-/// 40% del mix a salire, coi suoi acuti appena smorzati all'inizio; i medi
-/// si scambiano fra il 25 e il 50%, i bassi fra il 45 e il 60% — su 32
-/// battute sono cinque battute, uno scambio che non si sente arrivare —
-/// e l'uscente sfuma solo nell'ultimo 40%.
+/// Compared to [blendStage] everything is more relaxed: the incoming track
+/// takes 40% of the mix to rise, with its highs barely damped at the start;
+/// the mids swap between 25 and 50%, the bass between 45 and 60% — over 32
+/// bars that's five bars, a swap you don't hear coming — and the outgoing
+/// track fades only in the last 40%.
 ///
-/// Era la curva del rolling prima di [learnedStage]: resta qui per
-/// tornarci con una riga in [BeatMixPlan.stage], se all'ascolto le curve
-/// dai DJ non convincono.
+/// It was the rolling curve before [learnedStage]: it stays here so we can go
+/// back to it with one line in [BeatMixPlan.stage], if the DJ curves don't
+/// convince on listening.
 MixStage rollingStage(double t, {required bool incoming}) {
   final lows = _smooth(t, 0.45, 0.6);
   if (incoming) {
@@ -178,37 +181,37 @@ MixStage rollingStage(double t, {required bool incoming}) {
   );
 }
 
-/// Il rolling con le curve dai DJ: i tempi mediani che DJtransGAN genera su
-/// 516 transizioni (Chen et al., "Automatic DJ Transitions with
+/// The rolling with DJ curves: the median timings that DJtransGAN generates
+/// over 516 transitions (Chen et al., "Automatic DJ Transitions with
 /// Differentiable Audio Effects and Generative Adversarial Networks",
-/// ICASSP 2022), senza la rete. Le dissolvenze del modello, lineari in
-/// ampiezza, qui sono le solite rampe di [_smooth], con lo stesso inizio e
-/// la stessa fine.
+/// ICASSP 2022), without the network. The model's fades, linear in
+/// amplitude, here are the usual [_smooth] ramps, with the same start and
+/// end.
 ///
-/// Il modello non ha un volume a parte: le bande sono il volume. Qui il
-/// volume del player segue la banda piu' alta, e le altre stanno sotto di
-/// lui in dB, fino ai tagli di sempre ([lowCutDb], [midCutDb],
-/// [highCutDb]): mai sopra lo zero.
+/// The model has no separate volume: the bands are the volume. Here the
+/// player's volume follows the highest band, and the others sit below it in
+/// dB, down to the usual cuts ([lowCutDb], [midCutDb], [highCutDb]): never
+/// above zero.
 ///
-/// - L'uscente perde i bassi da subito e piano (-6 dB a 0,41), tiene i medi
-///   pieni fino a 0,73 e li lascia entro 0,93; i suoi acuti scendono da
-///   0,42 a 0,98, e sono l'ultima cosa che si sente.
-/// - L'entrante arriva coi soli acuti (0,15-0,60, -6 dB a 0,38), poi
-///   insieme medi (0,61-0,76) e bassi (0,62-0,90, -6 dB a 0,76).
+/// - The outgoing track loses its bass early and slowly (-6 dB at 0.41),
+///   keeps the mids full until 0.73 and drops them by 0.93; its highs go
+///   down from 0.42 to 0.98, and are the last thing you hear.
+/// - The incoming track arrives with only highs (0.15-0.60, -6 dB at 0.38),
+///   then mids (0.61-0.76) and bass (0.62-0.90, -6 dB at 0.76) together.
 ///
-/// Due differenze dal modello. I bassi dell'uscente: nel modello scendono
-/// in linea fino a 0,79 e a 0,62, quando partono quelli dell'entrante, ne
-/// resta un quinto, la somma dei bassi a -13 dB (-18 con le nostre rampe):
-/// un buco che si sente come un calo. Qui fanno la prima meta' della
-/// discesa come il modello, fino a 0,50 (-6 dB a 0,41), si fermano a -7 dB e
-/// se ne vanno in passo coi bassi dell'entrante (0,63-0,76): le due casse
-/// s'incrociano a -14 dB l'una, una sola per volta, e la somma non scende
-/// sotto -8 dB. E l'aria sopra i 12 kHz, che il modello tratta a parte,
-/// qui va con gli acuti: il nostro scaffale parte da 5 kHz e non le separa.
-/// Le bande dell'entrante prima del loro ingresso, poi, non sono zero ma
-/// i tagli di sempre: un -12 dB sui medi e' quanto tolgono le manopole.
+/// Two differences from the model. The outgoing bass: in the model it falls
+/// linearly until 0.79 and at 0.62, when the incoming bass starts, a fifth
+/// of it is left, the bass sum at -13 dB (-18 with our ramps): a hole you
+/// hear as a dip. Here they do the first half of the descent like the model,
+/// up to 0.50 (-6 dB at 0.41), stop at -7 dB and leave in step with the
+/// incoming bass (0.63-0.76): the two kicks cross at -14 dB each, only one
+/// at a time, and the sum doesn't drop below -8 dB. And the air above 12
+/// kHz, which the model handles separately, here goes with the highs: our
+/// shelf starts at 5 kHz and doesn't separate them. The incoming bands
+/// before their entrance, then, aren't zero but the usual cuts: a -12 dB on
+/// the mids is what the knobs remove.
 MixStage learnedStage(double t, {required bool incoming}) {
-  // Le ampiezze di ogni banda, 0-1, come il modello le genera.
+  // The amplitudes of each band, 0-1, as the model generates them.
   final double low, mid, high;
   if (incoming) {
     low = _smooth(t, 0.62, 0.90);
@@ -220,10 +223,10 @@ MixStage learnedStage(double t, {required bool incoming}) {
     high = 1 - _smooth(t, 0.42, 0.98);
   }
   final volume = math.max(low, math.max(mid, high));
-  // Una banda in dB sotto il volume, fra il taglio e lo zero. Una banda
-  // spenta, o tutto a volume zero, sta al taglio. Anche un'ampiezza appena
-  // sotto lo zero, che e' solo l'arrotondamento di 1 - 0,55 - 0,45: il
-  // logaritmo darebbe NaN.
+  // A band in dB below the volume, between the cut and zero. A band that's
+  // off, or everything at zero volume, sits at the cut. Also an amplitude just
+  // below zero, which is only the rounding of 1 - 0.55 - 0.45: the logarithm
+  // would give NaN.
   double below(double a, double cut) => a <= 0 || volume <= 0
       ? cut
       : (20 * math.log(a / volume) / math.ln10).clamp(cut, 0.0).toDouble();
@@ -235,15 +238,15 @@ MixStage learnedStage(double t, {required bool incoming}) {
   );
 }
 
-/// Il cambio sul drop: l'entrante fa sentire la fine della sua intro sopra
-/// l'uscente pieno — senza bassi, coi medi bassi — e sull'"1" del suo drop,
-/// che cade sull'"1" di una frase dell'uscente, i bassi si scambiano in un
-/// battito. Da li' l'uscente, gia' senza bassi, perde medi e acuti e sparisce
-/// in un paio di battute.
+/// The drop swap: the incoming track lets you hear the end of its intro over
+/// the full outgoing track — without bass, with low mids — and on the "1" of
+/// its drop, which falls on the "1" of a phrase of the outgoing track, the
+/// bass swaps in one beat. From there the outgoing track, already without
+/// bass, loses mids and highs and disappears in a couple of bars.
 ///
-/// [swapAt] e' dove cade il drop, in frazione del mix; [swapWidth] meta'
-/// della durata dello scambio, mezzo battito: e' il gesto secco del DJ, ma
-/// non un taglio, che sulla cassa schiocca.
+/// [swapAt] is where the drop falls, as a fraction of the mix; [swapWidth] is
+/// half the duration of the swap, half a beat: it's the DJ's sharp gesture,
+/// but not a cut, which clicks on the kick.
 MixStage dropSwapStage(
   double t, {
   required bool incoming,
@@ -267,25 +270,25 @@ MixStage dropSwapStage(
   );
 }
 
-/// La frequenza a cui arriva il passa-alto dell'uscente nella salita col
-/// filtro: a 2,5 kHz resta il fruscio dei piatti, che poi va in eco.
+/// The frequency the outgoing highpass reaches in the filter build: at 2.5
+/// kHz the hiss of the cymbals remains, which then goes into echo.
 const double buildHighpassTop = 2500;
 
-/// La frequenza da cui parte il passa-basso dell'entrante: a 300 Hz se ne
-/// sente il colpo e l'ombra, "da sott'acqua".
+/// The frequency the incoming lowpass starts from: at 300 Hz you hear its
+/// thump and its shadow, "underwater".
 const double buildLowpassFrom = 300;
 
-/// La salita col filtro: l'uscente si assottiglia con un passa-alto che
-/// sale da 20 Hz a [buildHighpassTop] — la tensione di un build — e alla
-/// fine si lancia in eco, mentre l'entrante cresce sotto un passa-basso che
-/// si apre da [buildLowpassFrom] fino al brano intero.
+/// The filter build: the outgoing track thins out with a highpass that
+/// rises from 20 Hz to [buildHighpassTop] — the tension of a build — and at
+/// the end throws itself into echo, while the incoming track grows under a
+/// lowpass that opens from [buildLowpassFrom] up to the full track.
 ///
-/// Per due brani che non si accordano in un blend pulito: un uscente che
-/// arriva in fondo ancora pieno e un entrante che parte pieno, o due
-/// tonalita' che stridono. I filtri tengono i due brani in bande diverse
-/// per tutto il mix: si sentono insieme, ma non si scontrano. I bassi si
-/// passano a meta' (50-62%), quando il passa-alto dell'uscente e' gia'
-/// sopra i 150 Hz: una sola cassa per volta anche qui.
+/// For two tracks that don't agree in a clean blend: an outgoing track that
+/// arrives at the end still full and an incoming one that starts full, or two
+/// clashing keys. The filters keep the two tracks in different bands for the
+/// whole mix: they're heard together, but don't clash. The bass is handed
+/// over halfway (50-62%), when the outgoing highpass is already above 150 Hz:
+/// only one kick at a time here too.
 MixStage filterBuildStage(double t, {required bool incoming}) {
   final lows = _smooth(t, 0.5, 0.62);
   if (incoming) {
@@ -303,25 +306,25 @@ MixStage filterBuildStage(double t, {required bool incoming}) {
   );
 }
 
-/// La dissolvenza semplice, corta: per due brani che non si possono
-/// mettere a tempo e che non ne hanno bisogno, perche' l'uscente finisce gia'
-/// sfumando o l'entrante comincia piano, senza batteria. Non e' un ripiego:
-/// e' lo stile giusto quando una transizione costruita si sentirebbe piu'
-/// della dissolvenza — Apple a volte fa proprio questo. Potenza costante:
-/// a meta' i due brani sono a -3 dB ciascuno.
+/// The simple, short fade: for two tracks that can't be beat-matched and
+/// don't need it, because the outgoing track already ends fading out or the
+/// incoming one starts softly, without drums. It isn't a fallback: it's the
+/// right style when a built transition would be noticed more than the fade —
+/// Apple sometimes does exactly this. Constant power: at halfway the two
+/// tracks are at -3 dB each.
 MixStage fadeStage(double t, {required bool incoming}) => MixStage(
   volume: incoming ? math.sin(t * math.pi / 2) : math.cos(t * math.pi / 2),
 );
 
-/// Quanto dura la dissolvenza semplice, in secondi.
+/// How long the simple fade lasts, in seconds.
 const double fadeLength = 4;
 
-/// L'uscita in eco: quando la voce dell'entrante arriva subito e non c'e'
-/// spazio per una transizione vera. L'uscente ripete il suo ultimo battito
-/// sempre piu' piano e sempre piu' sottile — come il "loop roll" di un DJ,
-/// un'eco a tempo — mentre l'entrante parte pulito sul battere. Sopra il
-/// loop, un'eco di tre quarti di battito che prende il posto del suono
-/// asciutto: la coda continua a ripetere mentre il volume scende.
+/// The echo exit: when the incoming vocals arrive right away and there's no
+/// room for a real transition. The outgoing track repeats its last beat
+/// quieter and thinner each time — like a DJ's "loop roll", a tempo echo —
+/// while the incoming track starts clean on the downbeat. Over the loop, an
+/// echo of three quarters of a beat takes the place of the dry sound: the
+/// tail keeps repeating while the volume goes down.
 MixStage echoStage(double t, {required bool incoming}) {
   if (incoming) {
     return MixStage(
@@ -338,16 +341,16 @@ MixStage echoStage(double t, {required bool incoming}) {
   );
 }
 
-/// La transizione filtrata, per due brani i cui battiti non si possono far
-/// coincidere: tempi troppo lontani, o una griglia di cui non ci si fida.
+/// The filtered transition, for two tracks whose beats can't be made to
+/// coincide: tempos too far apart, or a grid that can't be trusted.
 ///
-/// Come i preset di Spotify Mix e come fa Apple quando non puo' mettere a
-/// tempo: i due brani suonano insieme per una decina di secondi, ma la
-/// batteria ce l'ha sempre uno solo. L'entrante sale "da sott'acqua" —
-/// senza bassi, acuti chiusi — mentre l'uscente suona pieno; a [cutDrop]
-/// i bassi si scambiano sul battere dell'entrante, l'uscente chiude in eco
-/// (vedi renderEchoOut) e l'entrante si apre. Prima era un cambio di
-/// quattro secondi: corretto, ma non si sentiva come una transizione.
+/// Like Spotify Mix presets and like Apple does when it can't beat-match: the
+/// two tracks play together for about ten seconds, but only one of them ever
+/// has the drums. The incoming track rises "underwater" — without bass,
+/// closed highs — while the outgoing one plays full; at [cutDrop] the bass
+/// swaps on the incoming downbeat, the outgoing track closes in echo (see
+/// renderEchoOut) and the incoming one opens up. It used to be a four-second
+/// change: correct, but it didn't feel like a transition.
 MixStage cutStage(double t, {required bool incoming}) {
   final swap = _smooth(t, cutDrop - 0.03, cutDrop + 0.03);
   if (incoming) {
@@ -366,28 +369,28 @@ MixStage cutStage(double t, {required bool incoming}) {
   );
 }
 
-/// Come si regola un passa-alto a [cutoff] Hz in libmpv: la frequenza, e
-/// quanto del suono filtrato si sente (il `mix` dei filtri di ffmpeg).
+/// How to set a highpass at [cutoff] Hz in libmpv: the frequency, and how
+/// much of the filtered sound is heard (the `mix` of the ffmpeg filters).
 ///
-/// Spento vuol dire mix a zero: il filtro c'e' sempre nella catena, ma il
-/// suono esce identico a com'entra, cosi' fuori da un mix la catena non
-/// cambia niente e durante il mix basta un comando per muoverlo. Fra 20 e
-/// 40 Hz il mix sale da 0 a 1: a quelle frequenze il filtro non si sente,
-/// e accenderlo di colpo non fa scalini.
+/// Off means mix at zero: the filter is always in the chain, but the sound
+/// comes out identical to how it comes in, so outside a mix the chain changes
+/// nothing and during the mix one command is enough to move it. Between 20
+/// and 40 Hz the mix rises from 0 to 1: at those frequencies the filter isn't
+/// audible, and turning it on suddenly makes no steps.
 ({double f, double mix}) highpassSetting(double cutoff) {
   if (cutoff <= highpassOff) return (f: highpassOff, mix: 0);
   final mix = (math.log(cutoff / highpassOff) / math.ln2).clamp(0.0, 1.0);
   return (f: cutoff, mix: mix);
 }
 
-/// Il passa-basso piu' alto che si chiede a libmpv: sopra, con un brano a
-/// 32 kHz, si andrebbe oltre la meta' della frequenza di campionamento.
+/// The highest lowpass requested from libmpv: above it, with a 32 kHz
+/// track, we'd go past half the sampling rate.
 const double _lowpassTop = 12000;
 
-/// Come si regola un passa-basso a [cutoff] Hz: fino a 8 kHz filtro pieno,
-/// poi, mentre si apre verso [lowpassOpen], il mix scende a zero e il
-/// suono asciutto prende il posto di quello filtrato. Un passa-basso a 16
-/// kHz toglie ancora un po' d'aria: spegnerlo di colpo li' si sentirebbe.
+/// How to set a lowpass at [cutoff] Hz: up to 8 kHz full filter, then, as it
+/// opens toward [lowpassOpen], the mix goes down to zero and the dry sound
+/// takes the place of the filtered one. A lowpass at 16 kHz still removes a
+/// bit of air: turning it off suddenly there would be audible.
 ({double f, double mix}) lowpassSetting(double cutoff) {
   if (cutoff >= lowpassOpen) return (f: _lowpassTop, mix: 0);
   final f = math.min(cutoff, _lowpassTop);
@@ -399,15 +402,15 @@ const double _lowpassTop = 12000;
 String _hz(double f) => f.round().toString();
 String _mix(double m) => m.toStringAsFixed(3);
 
-/// I filtri di AutoMix nella catena di un player, regolati su [s].
+/// AutoMix's filters in a player's chain, set to [s].
 ///
-/// Sempre presenti quando AutoMix e' acceso, e con [MixStage.flat] tutti
-/// neutri — bande a zero, filtri col mix a zero — cosi' il mix li muove con
-/// `af-command` senza ricostruire la catena, che ricostruita fa uno scatto.
-/// Le etichette `@lo` `@mid` `@hi` `@hp` `@lp` sono quelle a cui i comandi
-/// si rivolgono. Solo filtri che il libmpv ricompilato ha davvero (vedi
-/// tool/libmpv/crocuta-filters.patch): con uno mancante la catena viene
-/// rifiutata e il brano non suona.
+/// Always present when AutoMix is on, and with [MixStage.flat] all neutral —
+/// bands at zero, filters with mix at zero — so the mix moves them with
+/// `af-command` without rebuilding the chain, which makes a glitch when
+/// rebuilt. The labels `@lo` `@mid` `@hi` `@hp` `@lp` are the ones the
+/// commands address. Only filters the recompiled libmpv really has (see
+/// tool/libmpv/crocuta-filters.patch): with one missing the chain is
+/// rejected and the track doesn't play.
 List<String> mixFilterChain(MixStage s) {
   final hp = highpassSetting(s.highpass);
   final lp = lowpassSetting(s.lowpass);
@@ -420,10 +423,9 @@ List<String> mixFilterChain(MixStage s) {
   ];
 }
 
-/// Come sono regolati davvero i filtri di AutoMix in un player: quello che
-/// la catena o l'ultimo comando gli hanno detto. Puo' restare indietro di
-/// un soffio rispetto alla curva del mix, perche' i passi troppo piccoli
-/// non si mandano.
+/// How AutoMix's filters are really set in a player: what the chain or the
+/// last command told them. It can lag a little behind the mix curve, because
+/// steps that are too small aren't sent.
 class MixFilterState {
   final double low, mid, high;
   final double hpF, hpMix, lpF, lpMix;
@@ -453,21 +455,21 @@ class MixFilterState {
   }
 }
 
-/// I comandi `af-command` per portare i filtri di un player da [applied] a
-/// [now], e come saranno dopo.
+/// The `af-command` commands to bring a player's filters from [applied] to
+/// [now], and how they'll be afterwards.
 ///
-/// Solo quello che si e' spostato abbastanza da sentirsi — un quarto di
-/// decibel, il 2% di frequenza, due centesimi di mix — o che arriva al
-/// valore neutro, che va raggiunto esatto. Ogni comando in meno e' lavoro
-/// in meno per libmpv, che li riceve venticinque volte al secondo.
+/// Only what moved enough to be heard — a quarter of a decibel, 2% of
+/// frequency, two hundredths of mix — or that reaches the neutral value,
+/// which must be reached exactly. Each command less is less work for libmpv,
+/// which receives them twenty-five times a second.
 ///
-/// Il confronto e' con l'ultimo valore *mandato*, non con l'ultimo passo
-/// della curva: prima era col passo, e in un blend lungo le bande si
-/// muovono di un decimo di decibel ogni 40 ms — sempre sotto la soglia,
-/// mai mandate, e i bassi dell'uscente restavano pieni fino alla fine.
+/// The comparison is with the last value *sent*, not with the last step of
+/// the curve: before it was with the step, and in a long blend the bands move
+/// by a tenth of a decibel every 40 ms — always under the threshold, never
+/// sent, and the outgoing bass stayed full until the end.
 ///
-/// La frequenza prima del mix: un filtro che si accende parte gia' dalla
-/// frequenza giusta.
+/// The frequency before the mix: a filter that turns on already starts from
+/// the right frequency.
 ({List<List<String>> commands, MixFilterState applied}) mixFilterCommands(
   MixFilterState applied,
   MixStage now,
@@ -516,75 +518,76 @@ class MixFilterState {
   );
 }
 
-/// Quanto dura di solito la transizione filtrata, in secondi: la durata
-/// vera si aggiusta perche' lo scambio cada su un battere dell'entrante.
+/// How long the filtered transition usually lasts, in seconds: the real
+/// duration is adjusted so the swap falls on an incoming downbeat.
 const double cutLength = 8;
 
-/// A che punto della transizione filtrata si scambiano i bassi.
+/// At what point of the filtered transition the bass swaps.
 const double cutDrop = 0.55;
 
-/// Il tipo di transizione, scelto per ogni coppia di brani: vedi
+/// The type of transition, chosen for each pair of tracks: see
 /// [chooseMixStyle].
 enum MixKind {
-  /// Sedici battute a tappe: brani con tempi quasi uguali e battiti sicuri.
+  /// Sixteen bars in stages: tracks with nearly equal tempos and sure beats.
   blend,
 
-  /// Otto battute (o quattro): si accordano, ma con meno margine.
+  /// Eight bars (or four): they agree, but with less margin.
   quick,
 
-  /// Il blend lungo, 16-32 battute, su un outro calmo, con le curve dai DJ:
-  /// vedi [learnedStage].
+  /// The long blend, 16-32 bars, on a calm outro, with the DJ curves:
+  /// see [learnedStage].
   rolling,
 
-  /// Il cambio sul drop dell'entrante: vedi [dropSwapStage].
+  /// The swap on the incoming track's drop: see [dropSwapStage].
   dropSwap,
 
-  /// La salita col filtro e l'eco: vedi [filterBuildStage].
+  /// The filter build and the echo: see [filterBuildStage].
   filterBuild,
 
-  /// Due battute in eco: la voce dell'entrante arriva subito.
+  /// Two bars in echo: the incoming vocals arrive right away.
   echo,
 
-  /// Senza battiti in comune, filtrata e con l'eco d'uscita: [cutStage].
+  /// No shared beats, filtered and with the exit echo: [cutStage].
   cut,
 
-  /// Senza battiti in comune, una dissolvenza corta: [fadeStage].
+  /// No shared beats, a short fade: [fadeStage].
   fade,
 }
 
-/// Cosa fare con voce e base dell'uscente, quando sono separate.
+/// What to do with the outgoing track's vocals and backing, when they're
+/// separated.
 ///
-/// I tempi sono in secondi dall'inizio del mix. E' la parte che il mix
-/// intero non poteva fare: toccare la voce senza toccare la musica.
+/// Times are in seconds from the start of the mix. It's the part the whole
+/// mix couldn't do: touching the vocals without touching the music.
 class StemPlan {
-  /// Da qui la voce dell'uscente e' gia' spenta: un battito prima che
-  /// canti l'entrante. Infinito se le voci non si incontrano.
+  /// From here the outgoing vocals are already off: a beat before the
+  /// incoming track sings. Infinite if the vocals don't meet.
   final double duckAt;
 
-  /// L'inizio della battuta in cui l'uscente canta per l'ultima volta:
-  /// quella battuta di sola voce si ripete in eco sopra la musica.
+  /// The start of the bar where the outgoing track sings for the last time:
+  /// that vocals-only bar repeats in echo over the music.
   final double? echoFrom;
 
-  /// Quanto dura la battuta dell'eco.
+  /// How long the echo bar lasts.
   final double echoLength;
 
-  /// Quante volte si ripete, sempre piu' piano.
+  /// How many times it repeats, quieter each time.
   final int echoRepeats;
 
-  /// Il passaggio di voce: a quest'istante l'uscente ha finito la sua riga
-  /// e la voce passa all'entrante, che fin qui e' entrato con la sola base.
-  /// Nullo se le voci non si incontrano o se non c'e' una riga che finisca
-  /// in tempo.
+  /// The vocal handover: at this instant the outgoing track has finished its
+  /// line and the vocals pass to the incoming track, which until now has
+  /// come in with the backing alone. Null if the vocals don't meet or if
+  /// there's no line that ends in time.
   final double? exchangeAt;
 
-  /// Fin dove la voce dell'uscente puo' restare accesa, al massimo: il
-  /// [duckAt] piu' tardo che il piano accetta quando l'attesa della pausa
-  /// (vedi vocal_pause.dart) lo sposta. Nullo vuol dire [duckAt] stesso:
-  /// quando la voce si spegne perche' sta per cantare l'entrante, spegnerla
-  /// dopo vorrebbe dire due voci insieme, e si puo' solo anticipare. Nel
-  /// passaggio di voce invece l'entrante resta muto finche' non tocca a lui,
-  /// e il passaggio puo' scivolare fin dove lo accetta il piano: due battute
-  /// dopo che l'entrante avrebbe cominciato, e una battuta prima della fine.
+  /// How far the outgoing vocals can stay on, at most: the latest [duckAt]
+  /// the plan accepts when waiting for the pause (see vocal_pause.dart) moves
+  /// it. Null means [duckAt] itself: when the vocals go off because the
+  /// incoming track is about to sing, turning them off later would mean two
+  /// voices together, and it can only be moved earlier. In the handover
+  /// instead the incoming track stays silent until it's its turn, and the
+  /// handover can slide as far as the plan accepts: two bars after the
+  /// incoming track would have started, and one bar before the end.
   final double? latestDuck;
 
   const StemPlan({
@@ -596,20 +599,20 @@ class StemPlan {
     this.latestDuck,
   });
 
-  /// Dove la voce dell'uscente comincia a spegnersi: [duckFade] prima di
-  /// [duckAt], e nel passaggio di voce meta' incrocio prima del passaggio.
-  /// Nullo se la voce non si spegne mai.
+  /// Where the outgoing vocals start to go off: [duckFade] before
+  /// [duckAt], and in the vocal handover half a crossfade before the handover.
+  /// Null if the vocals never go off.
   double? get handoverStart => duckAt.isFinite ? duckAt - duckFade : null;
 
-  /// Il punto piu' tardo in cui puo' cominciare lo spegnimento.
+  /// The latest point where the fade-out can start.
   double get latestHandoverStart => (latestDuck ?? duckAt) - duckFade;
 
-  /// Lo stesso piano con la voce che comincia a spegnersi a [start]: lo
-  /// spegnimento, e il passaggio all'entrante se c'e', spostati insieme.
-  /// Eco e limite restano quelli.
+  /// The same plan with the vocals starting to go off at [start]: the
+  /// fade-out, and the handover to the incoming track if there is one, moved
+  /// together. Echo and limit stay as they are.
   StemPlan handoverAt(double start) => StemPlan(
-    // Nel passaggio la voce dell'uscente si spegne in tutto l'incrocio,
-    // centrato sul passaggio; altrimenti in [duckFade].
+    // In the handover the outgoing vocals go off over the whole crossfade,
+    // centered on the handover; otherwise over [duckFade].
     duckAt: start + (exchangeAt == null ? duckFade : exchangeFade),
     echoFrom: echoFrom,
     echoLength: echoLength,
@@ -618,107 +621,108 @@ class StemPlan {
     latestDuck: latestDuck,
   );
 
-  /// Quanto dura il passaggio di voce: le due voci si incrociano per mezzo
-  /// secondo, centrato sulla fine della riga.
+  /// How long the vocal handover lasts: the two voices cross over for half a
+  /// second, centered on the end of the line.
   static const exchangeFade = 0.5;
 
-  /// Il volume della voce dell'entrante all'istante [t] del mix: zero fino
-  /// al passaggio, poi piena. Senza passaggio, sempre piena.
+  /// The incoming vocals' volume at instant [t] of the mix: zero until the
+  /// handover, then full. Without a handover, always full.
   double incomingVoice(double t) {
     final at = exchangeAt;
     if (at == null) return 1;
     return ((t - (at - exchangeFade / 2)) / exchangeFade).clamp(0.0, 1.0);
   }
 
-  /// Il volume della ripetizione [k] (da 1): ogni volta un po' piu' lontana.
+  /// The volume of repeat [k] (from 1): each time a bit further away.
   static double echoGain(int k) => math.pow(0.55, k).toDouble();
 
-  /// Quanto dura lo spegnimento della voce: un battito, abbastanza per non
-  /// sentire un taglio e abbastanza poco per non sovrapporsi all'entrante.
+  /// How long the vocals fade-out lasts: a beat, enough not to hear a cut
+  /// and short enough not to overlap with the incoming track.
   static const duckFade = 0.5;
 }
 
-/// Un mix a tempo: dove esce il brano che suona, dove entra il successivo,
-/// quante battute dura, a che velocita' va l'entrante e se l'uscente deve
-/// ripetere un tratto per arrivarci.
+/// A beat-matched mix: where the playing track leaves, where the next one
+/// enters, how many bars it lasts, at what speed the incoming track goes and
+/// whether the outgoing one has to repeat a stretch to get there.
 class BeatMixPlan {
   final MixKind kind;
 
-  /// Da dove, nel brano uscente, parte il mix: un battere di battuta.
+  /// From where, in the outgoing track, the mix starts: a bar downbeat.
   final double outStart;
 
-  /// Da dove parte il brano entrante: il suo primo battere dopo il
-  /// silenzio iniziale.
+  /// Where the incoming track starts from: its first downbeat after the
+  /// initial silence.
   final double inStart;
 
-  /// Quante battute del brano uscente dura il mix.
+  /// How many bars of the outgoing track the mix lasts.
   final int bars;
 
-  /// La durata del mix, in secondi del brano uscente.
+  /// The duration of the mix, in seconds of the outgoing track.
   final double length;
 
-  /// A che velocita' suona l'entrante durante il mix, perche' i battiti
-  /// coincidano.
+  /// At what speed the incoming track plays during the mix, so the beats
+  /// coincide.
   final double speed;
 
-  /// A che velocita' suona l'uscente durante il mix: 1, tranne quando i
-  /// tempi sono troppo lontani perche' si muova il solo entrante. Allora si
-  /// incontrano a meta' strada, e l'uscente ci arriva piano nelle battute
-  /// prima del mix.
+  /// At what speed the outgoing track plays during the mix: 1, except when
+  /// the tempos are too far apart for the incoming track alone to move. Then
+  /// they meet halfway, and the outgoing track gets there slowly in the bars
+  /// before the mix.
   final double outSpeed;
 
-  /// Il tratto dell'uscente da ripetere a tempo, se serve: l'ultima
-  /// battuta quando il mix va oltre la musica, l'ultimo battito nell'eco.
+  /// The stretch of the outgoing track to repeat in time, if needed: the
+  /// last bar when the mix goes past the music, the last beat in the echo.
   final double? loopStart;
   final double? loopEnd;
 
-  /// Il volume dei due brani nei tratti che si sovrappongono, in dB. Il
-  /// player li confronta e corregge l'entrante della differenza.
+  /// The volume of the two tracks in the overlapping stretches, in dB. The
+  /// player compares them and corrects the incoming track by the difference.
   final double? outLevel;
   final double? inLevel;
 
-  /// Cosa fare con voce e base separate. Nullo senza separazione: allora
-  /// il mix e' quello di sempre, sui brani interi.
+  /// What to do with separated vocals and backing. Null without separation:
+  /// then the mix is the usual one, on whole tracks.
   final StemPlan? stems;
 
-  /// Nel cambio secco, quanto dura un battito dell'uscente: il passo della
-  /// sua eco d'uscita. Nullo negli altri mix.
+  /// In the hard cut, how long a beat of the outgoing track lasts: the step
+  /// of its exit echo. Null in the other mixes.
   final double? echoBeat;
 
-  /// Se i battiti dei due brani coincidono. Falso quando i tempi non si
-  /// accordano: il mix e' corto e l'entrante resta alla sua velocita'.
+  /// Whether the beats of the two tracks coincide. False when the tempos
+  /// don't agree: the mix is short and the incoming track stays at its own
+  /// speed.
   final bool matched;
 
-  /// Nel cambio sul drop, dove cade il drop dell'entrante, in frazione del
-  /// mix, e meta' della durata dello scambio dei bassi.
+  /// In the drop swap, where the incoming track's drop falls, as a fraction
+  /// of the mix, and half the duration of the bass swap.
   final double swapAt;
   final double swapWidth;
 
-  /// Il passo dell'eco a tempo sull'uscente, in secondi del brano uscente:
-  /// tre quarti di battito nell'uscita in eco, mezzo nella salita col
-  /// filtro. Nullo negli stili senza eco.
+  /// The step of the tempo echo on the outgoing track, in seconds of the
+  /// outgoing track: three quarters of a beat in the echo exit, half in the
+  /// filter build. Null in the styles without echo.
   final double? echoDelay;
 
-  /// Di quanti semitoni si sposta l'entrante, -1, 0 o +1 (vedi
-  /// [keyShiftFor]): l'etichetta si mette quando si carica, e resta fino
-  /// alla fine del brano. [speed] resta il tempo che si sente; la velocita'
-  /// da dare a mpv e' [mpvSpeed].
+  /// By how many semitones the incoming track is shifted, -1, 0 or +1 (see
+  /// [keyShiftFor]): the label is applied at load time and stays until the
+  /// end of the track. [speed] stays the tempo you hear; the speed to give
+  /// mpv is [mpvSpeed].
   final int keyShift;
 
-  /// Le tonalita' e lo spostamento in una riga, per il registro.
+  /// The keys and the shift on one line, for the log.
   final String keyNote;
 
-  /// Perche' questo stile, in parole: finisce nel registro.
+  /// Why this style, in words: it goes into the log.
   final String reason;
 
-  /// Frasi e sezioni dei due brani e dove cade il mix, per il registro.
+  /// Phrases and sections of the two tracks and where the mix falls, for the log.
   final String notes;
 
-  /// Quanto dura un battito nelle griglie dei due brani, in secondi di
-  /// ciascun brano: quella del finale dell'uscente, quella dell'inizio
-  /// dell'entrante. Servono al controllo del tempo durante il mix (vedi
-  /// mix_sync.dart), che misura la fase di ognuno sul suo battito. Nulli
-  /// nei mix senza battiti in comune: li' non c'e' una fase da tenere.
+  /// How long a beat lasts in the two tracks' grids, in seconds of each
+  /// track: the one at the end of the outgoing track, the one at the start
+  /// of the incoming track. They serve the tempo control during the mix (see
+  /// mix_sync.dart), which measures each one's phase on its own beat. Null
+  /// in mixes without shared beats: there's no phase to keep there.
   final double? outBeat;
   final double? inBeat;
 
@@ -748,8 +752,8 @@ class BeatMixPlan {
     this.inBeat,
   });
 
-  /// Lo stesso piano con un altro [StemPlan]: quando la separazione, finita,
-  /// sposta il passaggio di voce in una pausa del cantato.
+  /// The same plan with another [StemPlan]: when the separation, once
+  /// finished, moves the vocal handover to a pause in the singing.
   BeatMixPlan withStems(StemPlan stems) => BeatMixPlan(
     kind: kind,
     outStart: outStart,
@@ -778,21 +782,21 @@ class BeatMixPlan {
 
   bool get loops => loopStart != null;
 
-  /// La velocita' di mpv per l'entrante nel mix: [speed] diviso il rapporto
-  /// dello spostamento, che l'etichetta aggiunge da se'.
+  /// The mpv speed for the incoming track in the mix: [speed] divided by the
+  /// shift ratio, which the label adds by itself.
   double get mpvSpeed => mpvSpeedFor(speed, keyShift);
 
-  /// Quanto dura il mix in secondi veri: [length] e' misurata nel brano
-  /// uscente, che puo' suonare a [outSpeed].
+  /// How long the mix lasts in real seconds: [length] is measured in the
+  /// outgoing track, which may play at [outSpeed].
   double get wallLength => length / outSpeed;
 
-  /// Quanti secondi del brano entrante suonano in [wall] secondi di mix.
+  /// How many seconds of the incoming track play in [wall] seconds of mix.
   double incomingSeconds(double wall) => wall * speed;
 
   MixStage stage(double t, {required bool incoming}) => switch (kind) {
     MixKind.blend || MixKind.quick => blendStage(t, incoming: incoming),
-    // Il rolling con le curve dai DJ, da confrontare a orecchio col blend:
-    // per tornare alle curve di prima basta [rollingStage].
+    // The rolling with DJ curves, to compare by ear with the blend: to go
+    // back to the previous curves, [rollingStage] is enough.
     MixKind.rolling => learnedStage(t, incoming: incoming),
     MixKind.dropSwap => dropSwapStage(
       t,
@@ -807,10 +811,10 @@ class BeatMixPlan {
   };
 }
 
-/// La riga del registro per un piano: `mix: piano <uscente> > <entrante>:`
-/// stile, battute, velocita' (e quella di mpv, se l'entrante e' spostato),
-/// tempi, tonalita' e spostamento, voce, eco, il perche' e le frasi. E'
-/// quella da guardare in crocuta.log quando un mix suona strano.
+/// The log line for a plan: `mix: plan <outgoing> > <incoming>:` style, bars,
+/// speed (and mpv's, if the incoming track is shifted), tempos, keys and
+/// shift, vocals, echo, the reason and the phrases. It's the one to look at
+/// in crocuta.log when a mix sounds odd.
 String describeBeatMix(
   BeatMixPlan plan, {
   required String from,
@@ -821,50 +825,50 @@ String describeBeatMix(
   final mpv = plan.keyShift == 0
       ? ''
       : ' (mpv ${plan.mpvSpeed.toStringAsFixed(3)})';
-  return 'mix: piano $from > $to: ${plan.kind.name} '
-      '${plan.bars} battute da ${plan.outStart.toStringAsFixed(1)} s '
-      '(${plan.length.toStringAsFixed(1)} s, velocita\' '
-      '${plan.speed.toStringAsFixed(3)}$mpv, uscente '
-      '${plan.outSpeed.toStringAsFixed(3)}, a tempo ${plan.matched}, '
+  return 'mix: plan $from > $to: ${plan.kind.name} '
+      '${plan.bars} bars from ${plan.outStart.toStringAsFixed(1)} s '
+      '(${plan.length.toStringAsFixed(1)} s, speed '
+      '${plan.speed.toStringAsFixed(3)}$mpv, outgoing '
+      '${plan.outSpeed.toStringAsFixed(3)}, beat-matched ${plan.matched}, '
       'BPM ${out.bpm.toStringAsFixed(1)} > ${incoming.bpm.toStringAsFixed(1)} '
-      'fiducia ${out.confidence.toStringAsFixed(2)}/'
+      'confidence ${out.confidence.toStringAsFixed(2)}/'
       '${incoming.confidence.toStringAsFixed(2)}, '
-      'spostamento ${plan.keyShift > 0 ? '+' : ''}${plan.keyShift} '
-      'semitoni, ${plan.keyNote}, '
-      'voce spenta a ${plan.stems?.duckAt.toStringAsFixed(1)}, '
-      'eco ${plan.stems?.echoFrom?.toStringAsFixed(1)}, '
-      'passaggio ${plan.stems?.exchangeAt?.toStringAsFixed(1)}, '
-      'eco a tempo ${plan.echoDelay?.toStringAsFixed(3)} s) '
-      'perche\' ${plan.reason}; ${plan.notes}';
+      'shift ${plan.keyShift > 0 ? '+' : ''}${plan.keyShift} '
+      'semitones, ${plan.keyNote}, '
+      'vocals off at ${plan.stems?.duckAt.toStringAsFixed(1)}, '
+      'echo ${plan.stems?.echoFrom?.toStringAsFixed(1)}, '
+      'handover ${plan.stems?.exchangeAt?.toStringAsFixed(1)}, '
+      'tempo echo ${plan.echoDelay?.toStringAsFixed(3)} s) '
+      'because ${plan.reason}; ${plan.notes}';
 }
 
-/// La correzione del livello dell'entrante durante il mix, in dB: la
-/// differenza fra i due tratti che si sovrappongono, misurata sull'audio.
+/// The incoming track's level correction during the mix, in dB: the
+/// difference between the two overlapping stretches, measured on the audio.
 ///
-/// Solo verso il basso. Prima arrivava a +4 dB quando l'entrante era piu'
-/// piano, ma un master di oggi sta gia' a 0 dBFS: qualunque guadagno
-/// positivo lo satura, e la saturazione restava finche' la correzione non
-/// tornava a zero, mezzo decibel al secondo — l'entrata a tutto volume che
-/// poi "si normalizza". Quando l'entrante e' piu' piano scende invece
-/// l'uscente: vedi [mixGains].
+/// Only downward. It used to reach +4 dB when the incoming track was
+/// quieter, but a modern master is already at 0 dBFS: any positive gain
+/// saturates it, and the saturation lasted until the correction went back to
+/// zero, half a decibel per second — the full-volume entrance that then
+/// "normalizes". When the incoming track is quieter the outgoing one goes
+/// down instead: see [mixGains].
 ///
-/// Al massimo 3 dB: con 6, sommati al resto, il mix intero suonava come
-/// un calo di volume.
+/// At most 3 dB: with 6, added to the rest, the whole mix sounded like a
+/// volume dip.
 double levelTrimDb({required double outLevel, required double inLevel}) =>
     (outLevel - inLevel).clamp(-3.0, 0.0);
 
-/// Di quanto va abbassato l'uscente quando l'entrante e' piu' piano, in
-/// dB positivi: l'altra meta' di [levelTrimDb].
+/// By how much the outgoing track is lowered when the incoming one is
+/// quieter, in positive dB: the other half of [levelTrimDb].
 double outgoingCutDb({required double outLevel, required double inLevel}) =>
     (outLevel - inLevel).clamp(0.0, 3.0);
 
-/// Quanta dell'energia di un brano resta con le bande e i filtri di [s],
-/// 0-1, in ampiezza. I pesi sono quelli di un master tipico, in potenza:
-/// meta' nei bassi, un terzo nei medi, il resto negli acuti. I filtri si
-/// contano col loro effetto al centro di ogni banda — 80 Hz, 1 kHz, 6 kHz —
-/// come un passa-alto e un passa-basso di Butterworth a due poli, quelli di
-/// ffmpeg. L'eco no: prende il posto del suono asciutto senza aggiungere
-/// potenza, e contarla piena e' la stima prudente.
+/// How much of a track's energy remains with the bands and filters of [s],
+/// 0-1, in amplitude. The weights are those of a typical master, in power:
+/// half in the bass, a third in the mids, the rest in the highs. Filters are
+/// counted by their effect at the center of each band — 80 Hz, 1 kHz, 6 kHz
+/// — like a two-pole Butterworth highpass and lowpass, the ones in ffmpeg.
+/// Echo isn't: it takes the place of the dry sound without adding power, and
+/// counting it in full is the conservative estimate.
 double bandEnergy(MixStage s) {
   double g(double db) => math.pow(10, db / 20).toDouble();
   double hp(double f) {
@@ -887,23 +891,23 @@ double bandEnergy(MixStage s) {
   return math.sqrt(0.5 * low * low + 0.35 * mid * mid + 0.15 * high * high);
 }
 
-/// I volumi dei due brani a un istante del mix, da 0 a 1.
+/// The volumes of the two tracks at an instant of the mix, from 0 to 1.
 ///
-/// Partono dalle curve di [MixStage], con due correzioni:
+/// They start from the [MixStage] curves, with two corrections:
 ///
-/// - l'uscente scende di [outCutDb] man mano che l'entrante sale, cosi' i
-///   due livelli si incontrano senza mai alzare niente;
-/// - insieme non superano la potenza di un brano solo. Le curve tengono
-///   entrambi i brani pieni per un tratto (l'entrante con i bassi tagliati,
-///   l'uscente intero): sommati erano 3 dB piu' forti e fino a 6 dB sui
-///   picchi, e due master a 0 dBFS sommati saturano. Riportati a potenza
-///   costante mantengono lo stesso equilibrio.
+/// - the outgoing track goes down by [outCutDb] as the incoming one rises, so
+///   the two levels meet without ever raising anything;
+/// - together they don't exceed the power of a single track. The curves keep
+///   both tracks full for a stretch (the incoming one with the bass cut, the
+///   outgoing one whole): summed they were 3 dB louder and up to 6 dB on the
+///   peaks, and two masters at 0 dBFS summed saturate. Brought back to
+///   constant power they keep the same balance.
 ///
-/// La potenza si conta con le bande di [outShape] e [inShape], quando ci
-/// sono: un entrante senza bassi e coi medi bassi ha un sesto dell'energia
-/// di un brano pieno. Contato pieno, l'uscente scendeva di 3 dB per fare
-/// posto a un brano che quasi non c'era, e il mix intero si sentiva come
-/// un calo di volume.
+/// The power is counted with the bands of [outShape] and [inShape], when
+/// present: an incoming track without bass and with low mids has a sixth of
+/// the energy of a full track. Counted as full, the outgoing track went down
+/// by 3 dB to make room for a track that was barely there, and the whole mix
+/// sounded like a volume dip.
 ({double out, double inc}) mixGains(
   double outVolume,
   double inVolume, {
@@ -923,10 +927,10 @@ double bandEnergy(MixStage s) {
   return (out: out, inc: inc);
 }
 
-/// La velocita' a cui far suonare un brano a [inBpm] perche' batta a
-/// [outBpm], contando che doppio e meta' tempo sono lo stesso battito.
-/// Nulla se la differenza e' troppa: oltre l'8% un brano accelerato si
-/// sente snaturato, e allora meglio non forzarlo.
+/// The speed at which to play a track at [inBpm] so it beats at [outBpm],
+/// counting that double and half tempo are the same beat. Null if the
+/// difference is too big: beyond 8% a sped-up track sounds distorted, so
+/// it's better not to force it.
 double? beatMatchSpeed(double outBpm, double inBpm) {
   double? best;
   for (final m in [0.5, 1.0, 2.0]) {
@@ -937,13 +941,13 @@ double? beatMatchSpeed(double outBpm, double inBpm) {
   return best;
 }
 
-/// Le velocita' di uscente e entrante per battere insieme.
+/// The speeds of outgoing and incoming tracks to beat together.
 ///
-/// Fino all'8% si muove il solo entrante, come prima. Oltre, fino al 25%,
-/// si incontrano a meta' strada — la media geometrica dei due tempi — e
-/// ciascuno si sposta al massimo del 12%: due brani a 85 e 98 BPM si
-/// trovano a 91, 140 e 120 a 130. E' il "tempo blend" dei DJ, spinto fin
-/// dove lo spinge Apple: un filo di artefatto in cambio del mix a tempo.
+/// Up to 8% only the incoming track moves, as before. Beyond that, up to
+/// 25%, they meet halfway — the geometric mean of the two tempos — and each
+/// shifts by 12% at most: two tracks at 85 and 98 BPM meet at 91, 140 and 120
+/// at 130. It's the DJs' "tempo blend", pushed as far as Apple pushes it: a
+/// touch of artifact in exchange for the beat-matched mix.
 ({double out, double inc})? tempoBlend(double outBpm, double inBpm) {
   double? best;
   for (final m in [0.5, 1.0, 2.0]) {
@@ -959,87 +963,87 @@ double? beatMatchSpeed(double outBpm, double inBpm) {
   return null;
 }
 
-// --- La correzione di tonalita' di un semitono ---
+// --- The one-semitone key correction ---
 //
-// Quando le tonalita' dei due brani stridono, l'entrante si sposta di un
-// semitono, in su o in giu', verso una tonalita' che con l'uscente va
-// d'accordo: la stessa, la relativa, o una casella accanto sulla ruota di
-// Camelot. Mai piu' di un semitono: oltre, una voce si sente cantare da
-// un'altra persona.
+// When the keys of the two tracks clash, the incoming track is shifted by a
+// semitone, up or down, toward a key that agrees with the outgoing one: the
+// same, the relative, or an adjacent slot on the Camelot wheel. Never more
+// than a semitone: beyond that, a voice sounds like someone else singing.
 //
-// Come, nel nostro libmpv. Il cambio di velocita' di mpv passa gia' da
-// `scaletempo2` (allunga o accorcia senza toccare l'intonazione) finche'
-// `audio-pitch-correction` resta acceso, com'e' di serie: e' il key-lock
-// del mix a tempo, ed e' gia' li'. Per l'intonazione invece serve un
-// ricampionamento "a nastro", che sposta insieme tono e tempo:
-// - `rubberband` e' GPL, e comunque non c'e';
-// - `asetrate` di ffmpeg (il modo solito) non e' fra i filtri compilati
-//   (vedi tool/libmpv/crocuta-filters.patch: ci sono `aresample` e `atempo`);
-// - `atempo` dopo un ricampionamento darebbe il tempo giusto, ma i suoi
-//   timestamp contano i secondi in uscita e non quelli del brano: la
-//   posizione che mpv riporta scivolerebbe di un secondo al minuto, e il
-//   mix a tempo si regge proprio sulla posizione;
-// - il `pitch` di media_kit riscrive tutto `af` a ogni cambio di velocita'
-//   e spegne la correzione: ci porterebbe via la catena del mix.
-// Resta `format` di mpv stesso, che c'e' in ogni libmpv: con `out-srate`
-// cambia solo l'etichetta della frequenza, senza convertire — 48000
-// campioni dichiarati 50854 suonano un semitono sopra e il 5,9% piu'
-// svelti. E' l'`asetrate` di mpv, e lascia i timestamp del brano dov'erano.
-// La velocita' di mpv poi si divide per lo stesso rapporto, e scaletempo2
-// riporta il tempo esattamente a quello del mix: tono spostato, battiti
-// dove devono essere.
+// How, in our libmpv. mpv's speed change already goes through
+// `scaletempo2` (stretches or shortens without touching the pitch) as long
+// as `audio-pitch-correction` stays on, as it is by default: it's the
+// key-lock of the beat-matched mix, and it's already there. For the pitch
+// instead we need a "tape" resampling, which shifts pitch and tempo
+// together:
+// - `rubberband` is GPL, and anyway it isn't there;
+// - ffmpeg's `asetrate` (the usual way) isn't among the compiled filters
+//   (see tool/libmpv/crocuta-filters.patch: there are `aresample` and
+//   `atempo`);
+// - `atempo` after a resampling would give the right tempo, but its
+//   timestamps count output seconds and not the track's: the position mpv
+//   reports would drift by a second a minute, and the beat-matched mix
+//   relies exactly on the position;
+// - media_kit's `pitch` rewrites the whole `af` at every speed change and
+//   turns the correction off: it would take away the mix's chain.
+// What's left is mpv's own `format`, which is in every libmpv: with
+// `out-srate` it only changes the sample rate label, without converting —
+// 48000 samples declared as 50854 sound a semitone higher and 5.9% faster.
+// It's mpv's `asetrate`, and it leaves the track's timestamps where they
+// were. mpv's speed is then divided by the same ratio, and scaletempo2 brings
+// the tempo back exactly to the mix's: pitch shifted, beats where they must
+// be.
 //
-// L'etichetta si mette quando il brano si carica, prima che si senta:
-// `format` non accetta `af-command`, e cambiarla vuol dire ricostruire la
-// catena, con lo scatto che ne segue. Per questo lo spostamento resta fino
-// alla fine del brano invece di tornare indietro dopo il mix: tornare in
-// qualche battuta vorrebbe dire una decina di catene ricostruite, uno
-// scatto ciascuna; e anche potendo scorrere, un semitono che scivola via
-// si sente come un nastro che rallenta sulle note tenute, mentre un brano
-// un semitono sopra, finita l'uscente che faceva da riferimento, non lo
-// nota quasi nessuno. I DJ con key-lock fanno lo stesso: il brano resta
-// dove l'hanno portato. Il mix dopo parte dalla tonalita' spostata.
+// The label is applied when the track loads, before it's heard: `format`
+// doesn't accept `af-command`, and changing it means rebuilding the chain,
+// with the glitch that follows. That's why the shift stays until the end of
+// the track instead of going back after the mix: going back in a few bars
+// would mean a dozen rebuilt chains, one glitch each; and even if it could
+// slide, a semitone slipping away sounds like a tape slowing down on held
+// notes, while a track a semitone higher, once the outgoing one that served
+// as reference is over, almost nobody notices. DJs with key-lock do the
+// same: the track stays where they brought it. The next mix starts from the
+// shifted key.
 
-/// La frequenza su cui si appoggia lo spostamento: il brano si porta prima
-/// a 48 kHz, cosi' l'etichetta non dipende da quella del file (44,1 kHz o
-/// 48), e dopo l'etichetta torna a 48 kHz, cosi' il resto della catena e
-/// l'uscita audio vedono una frequenza normale e non chiedono al sistema di
-/// aprire il dispositivo a 50854 Hz.
+/// The frequency the shift rests on: the track is first brought to 48 kHz,
+/// so the label doesn't depend on the file's (44.1 kHz or 48), and after the
+/// label it goes back to 48 kHz, so the rest of the chain and the audio
+/// output see a normal rate and don't ask the system to open the device at
+/// 50854 Hz.
 const int keyShiftBaseRate = 48000;
 
-/// Quanto deve vincere la tonalita' stimata sulla seconda perche' ci si
-/// sposti sopra: il doppio di quello che basta per scegliere lo stile
-/// (0,05, vedi MusicalKey.confidence). Spostare un brano su una tonalita'
-/// sbagliata crea lo stridore invece di toglierlo. Sui brani della
-/// libreria la meta' circa resta sotto: allora niente spostamento.
+/// By how much the estimated key must win over the second one for us to
+/// shift onto it: twice what's enough to choose the style (0.05, see
+/// MusicalKey.confidence). Shifting a track onto a wrong key creates the
+/// clash instead of removing it. On the library's tracks about half stays
+/// below: then no shift.
 const double keyShiftMinConfidence = 0.1;
 
-/// Quanto al massimo scaletempo2 puo' allungare o accorciare l'entrante,
-/// spostamento compreso: lo stesso 12% che il tempo blend concede a ogni
-/// brano (vedi [tempoBlend]). Un semitono vale da solo il 5,9%.
+/// How much scaletempo2 can stretch or shorten the incoming track at most,
+/// shift included: the same 12% that the tempo blend grants every track
+/// (see [tempoBlend]). A semitone alone is worth 5.9%.
 const double keyShiftMaxStretch = 0.12;
 
-/// La frequenza dichiarata per uno spostamento di [semitones] semitoni:
-/// 50854 per uno in su, 45306 per uno in giu', 48000 per nessuno.
+/// The rate declared for a shift of [semitones] semitones: 50854 for one up,
+/// 45306 for one down, 48000 for none.
 int keyShiftRateFor(int semitones) =>
     (keyShiftBaseRate * math.pow(2, semitones / 12)).round();
 
-/// Il rapporto di tono (e di tempo) che l'etichetta da' davvero: quello
-/// arrotondato all'hertz, non 2^(1/12) esatto, cosi' il tempo del mix torna
-/// esatto. Lo scarto di tono e' di millesimi di centesimo.
+/// The pitch (and tempo) ratio the label really gives: the one rounded to
+/// the hertz, not exact 2^(1/12), so the mix's tempo comes back exact. The
+/// pitch error is thousandths of a cent.
 double keyShiftRatio(int semitones) =>
     semitones == 0 ? 1 : keyShiftRateFor(semitones) / keyShiftBaseRate;
 
-/// La velocita' da dare a mpv perche' un brano spostato di [semitones]
-/// suoni a [tempo]: l'etichetta lo accelera gia' del suo rapporto, e
-/// scaletempo2 fa il resto senza toccare il tono.
+/// The speed to give mpv so a track shifted by [semitones] plays at
+/// [tempo]: the label already speeds it up by its ratio, and scaletempo2
+/// does the rest without touching the pitch.
 double mpvSpeedFor(double tempo, int semitones) =>
     tempo / keyShiftRatio(semitones);
 
-/// I filtri dello spostamento, in testa alla catena: vuoti senza
-/// spostamento, cosi' la catena resta quella di prima. In testa perche'
-/// bande, filtri ed equalizzatore lavorino gia' sul suono spostato, con le
-/// frequenze che si sentono.
+/// The shift's filters, at the head of the chain: empty without a shift, so
+/// the chain stays as before. At the head so bands, filters and equalizer
+/// already work on the shifted sound, with the frequencies you hear.
 List<String> keyShiftChain(int semitones) => semitones == 0
     ? const []
     : [
@@ -1048,12 +1052,12 @@ List<String> keyShiftChain(int semitones) => semitones == 0
         '@keyrs:format=srate=$keyShiftBaseRate',
       ];
 
-/// La catena `af` intera di un player: lo spostamento di tonalita', se
-/// c'e', i filtri di AutoMix se e' acceso, l'equalizzatore.
+/// A player's whole `af` chain: the key shift, if any, AutoMix's filters if
+/// it's on, the equalizer.
 ///
-/// Lo spostamento resta anche se AutoMix si spegne a meta' brano: la
-/// velocita' di mpv lo conta (vedi [mpvSpeedFor]), e toglierlo farebbe
-/// andare il brano piu' piano o piu' svelto del dovuto.
+/// The shift stays even if AutoMix turns off mid-track: mpv's speed counts
+/// it (see [mpvSpeedFor]), and removing it would make the track go slower or
+/// faster than it should.
 String playerFilterChain({
   required bool automix,
   MixStage stage = MixStage.flat,
@@ -1065,19 +1069,18 @@ String playerFilterChain({
   if (eq.isNotEmpty) eq,
 ].join(',');
 
-/// Di quanti semitoni spostare l'entrante perche' la sua tonalita' vada
-/// d'accordo con quella dell'uscente [out]: -1, 0 o +1. [speed] e' la
-/// velocita' a cui l'entrante suona nel mix.
+/// By how many semitones to shift the incoming track so its key agrees with
+/// the outgoing track's [out]: -1, 0 or +1. [speed] is the speed at which
+/// the incoming track plays in the mix.
 ///
-/// Zero quando una delle due non si sa o non e' sicura (sotto
-/// [keyShiftMinConfidence]), quando vanno gia' d'accordo (distanza fino a
-/// 0,3: stessa casella, relativa, una accanto), o quando nessuno dei due
-/// spostamenti ci arriva. Fra i due che ci arrivano, quello che le avvicina
-/// di piu'; a pari distanza quello che chiede meno a scaletempo2 — un
-/// entrante gia' accelerato per il mix va spostato in su, che l'etichetta
-/// accelera a sua volta e scaletempo2 lavora meno — e a parita' anche di
-/// quello, in su, come fanno i DJ per alzare l'energia. Sempre lo stesso
-/// risultato per la stessa coppia.
+/// Zero when one of the two isn't known or isn't sure (below
+/// [keyShiftMinConfidence]), when they already agree (distance up to 0.3:
+/// same slot, relative, an adjacent one), or when neither shift gets there.
+/// Between the two that get there, the one that brings them closest; at equal
+/// distance the one that asks less of scaletempo2 — an incoming track
+/// already sped up for the mix is shifted up, since the label speeds it up
+/// too and scaletempo2 works less — and if that's equal too, up, as DJs do
+/// to raise the energy. Always the same result for the same pair.
 int keyShiftFor(
   MusicalKey? out,
   MusicalKey? incoming, {
@@ -1106,70 +1109,73 @@ int keyShiftFor(
   return best;
 }
 
-/// Le tonalita' del mix in una riga, per il registro: le due sulla ruota,
-/// e lo spostamento se c'e', o perche' non c'e'.
+/// The mix's keys on one line, for the log: the two on the wheel, and the
+/// shift if any, or why there isn't one.
 String keyShiftNote(
   MusicalKey? out,
   MusicalKey? incoming,
   int shift, {
   double speed = 1,
 }) {
-  if (out == null || incoming == null) return "tonalita' non note";
+  if (out == null || incoming == null) return 'keys unknown';
   final pair = '${out.camelotName} > ${incoming.camelotName}';
   final conf =
       '${out.confidence.toStringAsFixed(2)}/'
       '${incoming.confidence.toStringAsFixed(2)}';
   if (shift != 0) {
     final to = incoming.transposed(shift);
-    return "tonalita' $pair (fiducia $conf), entrante "
-        "${shift > 0 ? '+' : ''}$shift semitono: ${to.name} ${to.camelotName}";
+    return 'keys $pair (confidence $conf), incoming '
+        '${shift > 0 ? '+' : ''}$shift semitone: ${to.name} ${to.camelotName}';
   }
   final d = out.distanceTo(incoming);
-  if (d <= 0.3) return "tonalita' $pair compatibili";
+  if (d <= 0.3) return 'keys $pair compatible';
   if (out.confidence < keyShiftMinConfidence ||
       incoming.confidence < keyShiftMinConfidence) {
-    return "tonalita' $pair, fiducia bassa ($conf): niente spostamento";
+    return 'keys $pair, low confidence ($conf): no shift';
   }
   final reachable = [
     1,
     -1,
   ].any((s) => out.distanceTo(incoming.transposed(s)) <= 0.3);
   return reachable
-      ? "tonalita' $pair: un semitono le accorderebbe, ma l'entrante andrebbe "
-            "allungato oltre il ${(keyShiftMaxStretch * 100).round()}%"
-      : "tonalita' $pair, nessun semitono le avvicina";
+      ? 'keys $pair: a semitone would make them agree, but the incoming '
+            'track would be stretched beyond ${(keyShiftMaxStretch * 100).round()}%'
+      : 'keys $pair, no semitone brings them closer';
 }
 
-/// I fatti di una coppia di brani da cui si sceglie lo stile del mix:
-/// tutti misurati sull'audio dei due brani, niente a caso. La stessa
-/// coppia ha sempre lo stesso mix.
+/// The facts of a pair of tracks the mix style is chosen from: all measured
+/// on the two tracks' audio, nothing random. The same pair always gets the
+/// same mix.
 class MixFacts {
-  /// Se entrambi i brani hanno frasi e sezioni dall'audio. Senza, si sa
-  /// solo il tempo, e gli stili sono quelli di prima: blend o blend corto.
+  /// Whether both tracks have phrases and sections from the audio. Without,
+  /// only the tempo is known, and the styles are the old ones: blend or
+  /// short blend.
   final bool phrased;
 
-  /// Tempi entro il 4%, con l'uscente alla sua velocita'.
+  /// Tempos within 4%, with the outgoing track at its own speed.
   final bool closeTempo;
 
-  /// Quanto stridono le tonalita', 0-1 (vedi MusicalKey.distanceTo). Nullo
-  /// se una delle due non si sa.
+  /// How much the keys clash, 0-1 (see MusicalKey.distanceTo). Null if one
+  /// of the two isn't known.
   final double? keyDistance;
 
-  /// Di quanti semitoni e' spostato l'entrante (vedi [keyShiftFor]): allora
-  /// [keyDistance] e' gia' quella dopo lo spostamento, e lo stile lo dice.
+  /// By how many semitones the incoming track is shifted (see
+  /// [keyShiftFor]): then [keyDistance] is already the one after the shift,
+  /// and the style says so.
   final int keyShift;
 
-  /// Se l'uscente ha un outro calmo dopo la voce, almeno 4 dB sotto il suo
-  /// volume tipico, e quante battute dura.
+  /// Whether the outgoing track has a calm outro after the vocals, at least
+  /// 4 dB below its typical volume, and how many bars it lasts.
   final bool lowOutro;
   final int outroBars;
 
-  /// Quante battute del mix dura l'intro dell'entrante senza voce, prima
-  /// che entri il brano pieno. Zero se parte pieno.
+  /// How many bars of the mix the incoming track's vocal-free intro lasts,
+  /// before the full track comes in. Zero if it starts full.
   final int introBars;
 
-  /// Di quanto sale l'entrante dove finisce l'intro, in dB: un drop vero e'
-  /// almeno [dropRiseDb]. Nullo se l'intro ha la voce, o non c'e'.
+  /// By how much the incoming track rises where the intro ends, in dB: a
+  /// real drop is at least [dropRiseDb]. Null if the intro has vocals, or
+  /// there isn't one.
   final double? dropRise;
 
   const MixFacts({
@@ -1184,45 +1190,45 @@ class MixFacts {
   });
 }
 
-/// Lo stile del mix per una coppia di brani, e perche'.
+/// The mix style for a pair of tracks, and why.
 ///
-/// Le regole, in ordine, come le userebbe un DJ:
+/// The rules, in order, as a DJ would apply them:
 ///
-/// 1. Il blend lungo ([MixKind.rolling]) quando i due brani sono fatti per
-///    stare insieme a lungo: tempi entro il 4%, tonalita' vicine sulla
-///    ruota, un uscente che esce da un outro calmo di almeno 16 battute e
-///    un entrante con un'intro di almeno 16.
-/// 2. La salita col filtro ([MixKind.filterBuild]) quando le tonalita'
-///    stridono: i filtri tengono i due brani in bande diverse, e lo
-///    stridore non si sente.
-/// 3. Il cambio sul drop ([MixKind.dropSwap]) quando l'uscente e' ancora
-///    pieno e l'entrante ha un'intro di almeno 4 battute che sfocia in un
-///    drop: il drop cade sull'"1" della frase dell'uscente.
-/// 4. Di nuovo la salita col filtro quando l'uscente e' ancora pieno e
-///    l'entrante parte pieno: un blend sovrapporrebbe due brani interi.
-/// 5. Altrimenti il blend a tappe, lungo o corto secondo i tempi.
+/// 1. The long blend ([MixKind.rolling]) when the two tracks are made to
+///    sit together for a long time: tempos within 4%, close keys on the
+///    wheel, an outgoing track leaving a calm outro of at least 16 bars and
+///    an incoming track with an intro of at least 16.
+/// 2. The filter build ([MixKind.filterBuild]) when the keys clash: the
+///    filters keep the two tracks in different bands, and the clash isn't
+///    heard.
+/// 3. The drop swap ([MixKind.dropSwap]) when the outgoing track is still
+///    full and the incoming one has an intro of at least 4 bars that leads
+///    into a drop: the drop falls on the "1" of the outgoing phrase.
+/// 4. The filter build again when the outgoing track is still full and the
+///    incoming one starts full: a blend would overlap two whole tracks.
+/// 5. Otherwise the blend in stages, long or short depending on the tempos.
 ///
-/// Il cambio secco e la dissolvenza non stanno qui: servono quando i
-/// battiti non si accordano, e li sceglie il piano senza tempo comune.
+/// The hard cut and the fade aren't here: they're for when the beats don't
+/// agree, and the plan without a shared tempo chooses them.
 ({MixKind kind, String reason}) chooseMixStyle(MixFacts f) {
-  final closeOrNot = f.closeTempo ? 'tempi vicini' : "tempi un po' lontani";
+  final closeOrNot = f.closeTempo ? 'close tempos' : 'slightly distant tempos';
   if (!f.phrased) {
     return (
       kind: f.closeTempo ? MixKind.blend : MixKind.quick,
-      reason: '$closeOrNot, senza analisi delle sezioni',
+      reason: '$closeOrNot, without section analysis',
     );
   }
-  // La distanza e' quella che si sentira': dopo lo spostamento di un
-  // semitono, se il piano l'ha deciso. Due tonalita' che stridevano e che
-  // lo spostamento ha accordato non chiedono piu' la salita col filtro, e
-  // possono fare anche il blend lungo.
+  // The distance is the one you'll hear: after the one-semitone shift, if
+  // the plan decided one. Two keys that clashed and that the shift brought
+  // in agreement no longer ask for the filter build, and can also do the
+  // long blend.
   final key = f.keyDistance;
   final keyOk = key != null && key <= 0.3;
   final keyClash = key != null && key >= 0.7;
   final shifted = f.keyShift == 0
       ? ''
-      : " (con l'entrante spostato di ${f.keyShift > 0 ? '+' : ''}"
-            '${f.keyShift} semitono)';
+      : ' (with the incoming track shifted by ${f.keyShift > 0 ? '+' : ''}'
+            '${f.keyShift} semitone)';
   if (f.closeTempo &&
       keyOk &&
       f.lowOutro &&
@@ -1231,14 +1237,14 @@ class MixFacts {
     return (
       kind: MixKind.rolling,
       reason:
-          'outro calmo di ${f.outroBars} battute, intro di ${f.introBars}, '
-          "tempi e tonalita' compatibili$shifted, curve dai DJ",
+          'calm outro of ${f.outroBars} bars, intro of ${f.introBars}, '
+          'compatible tempos and keys$shifted, DJ curves',
     );
   }
   if (keyClash) {
     return (
       kind: MixKind.filterBuild,
-      reason: "tonalita' che stridono: i filtri tengono separati i due brani",
+      reason: 'clashing keys: the filters keep the two tracks apart',
     );
   }
   final rise = f.dropRise;
@@ -1246,24 +1252,24 @@ class MixFacts {
     return (
       kind: MixKind.dropSwap,
       reason:
-          "drop dell'entrante dopo ${f.introBars} battute d'intro "
-          '(+${rise.toStringAsFixed(0)} dB), uscente ancora pieno',
+          'incoming drop after ${f.introBars} bars of intro '
+          '(+${rise.toStringAsFixed(0)} dB), outgoing track still full',
     );
   }
   if (!f.lowOutro && f.introBars < 4) {
     return (
       kind: MixKind.filterBuild,
-      reason: "uscente ancora pieno ed entrante che parte pieno",
+      reason: 'outgoing track still full and incoming track starts full',
     );
   }
   return (
     kind: f.closeTempo ? MixKind.blend : MixKind.quick,
-    reason: '$closeOrNot${f.lowOutro ? ', outro calmo' : ''}',
+    reason: '$closeOrNot${f.lowOutro ? ', calm outro' : ''}',
   );
 }
 
-/// La lunghezza un gradino piu' corta: 32, 16, 8, 4, 2 battute. Il cambio
-/// sul drop ne ha 10 o 6, e scende sulle stesse.
+/// The length one step shorter: 32, 16, 8, 4, 2 bars. The drop swap has 10
+/// or 6, and goes down to the same ones.
 int _shorter(int bars) => bars > 16
     ? 16
     : bars > 8
@@ -1272,34 +1278,33 @@ int _shorter(int bars) => bars > 16
     ? 4
     : bars ~/ 2;
 
-/// Pianifica il mix fra due brani analizzati, come un DJ.
+/// Plans the mix between two analyzed tracks, like a DJ.
 ///
-/// Lo stile dipende dalla coppia (vedi [chooseMixStyle]): sedici battute
-/// se i tempi sono quasi uguali e i battiti sicuri, otto se si accordano
-/// con meno margine, fino a trentadue su un outro calmo, il cambio sul drop,
-/// la salita col filtro, due battute in eco se la voce dell'entrante
-/// arriva subito. La transizione finisce sempre prima che l'entrante
-/// cominci a cantare: due voci insieme sono il mix peggiore che ci sia, in
-/// entrambe le direzioni.
+/// The style depends on the pair (see [chooseMixStyle]): sixteen bars if the
+/// tempos are nearly equal and the beats sure, eight if they agree with less
+/// margin, up to thirty-two on a calm outro, the drop swap, the filter
+/// build, two bars in echo if the incoming vocals arrive right away. The
+/// transition always ends before the incoming track starts singing: two
+/// voices together are the worst mix there is, in both directions.
 ///
-/// Il mix comincia sull'"1" di una frase dell'uscente (vedi PhraseMap):
-/// all'inizio del suo outro, se ce n'e' uno, e sempre dopo l'ultimo verso.
-/// L'entrante parte in modo che la fine della sua intro — il suo drop —
-/// cada a sua volta su una frase dell'uscente, di solito proprio alla fine
-/// del mix. Senza frasi dall'audio, l'outro e' dove la musica scende di
-/// almeno 4 dB sotto il tipico del brano, e le frasi sono gruppi di quattro
-/// battute. Se la musica finisce prima del mix, il suo ultimo tratto si
-/// ripete a tempo.
+/// The mix starts on the "1" of a phrase of the outgoing track (see
+/// PhraseMap): at the start of its outro, if it has one, and always after
+/// the last line. The incoming track starts so that the end of its intro —
+/// its drop — in turn falls on a phrase of the outgoing track, usually right
+/// at the end of the mix. Without phrases from the audio, the outro is where
+/// the music drops at least 4 dB below the track's typical level, and the
+/// phrases are groups of four bars. If the music ends before the mix, its
+/// last stretch repeats in time.
 ///
-/// Quando i battiti non sono affidabili o i tempi troppo diversi, il cambio
-/// secco di [cutStage] o la dissolvenza di [fadeStage]: niente battiti in
-/// comune, quindi niente battiti che si accavallano.
+/// When the beats aren't reliable or the tempos too different, the hard cut
+/// of [cutStage] or the fade of [fadeStage]: no shared beats, so no beats
+/// overlapping each other.
 ///
-/// [notBefore] e' per il mix che arriva tardi — l'analisi o il testo del
-/// successivo pronti solo dopo il punto scelto: si rifa' il piano da li' in
-/// avanti invece di rinunciare. Rinunciare voleva dire lasciar finire il
-/// brano, silenzio in coda compreso, e far partire l'altro dal suo
-/// silenzio iniziale: i due brani zitti insieme.
+/// [notBefore] is for the mix that arrives late — the next track's analysis
+/// or lyrics ready only after the chosen point: the plan is redone from there
+/// on instead of giving up. Giving up meant letting the track end, trailing
+/// silence included, and starting the other from its initial silence: the
+/// two tracks silent together.
 BeatMixPlan? planBeatMix({
   required BeatGrid out,
   required BeatGrid incoming,
@@ -1311,8 +1316,8 @@ BeatMixPlan? planBeatMix({
   double? notBefore,
   int outKeyShift = 0,
 }) {
-  // Le frasi si cercano una volta: chi esce sulla sua griglia del finale,
-  // chi entra su quella dell'inizio, le stesse con cui si mixa.
+  // Phrases are searched once: the outgoing track on its end grid, the
+  // incoming one on its start grid, the same ones the mix uses.
   final outMap = analyzePhrases(out);
   final inMap = analyzePhrases(incoming);
   BeatMixPlan? plan({required bool echoFirst}) => _planBeatMix(
@@ -1330,11 +1335,11 @@ BeatMixPlan? planBeatMix({
     outKeyShift: outKeyShift,
   );
   if (!stems) return plan(echoFirst: false);
-  // Prima la mossa che solo gli stem permettono: entrare sull'ultima
-  // battuta cantata e mandarla in eco. Se l'entrante canta troppo presto
-  // perche' l'eco ci stia, il mix di sempre — che aspetta la fine del
-  // verso e si accorcia per non sovrapporre le voci — con la voce spenta
-  // solo dove serve davvero.
+  // First the move only stems allow: entering on the last sung bar and
+  // sending it into echo. If the incoming track sings too early for the echo
+  // to fit, the usual mix — which waits for the end of the line and
+  // shortens to avoid overlapping voices — with the vocals off only where
+  // really needed.
   final echo = plan(echoFirst: true);
   if (echo?.stems?.echoFrom != null) return echo;
   return plan(echoFirst: false);
@@ -1368,8 +1373,8 @@ BeatMixPlan? _planBeatMix({
   }
   final speed = blend.inc;
   final outSpeed = blend.out;
-  // Secondi dell'entrante in secondi dell'uscente, e viceversa: le due
-  // misure del mix.
+  // Seconds of the incoming track in seconds of the outgoing one, and vice
+  // versa: the two measures of the mix.
   double inToOut(double x) => x / speed * outSpeed;
   double outToIn(double x) => x / outSpeed * speed;
 
@@ -1380,12 +1385,12 @@ BeatMixPlan? _planBeatMix({
   if (inStart < 0) inStart += incoming.barLength;
   final inFirst = inStart;
 
-  // --- I fatti della coppia, per lo stile ---
+  // --- The pair's facts, for the style ---
   //
-  // L'intro dell'entrante: fin dove arriva senza voce, in battute del mix
-  // (con doppio o meta' tempo non sono le sue). Se la voce comincia prima
-  // della fine dell'intro, l'intro utile finisce li', e un drop dopo la
-  // voce non e' un drop su cui cambiare.
+  // The incoming track's intro: how far it goes without vocals, in mix bars
+  // (with double or half tempo they aren't its own). If the vocals start
+  // before the end of the intro, the useful intro ends there, and a drop
+  // after the vocals isn't a drop to swap on.
   final drop = inMap.introEnd;
   final cleanIntro =
       drop != null &&
@@ -1399,7 +1404,7 @@ BeatMixPlan? _planBeatMix({
     0,
     ((introUntil - inFirst) / outToIn(bar) + 1e-6).floor(),
   );
-  // L'outro dell'uscente, dalle sezioni.
+  // The outgoing track's outro, from the sections.
   final outroAt = outMap.outroStart;
   final typical = out.medianLevel;
   final outroLevel = outroAt == null
@@ -1414,9 +1419,9 @@ BeatMixPlan? _planBeatMix({
   final outroBars = outroAt == null
       ? 0
       : ((out.musicEnd - outroAt) / bar + 1e-6).floor();
-  // Le tonalita' come si sentono: l'uscente con lo spostamento che ha
-  // avuto entrando (resta fino alla sua fine), l'entrante con quello che
-  // gli si da' ora, se stridono. La stessa coppia, lo stesso spostamento.
+  // The keys as heard: the outgoing track with the shift it got on entry
+  // (it stays until its end), the incoming one with the one given to it now,
+  // if they clash. The same pair, the same shift.
   final outKey = out.key?.transposed(outKeyShift);
   final keyShift = keyShiftFor(outKey, incoming.key, speed: speed);
   final inKey = incoming.key?.transposed(keyShift);
@@ -1439,19 +1444,18 @@ BeatMixPlan? _planBeatMix({
   );
   var kind = style.kind;
   final why = [style.reason];
-
   var bars = switch (kind) {
-    // Trentadue solo se outro e intro le hanno entrambi, e se stanno in un
-    // minuto: oltre, anche il blend piu' riuscito si sente lungo.
+    // Thirty-two only if outro and intro both have them, and if they fit in a
+    // minute: beyond that, even the best blend feels long.
     MixKind.rolling =>
       outroBars >= 32 && introBars >= 32 && 32 * bar <= 64 ? 32 : 16,
-    // Quattro o otto battute d'intro prima del drop, e due dopo: l'uscente
-    // sparisce sulla frase nuova.
+    // Four or eight bars of intro before the drop, and two after: the
+    // outgoing track vanishes on the new phrase.
     MixKind.dropSwap => (introBars >= 8 ? 8 : 4) + 2,
     MixKind.blend => 16,
     _ => 8,
   };
-  // Mai oltre la mezza minuta: a 80 BPM sedici battute sono 48 secondi.
+  // Never beyond half a minute: at 80 BPM sixteen bars are 48 seconds.
   if (kind == MixKind.blend) {
     while (bars > 8 && bars * bar > 32) {
       bars = _shorter(bars);
@@ -1459,14 +1463,14 @@ BeatMixPlan? _planBeatMix({
     if (bars < 16) kind = MixKind.quick;
   }
 
-  // --- Dove parte l'entrante ---
+  // --- Where the incoming track starts ---
   //
-  // Il suo drop deve cadere sull'"1" di una frase dell'uscente. Il mix
-  // comincia su una frase e dura un numero di battute multiplo di quattro:
-  // basta che l'entrante parta tante battute prima del drop quante ne dura
-  // il mix (nel cambio sul drop, quante ne precedono lo scambio). Un'intro
-  // piu' lunga del mix si salta in parte, come fa ogni DJ; una piu' corta
-  // resta intera, e il drop cade dentro il mix, dopo le sue battute.
+  // Its drop must fall on the "1" of a phrase of the outgoing track. The mix
+  // starts on a phrase and lasts a multiple of four bars: it's enough for
+  // the incoming track to start as many bars before the drop as the mix
+  // lasts (in the drop swap, as many as precede the swap). An intro longer
+  // than the mix is partly skipped, as every DJ does; a shorter one stays
+  // whole, and the drop falls inside the mix, after its bars.
   if (cleanIntro) {
     final align = kind == MixKind.dropSwap ? bars - 2 : bars;
     if (introBars >= align) {
@@ -1477,12 +1481,12 @@ BeatMixPlan? _planBeatMix({
     }
   }
 
-  // Da dove si esce, per un mix lungo [length].
+  // From where to exit, for a mix of length [length].
   double pickStart(double length) {
     var start = out.barAtOrBefore(out.musicEnd - length);
     if (outMap.phrased) {
-      // L'outro trovato dalle sezioni comincia gia' su un confine: si mixa
-      // su una parte fatta per essere lasciata, non sull'ultimo ritornello.
+      // The outro found from the sections already starts on a boundary: we
+      // mix on a part made to be left, not on the last chorus.
       if (outroAt != null &&
           outroAt + length <= out.musicEnd + 1e-6 &&
           outroAt >= out.musicEnd - 90 &&
@@ -1490,11 +1494,11 @@ BeatMixPlan? _planBeatMix({
         start = outroAt;
       }
     } else if (typical != null) {
-      // Senza sezioni, l'outro dal volume.
+      // Without sections, the outro from the volume.
       final from = math.max(vocalsEnd ?? out.musicEnd - 60, out.musicEnd - 60);
-      // La prima battuta calma, e calme anche le tre dopo: un outro vero
-      // comincia gia' su una frase, e chiedendo la frase qui si partiva a
-      // volte ancora dentro l'ultimo ritornello.
+      // The first calm bar, and the three after it calm too: a real outro
+      // already starts on a phrase, and asking for the phrase here sometimes
+      // started still inside the last chorus.
       for (
         var b = out.barAtOrAfter(from);
         b + length <= out.musicEnd;
@@ -1514,17 +1518,18 @@ BeatMixPlan? _planBeatMix({
     if (vocalsEnd != null) {
       final afterVocals = out.barAtOrAfter(vocalsEnd);
       if (afterVocals < start) {
-        // Una coda lunga dopo la voce si salta, ma mai piu' di trenta
-        // secondi prima della fine: un finale strumentale vero va sentito.
-        // Con le frasi, dall'"1" della prima frase dopo la voce.
+        // A long tail after the vocals is skipped, but never more than thirty
+        // seconds before the end: a real instrumental ending should be heard.
+        // With phrases, from the "1" of the first phrase after the vocals.
         if (afterVocals >= out.musicEnd - 30 && start - afterVocals > 8 * bar) {
           final phrase = outMap.atOrAfter(afterVocals);
           start = phrase != null && phrase < start ? phrase : afterVocals;
         }
       } else if (afterVocals > start && !echoFirst) {
-        // La voce arriva fin quasi alla fine: si aspetta il verso, e la
-        // musica che manca la da' il loop. Con la voce separata non serve:
-        // la frase finisce e va in eco sopra la musica che gia' cambia.
+        // The vocals last almost until the end: we wait for the line, and
+        // the loop provides the missing music. With separated vocals it isn't
+        // needed: the phrase ends and goes into echo over the music that's
+        // already changing.
         final lastBar = out.barAtOrBefore(out.musicEnd) - bar;
         start = afterVocals < lastBar ? afterVocals : lastBar;
       }
@@ -1532,25 +1537,24 @@ BeatMixPlan? _planBeatMix({
     return start;
   }
 
-  // Sulla frase: il mix comincia sull'"1" di una frase.
+  // On the phrase: the mix starts on the "1" of a phrase.
   //
-  // Con le frasi dall'audio, il confine trovato o la frase da 8 piu' vicini
-  // entro due battute, o la frase da 4 entro una (vedi PhraseMap.nearest).
-  // Senza, all'inizio di un gruppo di quattro battute contate dal primo
-  // battere della musica, se ce n'e' uno a una battuta al massimo. Sempre
-  // senza bisogno del loop. Il piu' vicino e non sempre il successivo: il
-  // finale calmo trovato dal volume arriva al massimo una battuta dopo la
-  // frase vera, e andare avanti ne salterebbe una intera.
+  // With phrases from the audio, the found boundary or the 8-bar phrase
+  // nearest within two bars, or the 4-bar phrase within one (see
+  // PhraseMap.nearest). Without, at the start of a group of four bars counted
+  // from the first downbeat of the music, if there's one within at most a
+  // bar. Always without needing the loop. The nearest and not always the
+  // next: the calm ending found from the volume arrives at most a bar after
+  // the real phrase, and going forward would skip a whole one.
   double onPhrase(double start, double length) {
     if (outMap.phrased) {
       bool ok(double p) =>
           p >= out.musicStart &&
           p + length <= out.musicEnd + 1e-6 &&
           (notBefore == null || p >= notBefore);
-      // Se vicino non ce n'e' uno che vada bene — di solito perche' il mix
-      // finirebbe oltre la musica — l'ultima frase da 8 o l'ultimo confine
-      // prima, fino a otto battute: meglio uscire un po' prima che a meta'
-      // frase.
+      // If there's no suitable nearby one — usually because the mix would end
+      // past the music — the last 8-bar phrase or the last boundary before,
+      // up to eight bars: better to leave a bit early than mid-phrase.
       final back = outMap.atOrBefore(start, reach: 8);
       return outMap.nearest(start, ok: ok) ??
           (back != null && ok(back) ? back : start);
@@ -1570,15 +1574,15 @@ BeatMixPlan? _planBeatMix({
   var start = pickStart(length);
   if (notBefore != null && start < notBefore) {
     start = out.barAtOrAfter(notBefore);
-    // Da qui ci stanno meno battute: si accorcia, sedici, otto, quattro.
+    // Fewer bars fit from here: shorten, sixteen, eight, four.
     final was = kind;
     while (bars > 4 && start + length > out.musicEnd) {
       bars = _shorter(bars);
       kind = MixKind.quick;
       length = bars * bar;
     }
-    if (kind != was) why.add('in ritardo: $bars battute');
-    // Troppo tardi anche per quattro battute: il cambio secco, in tempo.
+    if (kind != was) why.add('late: $bars bars');
+    // Too late even for four bars: the hard cut, on time.
     if (start + length > out.musicEnd) {
       return _planCut(
         out: out,
@@ -1590,14 +1594,14 @@ BeatMixPlan? _planBeatMix({
     }
   }
 
-  // Con la voce separata, se l'uscente canta fin verso la fine il mix
-  // comincia una battuta prima della sua ultima battuta cantata: la frase
-  // finisce, torna in eco, e sotto entra l'altro brano. E' il gesto che
-  // distingue un mix da una dissolvenza, e senza stem non si poteva fare —
-  // la voce in eco si sarebbe portata dietro tutta la musica. Con le frasi
-  // il mix comincia invece sull'"1" della frase in cui cade quella battuta,
-  // al massimo quattro battute prima: la voce finisce sopra l'entrante che
-  // sale, e torna in eco.
+  // With separated vocals, if the outgoing track sings until near the end,
+  // the mix starts a bar before its last sung bar: the phrase ends, comes
+  // back in echo, and the other track enters underneath. It's the gesture
+  // that distinguishes a mix from a fade, and without stems it couldn't be
+  // done — the echoed vocals would have dragged all the music along. With
+  // phrases the mix instead starts on the "1" of the phrase where that bar
+  // falls, at most four bars before: the vocals end over the rising
+  // incoming track, and come back in echo.
   double? echoBar;
   if (echoFirst &&
       vocalsEnd != null &&
@@ -1613,13 +1617,13 @@ BeatMixPlan? _planBeatMix({
 
   if (echoBar == null) start = onPhrase(start, length);
 
-  // Le due voci si scontrano solo se si sovrappongono nel tempo: se
-  // l'entrante comincia a cantare mentre l'uscente canta ancora. Prima
-  // contava la sola presenza della voce entrante, e "Illegal" — che canta
-  // dopo pochi secondi — usciva da "Girl Like Me", che nel mix canta al
-  // massimo il primo secondo, con un'eco di due battute invece che con una
-  // transizione. Senza il testo dell'uscente non si sa fin dove canta: si
-  // resta prudenti.
+  // The two voices clash only if they overlap in time: if the incoming
+  // track starts singing while the outgoing one is still singing. Before,
+  // only the presence of incoming vocals counted, and "Illegal" — which
+  // sings after a few seconds — came out of "Girl Like Me", which in the mix
+  // sings at most the first second, with a two-bar echo instead of a
+  // transition. Without the outgoing track's lyrics we don't know how far it
+  // sings: we stay cautious.
   final outSingsFor = vocalsEnd == null
       ? double.infinity
       : math.max(0.0, vocalsEnd - start);
@@ -1627,13 +1631,13 @@ BeatMixPlan? _planBeatMix({
       ? double.infinity
       : inToOut(inVocalsStart - inStart);
   final outMaySing = inSingsAfter < outSingsFor + out.beatLength;
-  // Con la voce separata lo scontro non accorcia il mix: basta spegnere
-  // la voce dell'uscente un battito prima che canti l'altra, e la
-  // transizione resta lunga. Senza, l'unica via era l'eco di due battute.
-  // Il passaggio di voce, per un mix che parte da [from] e dura [len]: la
-  // prima fine di riga dell'uscente dopo che l'entrante avrebbe cominciato
-  // a cantare, entro due battute — di piu' e all'entrante si toglierebbe
-  // troppo — e con almeno una battuta di mix dopo.
+  // With separated vocals the clash doesn't shorten the mix: it's enough to
+  // turn off the outgoing vocals a beat before the other one sings, and the
+  // transition stays long. Without, the only way was the two-bar echo.
+  // The vocal handover, for a mix starting at [from] and lasting [len]: the
+  // first end of line of the outgoing track after the incoming one would have
+  // started singing, within two bars — more and too much would be taken from
+  // the incoming track — and with at least a bar of mix afterward.
   double? exchangeFor(double from, double len) {
     if (!stems || !inSingsAfter.isFinite) return null;
     final ends = [
@@ -1648,9 +1652,9 @@ BeatMixPlan? _planBeatMix({
     return null;
   }
 
-  // Con la voce separata il mix non si accorcia se le voci possono
-  // passarsi la mano, o se basta spegnere l'uscente lasciandogli almeno
-  // una battuta.
+  // With separated vocals the mix isn't shortened if the voices can pass
+  // the baton, or if it's enough to turn off the outgoing one leaving it at
+  // least a bar.
   final duckable =
       stems &&
       (exchangeFor(start, length) != null ||
@@ -1665,14 +1669,14 @@ BeatMixPlan? _planBeatMix({
     if (fit < 4) {
       kind = MixKind.echo;
       bars = 2;
-      why.add("l'entrante canta subito: eco di due battute");
+      why.add('incoming track sings right away: two-bar echo');
     } else {
       final was = bars;
       while (bars > fit) {
         bars = _shorter(bars);
       }
       if (bars < 4) bars = 4;
-      if (bars != was) why.add("accorciato a $bars battute: l'entrante canta");
+      if (bars != was) why.add('shortened to $bars bars: incoming track sings');
       if (bars != was || kind == MixKind.blend || kind == MixKind.quick) {
         kind = bars >= 16 ? MixKind.blend : MixKind.quick;
       }
@@ -1681,11 +1685,11 @@ BeatMixPlan? _planBeatMix({
     start = pickStart(length);
     if (outMap.phrased) start = onPhrase(start, length);
   }
-  // Se per arrivare in fondo serve il loop, al massimo otto battute: la
-  // stessa battuta ripetuta sedici volte, per mezzo minuto, si nota. E il
-  // cambio sul drop vuole l'uscente pieno fino al drop, non una battuta in
-  // loop. La salita col filtro il loop lo regge: sotto il passa-alto che
-  // sale e' il "loop roll" di un DJ.
+  // If the loop is needed to get to the end, at most eight bars: the same bar
+  // repeated sixteen times, for half a minute, is noticeable. And the drop
+  // swap wants the outgoing track full until the drop, not a looped bar. The
+  // filter build holds up the loop: under the rising highpass it's a DJ's
+  // "loop roll".
   if ((kind == MixKind.blend ||
           kind == MixKind.rolling ||
           kind == MixKind.dropSwap) &&
@@ -1693,7 +1697,7 @@ BeatMixPlan? _planBeatMix({
     bars = 8;
     kind = MixKind.quick;
     length = bars * bar;
-    why.add('la musica finisce prima: otto battute col loop');
+    why.add('the music ends first: eight bars with the loop');
   }
   if (start < out.musicStart) start = out.musicStart;
   if (notBefore != null && start < notBefore) {
@@ -1702,7 +1706,7 @@ BeatMixPlan? _planBeatMix({
 
   double? loopStart, loopEnd;
   if (kind == MixKind.echo) {
-    // L'eco: l'ultimo battito prima del mix, ripetuto.
+    // The echo: the last beat before the mix, repeated.
     loopEnd = start;
     loopStart = start - out.beatLength;
   } else if (start + length > out.musicEnd) {
@@ -1716,26 +1720,26 @@ BeatMixPlan? _planBeatMix({
 
   StemPlan? stemPlan;
   if (stems) {
-    // Le due voci: da quando canta l'entrante, a mix iniziato.
+    // The two voices: from when the incoming track sings, once the mix has started.
     var duckAt = outMaySing
         ? math.max(0.0, inSingsAfter - out.beatLength)
         : double.infinity;
-    // Spegnere la voce all'istante zero vuol dire tagliarla a meta' frase:
-    // meno di una battuta e si lascia stare. Il mix di sempre si e' gia'
-    // accorciato per non sovrapporre le voci.
+    // Turning off the vocals at instant zero means cutting them mid-phrase:
+    // less than a bar and we leave it. The usual mix has already shortened to
+    // avoid overlapping voices.
     if (duckAt < bar) duckAt = double.infinity;
-    // Meglio ancora del taglio: l'uscente finisce la riga e la voce passa.
+    // Even better than the cut: the outgoing track finishes the line and the vocals pass.
     final exchangeAt = outMaySing ? exchangeFor(start, length) : null;
     if (exchangeAt != null) duckAt = exchangeAt + StemPlan.exchangeFade / 2;
-    // L'ultima battuta cantata dall'uscente, se cade nel mix e c'e' posto
-    // per ripeterla almeno due volte prima che canti l'altro.
+    // The last bar sung by the outgoing track, if it falls in the mix and
+    // there's room to repeat it at least twice before the other one sings.
     double? echoFrom;
     var repeats = 0;
     if (vocalsEnd != null && vocalsEnd > start && vocalsEnd < start + length) {
       final from = (echoBar ?? out.barAtOrBefore(vocalsEnd - 0.05)) - start;
       if (from >= 0) {
-        // L'eco e' voce dell'uscente: deve finire prima che canti
-        // l'entrante, qualunque cosa si decida sullo spegnimento.
+        // The echo is outgoing vocals: it must end before the incoming track
+        // sings, whatever is decided about the fade-out.
         final limit = math.min(length, inSingsAfter - out.beatLength);
         repeats = math.min(3, ((limit - (from + bar)) / bar).floor());
         if (repeats >= 2) echoFrom = from;
@@ -1747,9 +1751,9 @@ BeatMixPlan? _planBeatMix({
       echoLength: echoFrom == null ? 0 : bar,
       echoRepeats: echoFrom == null ? 0 : repeats,
       exchangeAt: exchangeAt,
-      // Il passaggio puo' scivolare fin dove [exchangeFor] l'avrebbe
-      // accettato: due battute dopo che l'entrante avrebbe cominciato, e una
-      // battuta prima della fine del mix.
+      // The handover can slide as far as [exchangeFor] would have accepted
+      // it: two bars after the incoming track would have started, and one bar
+      // before the end of the mix.
       latestDuck: exchangeAt == null
           ? null
           : math.min(inSingsAfter + 2 * bar, length - bar) +
@@ -1757,15 +1761,15 @@ BeatMixPlan? _planBeatMix({
     );
   }
 
-  // Il cambio sul drop: lo scambio sull'"1" del drop, dopo le battute
-  // d'intro, e largo un battito.
+  // The drop swap: the swap on the "1" of the drop, after the intro bars,
+  // and a beat wide.
   final swapAt = kind == MixKind.dropSwap ? (bars - 2) / bars : 0.8;
   final swapWidth = kind == MixKind.dropSwap
       ? 0.5 * out.beatLength / length
       : 0.02;
-  // L'eco a tempo: tre quarti di battito nell'uscita in eco — il "dotted
-  // eighth" dei DJ, che s'incastra fra i battiti invece di raddoppiarli —
-  // mezzo nella salita col filtro, che deve spingere.
+  // The tempo echo: three quarters of a beat in the echo exit — the DJs'
+  // "dotted eighth", which fits between the beats instead of doubling them —
+  // half in the filter build, which has to push.
   final echoDelay = switch (kind) {
     MixKind.echo => 0.75 * out.beatLength,
     MixKind.filterBuild => 0.5 * out.beatLength,
@@ -1807,9 +1811,9 @@ BeatMixPlan? _planBeatMix({
   );
 }
 
-/// Frasi e sezioni del mix in una riga, per il registro: dove esce
-/// l'uscente e che punto e', dove entra l'entrante e dove cade il suo drop,
-/// e le sezioni dei due brani.
+/// The mix's phrases and sections on one line, for the log: where the
+/// outgoing track leaves and what point that is, where the incoming track
+/// enters and where its drop falls, and the sections of the two tracks.
 String _phraseNotes({
   required PhraseMap outMap,
   required PhraseMap inMap,
@@ -1821,29 +1825,30 @@ String _phraseNotes({
   final section = outMap.sectionAt(outStart);
   final landing = drop == null || drop < inStart
       ? ''
-      : ', drop a ${drop.toStringAsFixed(1)} s che cade a '
-            '${((drop - inStart) / inBar).toStringAsFixed(1)} battute nel mix';
-  return 'uscita ${outStart.toStringAsFixed(1)} s su ${outMap.levelOf(outStart)}'
+      : ', drop at ${drop.toStringAsFixed(1)} s which falls '
+            '${((drop - inStart) / inBar).toStringAsFixed(1)} bars into the mix';
+  return 'exit ${outStart.toStringAsFixed(1)} s on ${outMap.levelOf(outStart)}'
       '${section == null ? '' : ' (${section.kind.name})'}; '
-      'entrante da ${inStart.toStringAsFixed(1)} s$landing; '
-      'uscente: ${outMap.describe()}; entrante: ${inMap.describe()}';
+      'incoming from ${inStart.toStringAsFixed(1)} s$landing; '
+      'outgoing: ${outMap.describe()}; incoming: ${inMap.describe()}';
 }
 
-/// Il piano senza battiti in comune: la transizione filtrata o la
-/// dissolvenza, e da dove parte l'entrante.
+/// The plan without shared beats: the filtered transition or the fade, and
+/// where the incoming track starts from.
 ///
-/// La dissolvenza quando non serve altro: l'uscente finisce gia' sfumando
-/// (gli ultimi otto secondi 6 dB sotto il suo tipico) o l'entrante comincia
-/// piano. Altrimenti la transizione filtrata, con l'eco d'uscita.
+/// The fade when nothing else is needed: the outgoing track already ends
+/// fading out (the last eight seconds 6 dB below its typical level) or the
+/// incoming one starts softly. Otherwise the filtered transition, with the
+/// exit echo.
 ///
-/// Il punto di mezzo — lo scambio dei bassi, o il centro della
-/// dissolvenza — sta dopo la fine della voce, all'inizio del finale calmo
-/// se c'e', altrimenti poco prima che la musica finisca: la coda di
-/// silenzio o di sfumatura non si ascolta. Su un battere dell'uscente, o
-/// sull'"1" di una sua frase, se della sua griglia ci si fida. Nella
-/// transizione filtrata l'entrante parte dal suo primo battere e sale per
-/// un numero intero di sue battute, circa quattro secondi e mezzo: cosi'
-/// lo scambio cade anche sul suo battere.
+/// The midpoint — the bass swap, or the center of the fade — falls after the
+/// end of the vocals, at the start of the calm ending if there is one,
+/// otherwise shortly before the music ends: the tail of silence or fade-out
+/// isn't listened to. On a downbeat of the outgoing track, or on the "1" of
+/// one of its phrases, if its grid can be trusted. In the filtered
+/// transition the incoming track starts from its first downbeat and rises
+/// for a whole number of its bars, about four and a half seconds: that way
+/// the swap falls on its downbeat too.
 BeatMixPlan _planCut({
   required BeatGrid out,
   required BeatGrid incoming,
@@ -1864,10 +1869,10 @@ BeatMixPlan _planCut({
       inTypical != null && inHead != null && inHead <= inTypical - 6;
   final fade = quietEnd || quietStart;
   final reason = !fade
-      ? 'battiti che non si accordano: transizione filtrata con eco'
+      ? 'beats that do not match: filtered transition with echo'
       : quietEnd
-      ? "battiti che non si accordano, l'uscente finisce sfumando"
-      : "battiti che non si accordano, l'entrante comincia piano";
+      ? 'beats that do not match, the outgoing track ends fading out'
+      : 'beats that do not match, the incoming track starts softly';
 
   final target = fade ? fadeLength / 2 : cutLength * cutDrop;
   var before = target;
@@ -1896,8 +1901,8 @@ BeatMixPlan _planCut({
     drop = vocalsEnd;
   }
   if (out.confidence >= 0.8) {
-    // L'"1" di una frase vicina, se ci sono le frasi; il battere dopo,
-    // altrimenti, e se cade oltre la fine della musica quello prima.
+    // The "1" of a nearby phrase, if there are phrases; the downbeat after,
+    // otherwise, and if it falls past the end of the music the one before.
     final phrase = outMap.nearest(
       drop,
       ok: (p) =>
@@ -1924,13 +1929,13 @@ BeatMixPlan _planCut({
     matched: false,
     stems: const StemPlan(),
     echoBeat: fade ? null : out.beatLength.clamp(0.3, 0.9).toDouble(),
-    // Senza battiti in comune l'entrante suona com'e': la sovrapposizione
-    // e' breve, e spostarlo per tutto il brano non varrebbe la pena.
-    keyNote: "niente spostamento di tonalita' senza mix a tempo",
+    // Without shared beats the incoming track plays as it is: the overlap is
+    // short, and shifting it for the whole track wouldn't be worth it.
+    keyNote: 'no key shift without a beat-matched mix',
     reason: reason,
     notes:
-        'centro ${drop.toStringAsFixed(1)} s su ${outMap.levelOf(drop)}; '
-        'uscente: ${outMap.describe()}',
+        'center ${drop.toStringAsFixed(1)} s on ${outMap.levelOf(drop)}; '
+        'outgoing: ${outMap.describe()}',
     outLevel: out.levelBetween(start, math.min(drop, out.musicEnd)),
     inLevel: incoming.levelBetween(inStart + before, inStart + length),
   );

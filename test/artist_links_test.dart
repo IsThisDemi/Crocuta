@@ -7,7 +7,7 @@ Track t(String title, String author) =>
     Track(id: 'x', title: title, author: author, thumbnailUrl: '');
 
 void main() {
-  test('divide gli artisti sui separatori usati da YouTube Music', () {
+  test('splits artists on the separators used by YouTube Music', () {
     expect(ArtistLinks.splitArtists('Tizio, Caio & Sempronio'), [
       'Tizio',
       'Caio',
@@ -17,16 +17,16 @@ void main() {
     expect(ArtistLinks.splitArtists('Tizio ft Caio'), ['Tizio', 'Caio']);
   });
 
-  test('non spezza nomi che contengono x o and', () {
-    // "x" e "and" separano solo se circondati da spazi.
+  test('does not split names containing x or and', () {
+    // "x" and "and" only separate when surrounded by spaces.
     expect(ArtistLinks.splitArtists('Maxwell'), ['Maxwell']);
     expect(ArtistLinks.splitArtists('Portishead'), ['Portishead']);
     expect(ArtistLinks.splitArtists('Tizio x Caio'), ['Tizio', 'Caio']);
   });
 
-  test('trova gli ospiti nel titolo', () {
-    // Caso reale: il campo artista ha solo l'interprete principale, gli
-    // ospiti stanno fra parentesi nel titolo.
+  test('finds the guests in the title', () {
+    // Real case: the artist field only has the main performer, the guests
+    // are in parentheses in the title.
     expect(
       ArtistLinks.featuredFromTitle('CLUB TEST (con IvanBi, Diss Gacha)'),
       ['IvanBi', 'Diss Gacha'],
@@ -34,16 +34,16 @@ void main() {
     expect(ArtistLinks.featuredFromTitle('Brano (feat. Tizio)'), ['Tizio']);
   });
 
-  test('unisce artista e ospiti senza ripetizioni', () {
-    // Il titolo di questo brano ripete lo stesso gruppo due volte: i nomi
-    // devono comparire una volta sola.
+  test('merges artist and guests without repetitions', () {
+    // The title of this track repeats the same group twice: the names
+    // must appear only once.
     final names = ArtistLinks.allArtists(
       t('CLUB TEST (con IvanBi, Diss Gacha) (con IvanBi e Diss Gacha)', 'Sala'),
     );
     expect(names, ['Sala', 'IvanBi', 'Diss Gacha']);
   });
 
-  test('un titolo senza parentesi non aggiunge nulla', () {
+  test('a title without parentheses adds nothing', () {
     expect(ArtistLinks.allArtists(t('Brano semplice', 'Tizio')), ['Tizio']);
   });
 }

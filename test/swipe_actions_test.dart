@@ -9,7 +9,7 @@ import 'package:crocuta/services/player_controller.dart';
 import 'package:crocuta/services/player_state.dart';
 import 'package:crocuta/widgets/track_tile.dart';
 
-/// Registra le due azioni invece di aprire libmpv.
+/// Records the two actions instead of opening libmpv.
 class RecordingPlayer extends PlayerController {
   final calls = <String>[];
 
@@ -51,17 +51,17 @@ void main() {
     );
   }
 
-  testWidgets('a destra: riproduci dopo, e la riga resta', (tester) async {
+  testWidgets('to the right: play next, and the row stays', (tester) async {
     await pump(tester);
     await tester.drag(find.text('Hatër'), const Offset(300, 0));
     await tester.pumpAndSettle();
 
     expect(player.calls, ['next:s1']);
-    // Non e' stata tolta: torna al suo posto.
+    // It wasn't removed: it goes back to its place.
     expect(find.text('Hatër'), findsOneWidget);
   });
 
-  testWidgets('a sinistra: aggiungi alla coda', (tester) async {
+  testWidgets('to the left: add to the queue', (tester) async {
     await pump(tester);
     await tester.drag(find.text('Hatër'), const Offset(-300, 0));
     await tester.pumpAndSettle();
@@ -70,14 +70,14 @@ void main() {
     expect(find.text('Hatër'), findsOneWidget);
   });
 
-  testWidgets('uno scorrimento corto non fa niente', (tester) async {
+  testWidgets('a short swipe does nothing', (tester) async {
     await pump(tester);
     await tester.drag(find.text('Hatër'), const Offset(40, 0));
     await tester.pumpAndSettle();
     expect(player.calls, isEmpty);
   });
 
-  testWidgets('spento, lo scorrimento non fa niente', (tester) async {
+  testWidgets('when off, swiping does nothing', (tester) async {
     await pump(tester, swipe: false);
     await tester.drag(find.text('Hatër'), const Offset(300, 0));
     await tester.pumpAndSettle();

@@ -9,29 +9,29 @@ import 'package:flutter/services.dart';
 import '../design/app_theme.dart';
 import '../design/spot.dart';
 
-/// Le due forme della barra.
+/// The bar's two shapes.
 enum SpotSliderStyle {
-  /// L'avanzamento di un brano: l'onda del brano, barrette morbide alte
-  /// quanto il suono in quel punto ([SpotSlider.wave]), accese fin dove
-  /// si e' arrivati. Attorno al punto in ascolto saltano sui colpi.
+  /// A track's progress: the track's waveform, soft bars as tall
+  /// as the sound at that point ([SpotSlider.wave]), lit up to where
+  /// we've got to. Around the playing point they jump on the beats.
   wave,
 
-  /// Il volume e gli altri livelli: un filo denso coi bordi che ondeggiano,
-  /// la testa una goccia che si fonde con lui, e davanti la fila di
-  /// macchioline del manto che il filo si mangia.
+  /// The volume and other levels: a dense thread with wavy edges,
+  /// the head a drop that merges with it, and in front the row of
+  /// little spots of the coat that the thread eats.
   goo,
 }
 
-/// La barra di Crocuta, al posto dello Slider di Material, che era una
-/// riga e un pallino come in ogni altra app. Due forme ([SpotSliderStyle]):
-/// l'onda per l'avanzamento del brano, la goccia densa per il volume.
+/// Crocuta's bar, in place of Material's Slider, which was a
+/// line and a dot like in every other app. Two shapes ([SpotSliderStyle]):
+/// the wave for track progress, the dense drop for volume.
 ///
-/// Col mouse sopra tutto si ingrossa. Presa, sale una goccia col valore
-/// scritto dentro ([label]) — il tempo, la percentuale —, tenuta alla
-/// barra da una gocciolina, come la barra del mini player.
+/// With the mouse over it everything thickens. When grabbed, a drop rises with the value
+/// written inside ([label]) — the time, the percentage —, held to the
+/// bar by a droplet, like the mini player's bar.
 ///
-/// Si trascina, si tocca per saltare a un punto, e da tastiera le frecce
-/// la spostano. [onChanged] null la spegne.
+/// It can be dragged, tapped to jump to a point, and from the keyboard the arrows
+/// move it. A null [onChanged] turns it off.
 class SpotSlider extends StatefulWidget {
   final double value;
   final double min;
@@ -41,44 +41,44 @@ class SpotSlider extends StatefulWidget {
   final ValueChanged<double>? onChangeStart;
   final ValueChanged<double>? onChangeEnd;
 
-  /// Gli scatti: le macchioline diventano i gradini, una per scatto.
+  /// The steps: the little spots become the steps, one per step.
   final int? divisions;
 
-  /// Il testo della goccia mentre la si tiene; senza, la goccia non sale.
+  /// The drop's text while it's held; without it, the drop doesn't rise.
   final String Function(double value)? label;
 
-  /// Il valore letto dal VoiceOver; di norma la percentuale.
+  /// The value read by VoiceOver; usually the percentage.
   final String Function(double value)? semanticValue;
   final String? semanticLabel;
 
-  /// La testa si vede anche a riposo (l'avanzamento) o solo toccandola
-  /// (il volume, che a riposo e' una linea e non ruba la scena).
+  /// Whether the head is also visible at rest (progress) or only when touched
+  /// (volume, which at rest is a line and doesn't steal the scene).
   final bool headAtRest;
 
-  /// Il colore del filo, di norma quello del brano.
+  /// The thread's color, usually the track's.
   final Color? color;
 
-  /// Il colore del filo a riposo, se diverso: il volume sta spento finche'
-  /// non lo si tocca, per non fare a gara con l'avanzamento.
+  /// The thread's color at rest, if different: the volume stays muted until
+  /// it's touched, so as not to compete with the progress.
   final Color? idleColor;
 
-  /// La forma della testa e delle macchioline.
+  /// The shape of the head and the little spots.
   final String seed;
 
-  /// L'altezza che si prende col dito: il filo e' sottile, la presa no.
+  /// The height taken by the finger: the thread is thin, the grip isn't.
   final double height;
 
   final SpotSliderStyle style;
 
-  /// Per [SpotSliderStyle.wave]: quanto suona il brano lungo la barra,
-  /// valori 0-1 dall'inizio alla fine, quanti si vuole. Null finche' il
-  /// brano non e' analizzato: allora l'onda e' bassa e piatta, e quando
-  /// arriva ci si trasforma.
+  /// For [SpotSliderStyle.wave]: how loud the track is along the bar,
+  /// 0-1 values from start to end, as many as you like. Null until the
+  /// track is analyzed: then the wave is low and flat, and when it
+  /// arrives it transforms.
   final List<double>? wave;
 
-  /// Per [SpotSliderStyle.wave]: il mix AutoMix che verra'. Nel suo
-  /// tratto l'onda mostra gia' i due brani intrecciati come andranno, e
-  /// dopo non c'e' piu' niente: il brano finisce li'.
+  /// For [SpotSliderStyle.wave]: the upcoming AutoMix mix. In its
+  /// stretch the wave already shows the two tracks interwoven as they will go, and
+  /// after it there's nothing left: the track ends there.
   final SliderMixPreview? mix;
 
   const SpotSlider({
@@ -108,13 +108,13 @@ class SpotSlider extends StatefulWidget {
 }
 
 class _SpotSliderState extends State<SpotSlider> with TickerProviderStateMixin {
-  /// Mouse sopra, o fuoco da tastiera: il filo si ingrossa.
+  /// Mouse over, or keyboard focus: the thread thickens.
   late final AnimationController _grow = AnimationController(
     vsync: this,
     duration: AppMotion.fast,
   );
 
-  /// Presa: la testa cresce e la goccia sale.
+  /// Grabbed: the head grows and the drop rises.
   late final AnimationController _lift = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 260),
@@ -126,7 +126,7 @@ class _SpotSliderState extends State<SpotSlider> with TickerProviderStateMixin {
     reverseCurve: Curves.easeInCubic,
   );
 
-  /// L'onda che arriva: dalla vecchia (o dalla piatta) alla nuova.
+  /// The incoming wave: from the old one (or the flat one) to the new one.
   late final AnimationController _morph = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 700),
@@ -138,8 +138,8 @@ class _SpotSliderState extends State<SpotSlider> with TickerProviderStateMixin {
   );
   List<double>? _waveFrom;
 
-  /// Dove sta il dito, finche' la si tiene: la barra lo segue subito,
-  /// anche prima che chi la usa abbia ridisegnato il valore.
+  /// Where the finger is, while it's held: the bar follows it right away,
+  /// even before whoever uses it has redrawn the value.
   double? _held;
   bool _hover = false;
   bool _focused = false;
@@ -164,7 +164,7 @@ class _SpotSliderState extends State<SpotSlider> with TickerProviderStateMixin {
     on ? _grow.forward() : _grow.reverse();
   }
 
-  // --- Il dito -----------------------------------------------------------
+  // --- The finger --------------------------------------------------------
 
   void _start(double dx, double width) {
     if (!_enabled) return;
@@ -195,13 +195,13 @@ class _SpotSliderState extends State<SpotSlider> with TickerProviderStateMixin {
     if (_enabled) widget.onChangeEnd?.call(_valueOf(f));
   }
 
-  /// Un tocco senza trascinare: salta li'.
+  /// A tap without dragging: jumps there.
   void _tap(double dx, double width) {
     _start(dx, width);
     _end();
   }
 
-  // --- La tastiera e il VoiceOver ---------------------------------------
+  // --- The keyboard and VoiceOver ---------------------------------------
 
   double get _step {
     final d = widget.divisions;
@@ -395,8 +395,8 @@ class _SpotSliderPainter extends CustomPainter {
     required this.label,
   }) : super(repaint: Listenable.merge([grow, lift, morph, time, music]));
 
-  /// Un numero a caso ma sempre lo stesso per l'elemento [i]: la barra ha
-  /// la stessa forma a ogni fotogramma, e la stessa ovunque.
+  /// A random-looking number that's always the same for element [i]: the bar has
+  /// the same shape on every frame, and the same everywhere.
   static double _rand(int i, int k) {
     final v = math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
     return v - v.floorToDouble();
@@ -424,20 +424,20 @@ class _SpotSliderPainter extends CustomPainter {
     }
   }
 
-  // --- L'onda --------------------------------------------------------------
+  // --- The wave --------------------------------------------------------------
 
-  /// Il livello dell'onda a [u] della barra. Un punto e non una media:
-  /// l'onda ha i colpi di ogni istante (vedi waveformOf), e la media li
-  /// spianerebbe.
+  /// The wave's level at [u] of the bar. A point and not an average:
+  /// the wave has the beats of every instant (see waveformOf), and the average would
+  /// flatten them.
   static double _levelAt(List<double>? w, double u) {
     if (w == null || w.isEmpty) return _flat;
     return w[(u * w.length).floor().clamp(0, w.length - 1)];
   }
 
-  /// Una barretta nel tratto del mix che verra': due barrette sottili
-  /// affiancate, chi esce nel suo colore e chi entra nel suo, alte quanto
-  /// suoneranno — l'onda di ognuno per il volume che gli dara' AutoMix.
-  /// Dopo il mix, un puntino: li' il brano non si sentira'.
+  /// A small bar in the upcoming mix stretch: two thin bars
+  /// side by side, the outgoing in its color and the incoming in its own, as tall as
+  /// they will sound — each one's wave at the volume AutoMix will give it.
+  /// After the mix, a dot: the track won't be heard there.
   void _paintMixBar(
     Canvas canvas,
     SliderMixPreview mx,
@@ -477,10 +477,10 @@ class _SpotSliderPainter extends CustomPainter {
     }
   }
 
-  /// L'onda di un brano non ancora analizzato: bassa e piatta.
+  /// The wave of a track not yet analyzed: low and flat.
   static const double _flat = 0.22;
 
-  /// Ritorna la cima della barretta sotto la testa, da dove sale la goccia.
+  /// Returns the top of the bar under the head, where the drop rises from.
   double _paintWave(
     Canvas canvas,
     Size size,
@@ -522,8 +522,8 @@ class _SpotSliderPainter extends CustomPainter {
         _paintMixBar(canvas, mx, u, cx, cy, v, bar, maxH, minH, cx <= x);
         continue;
       }
-      // I colpi fanno saltare le barrette attorno al punto in ascolto, e
-      // quelle vicine piu' di quelle lontane: un'onda che parte da li'.
+      // The beats make the bars around the playing point jump, and
+      // the near ones more than the far ones: a wave starting from there.
       final near = math.exp(-(cx - x).abs() / 70);
       final jump = 1 + 0.45 * bass * near * (0.6 + 0.4 * _rand(i, 7));
       final sway = 1 + 0.07 * energy * math.sin(t * 2.2 + i * 0.55);
@@ -539,7 +539,7 @@ class _SpotSliderPainter extends CustomPainter {
       } else if (left >= x) {
         canvas.drawRRect(r, rest);
       } else {
-        // La barretta dove si e' arrivati: accesa fin li'.
+        // The bar we've reached: lit up to there.
         canvas.drawRRect(r, rest);
         canvas
           ..save()
@@ -550,8 +550,8 @@ class _SpotSliderPainter extends CustomPainter {
       if (left <= x && x < right + step - bar) headTop = cy - h / 2;
     }
 
-    // La testa: un taglio bianco dove si e' arrivati, solo toccandola. A
-    // riposo l'onda accesa dice gia' tutto.
+    // The head: a white cut where we've got to, only when touched. At
+    // rest the lit wave already says it all.
     final show = enabled ? math.max(g, lc) : 0.0;
     if (show > 0.01) {
       final hh = (maxH + 10) * (0.4 + 0.6 * show);
@@ -568,9 +568,9 @@ class _SpotSliderPainter extends CustomPainter {
     return headTop;
   }
 
-  // --- La goccia densa -----------------------------------------------------
+  // --- The dense drop -----------------------------------------------------
 
-  /// Ritorna la cima della testa, da dove sale la goccia.
+  /// Returns the top of the head, where the drop rises from.
   double _paintGoo(
     Canvas canvas,
     Size size,
@@ -588,8 +588,8 @@ class _SpotSliderPainter extends CustomPainter {
     final energy = m.energy.clamp(0.0, 2.0);
     final ink = Color.lerp(idleColor, color, math.max(g, lc))!;
 
-    // Lo spessore del filo: sottile a riposo, piu' pieno sotto il mouse, e
-    // sui colpi di basso si gonfia.
+    // The thread's thickness: thin at rest, fuller under the mouse, and
+    // swelling on the bass beats.
     final thick = (4.6 + 3.4 * g + 0.8 * lc) * (1 + 0.25 * bass);
     final restHead = headAtRest && enabled ? 6.5 : 0.0;
     final r = enabled
@@ -600,8 +600,8 @@ class _SpotSliderPainter extends CustomPainter {
 
     _paintDots(canvas, w, cy, x, thick, r, g, t, snap);
 
-    // Il contorno: il filo coi bordi che ondeggiano, che vicino alla testa
-    // si allarga in un collo e ci si fonde, come un liquido denso.
+    // The outline: the thread with wavy edges, which near the head
+    // widens into a neck and merges with it, like a dense liquid.
     final amp = 0.16 + 0.18 * energy;
     double edge(double at, double phase) =>
         1 +
@@ -621,7 +621,7 @@ class _SpotSliderPainter extends CustomPainter {
       if (r > 0.5) {
         final d = at - x;
         final circle = math.sqrt(math.max(0, r * r - d * d));
-        // Il collo: dove il filo sale verso la testa.
+        // The neck: where the thread rises toward the head.
         final neckFrom = x - 2.6 * r;
         final u = ((at - neckFrom) / (2.6 * r)).clamp(0.0, 1.0);
         final s = u * u * (3 - 2 * u);
@@ -667,7 +667,7 @@ class _SpotSliderPainter extends CustomPainter {
     return cy - math.max(r, thick / 2);
   }
 
-  /// Il tratto che manca: macchioline irregolari, il manto della iena.
+  /// The stretch that's missing: irregular little spots, the hyena's coat.
   void _paintDots(
     Canvas canvas,
     double w,
@@ -680,8 +680,8 @@ class _SpotSliderPainter extends CustomPainter {
     double snap,
   ) {
     final d = divisions;
-    // Con gli scatti, una macchiolina per scatto; se no fitte quanto basta
-    // a leggerle come una fila, non come una linea tratteggiata.
+    // With steps, one little spot per step; otherwise dense enough
+    // to read as a row, not as a dashed line.
     final count = d != null && d > 0
         ? d
         : math.max(1, (w / math.max(8.0, thick * 1.9)).round());
@@ -690,7 +690,7 @@ class _SpotSliderPainter extends CustomPainter {
       ..color = Colors.white.withValues(
         alpha: enabled ? lerpDouble(0.2, 0.3, g)! : 0.1,
       );
-    // Il filo se le mangia: oltre la testa, e un po' prima che arrivi.
+    // The thread eats them: past the head, and a bit before it arrives.
     final eaten = x + math.max(head, thick / 2) + 2;
     for (var i = 0; i <= count; i++) {
       final cx = i * spacing;
@@ -699,7 +699,7 @@ class _SpotSliderPainter extends CustomPainter {
       final breathe = 1 + 0.1 * math.sin(t * 1.3 + i * 1.7);
       final twitch = 1 + 0.35 * snap * (_rand(i, 4) - 0.3);
       final r = thick * 0.42 * big * breathe * twitch * (d != null ? 1.2 : 1);
-      // Appena dopo la testa crescono, come se ne uscissero.
+      // Just after the head they grow, as if coming out of it.
       final near = ((cx - eaten) / (spacing * 1.5)).clamp(0.0, 1.0);
       final rr = r * (0.35 + 0.65 * near);
       final aspect = 0.68 + 0.32 * _rand(i, 2);
@@ -720,9 +720,9 @@ class _SpotSliderPainter extends CustomPainter {
     }
   }
 
-  // --- La goccia col valore ------------------------------------------------
+  // --- The drop with the value ------------------------------------------------
 
-  /// Sale da [from] (la cima della testa) mentre la si tiene.
+  /// Rises from [from] (the top of the head) while it's held.
   void _paintDrop(
     Canvas canvas,
     double w,
@@ -735,15 +735,15 @@ class _SpotSliderPainter extends CustomPainter {
     final dw = tp.width + 22;
     final dh = tp.height + 12;
     final lc = l.clamp(0.0, 1.0);
-    // Dentro la barra ai due capi, come quella del mini player: in fondo
-    // al brano non deve uscire dallo schermo.
+    // Inside the bar at both ends, like the mini player's: at the end
+    // of the track it must not go off screen.
     final cx = w <= dw ? w / 2 : from.dx.clamp(dw / 2, w - dw / 2);
     final target = Offset(cx, from.dy - 10 - dh / 2);
     final center = Offset.lerp(from, target, lc)!;
     final rect = Rect.fromCenter(center: center, width: dw * l, height: dh * l);
     if (rect.width < 1 || rect.height < 1) return;
 
-    // La gocciolina fra la barra e la goccia.
+    // The droplet between the bar and the drop.
     final neckAt = Offset(
       lerpDouble(from.dx, cx, 0.35)!,
       lerpDouble(from.dy, rect.bottom, 0.5)!,
@@ -802,23 +802,23 @@ class _SpotSliderPainter extends CustomPainter {
       old.label?.text != label?.text;
 }
 
-/// Il mix che verra', per l'anteprima sull'onda della barra: dove sta, in
-/// frazioni della barra, il colore e l'onda del brano che arriva, e il
-/// volume che AutoMix dara' ai due lungo il mix.
+/// The upcoming mix, for the preview on the bar's wave: where it is, in
+/// fractions of the bar, the color and wave of the arriving track, and the
+/// volume AutoMix will give the two along the mix.
 @immutable
 class SliderMixPreview {
   final double from;
   final double to;
   final Color color;
 
-  /// L'onda dell'entrante, a [inRate] valori al secondo, e il tratto che ne
-  /// suonera' nel mix: da [inStart] per [inSeconds] secondi.
+  /// The incoming's wave, at [inRate] values per second, and the stretch of it
+  /// that will play in the mix: from [inStart] for [inSeconds] seconds.
   final List<double> inWave;
   final double inRate;
   final double inStart;
   final double inSeconds;
 
-  /// Il volume dei due lungo il mix, 0-1, a passi uguali.
+  /// The volume of the two along the mix, 0-1, in equal steps.
   final List<double> outGains;
   final List<double> inGains;
 

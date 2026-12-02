@@ -8,10 +8,10 @@ import 'package:crocuta/design/app_theme.dart';
 
 const _red = Color(0xFFE0604A);
 
-/// Cambiando brano, finche' la copertina nuova non e' letta, il colore
-/// resta quello di prima: niente lampo del viola di marca.
+/// When the track changes, until the new cover is read, the color
+/// stays the previous one: no flash of the brand purple.
 void main() {
-  testWidgets('la copertina nuova che carica tiene il colore di prima', (
+  testWidgets('the new cover being loaded keeps the previous color', (
     tester,
   ) async {
     final never = Completer<Color>();

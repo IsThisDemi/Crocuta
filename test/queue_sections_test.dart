@@ -13,7 +13,7 @@ Track _t(String id) =>
     Track(id: id, title: 'Brano $id', author: 'Tizio', thumbnailUrl: '');
 
 void main() {
-  testWidgets('in cima quello che suona, sotto solo quelli che vengono', (
+  testWidgets('on top what is playing, below only those still to come', (
     tester,
   ) async {
     await capture(
@@ -34,11 +34,11 @@ void main() {
       ],
     );
 
-    expect(find.text('Brano b'), findsOneWidget, reason: 'in riproduzione');
+    expect(find.text('Brano b'), findsOneWidget, reason: 'now playing');
     expect(find.text('Up next'), findsOneWidget);
     expect(find.text('Brano c'), findsOneWidget);
     expect(find.text('Brano d'), findsOneWidget);
-    // Il gia' ascoltato sta nella cronologia, chiusa.
+    // What was already played is in the history, closed.
     expect(find.text('Brano a'), findsNothing);
     expect(find.text('History'), findsOneWidget);
     for (final m in ['Shuffle', 'Repeat', 'Autoplay']) {

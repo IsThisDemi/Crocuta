@@ -12,14 +12,14 @@ import '../widgets/sub_page.dart';
 import '../widgets/track_tile.dart';
 import '../widgets/spot_layouts.dart';
 
-/// La versione completa di una sezione della pagina artista.
+/// The full version of an artist page section.
 ///
-/// La pagina artista mostra un'anteprima — cinque brani su ottantuno, dieci
-/// singoli su ventotto — e il resto sta dietro una seconda richiesta. Qui
-/// non scorre piu' niente di lato: una griglia, o un elenco, che si leggono
-/// scorrendo in giu' come tutto il resto dell'app. Su una finestra larga e'
-/// anche l'unico modo comodo, perche' un carosello orizzontale col mouse si
-/// trascina a fatica.
+/// The artist page shows a preview — five songs out of eighty-one, ten
+/// singles out of twenty-eight — and the rest sits behind a second request.
+/// Here nothing scrolls sideways anymore: a grid, or a list, read by
+/// scrolling down like everything else in the app. On a wide window it's
+/// also the only comfortable way, because a horizontal carousel is hard to
+/// drag with the mouse.
 class SectionScreen extends ConsumerWidget {
   final SectionLink link;
 
@@ -69,9 +69,9 @@ class _Songs extends ConsumerWidget {
           track: track,
           isCurrent: isCurrent,
           isPlaying: isCurrent && player.isPlaying,
-          // Tutta la sezione diventa la coda: e' una lista completa, e
-          // aprirne una traccia sola sprecherebbe proprio cio' per cui si
-          // e' aperta questa pagina.
+          // The whole section becomes the queue: it's a complete list, and
+          // opening a single track would waste exactly what this page was
+          // opened for.
           onTap: () => ref
               .read(playerProvider.notifier)
               .playTrack(track, queue: List.of(tracks)),
@@ -81,8 +81,8 @@ class _Songs extends ConsumerWidget {
   }
 }
 
-/// Una griglia di dischi che si adatta alla larghezza. La usano le sezioni
-/// complete e le uscite nuove della Home.
+/// A grid of albums that adapts to the width. Used by the full sections
+/// and the Home's new releases.
 class AlbumCardGrid extends ConsumerWidget {
   final List<AlbumCard> cards;
 
@@ -96,8 +96,8 @@ class AlbumCardGrid extends ConsumerWidget {
         title: 'Nothing here',
       );
     }
-    // Il manto in griglia: colonne sfalsate, macchie di misure un poco
-    // diverse, didascalie allineate.
+    // The coat in a grid: staggered columns, blotches of slightly
+    // different sizes, aligned captions.
     return SpotGrid(
       padding: EdgeInsets.fromLTRB(
         AppSpacing.gutter,

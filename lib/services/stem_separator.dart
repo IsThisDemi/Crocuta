@@ -3,28 +3,28 @@ import 'dart:typed_data';
 
 import 'package:fftea/fftea.dart';
 
-/// La rete che separa: riceve lo spettrogramma di un blocco di mix e
-/// restituisce quello della sola voce, stessa forma.
+/// The network that separates: it receives the spectrogram of a block of the
+/// mix and returns the vocals-only one, same shape.
 ///
-/// Un'interfaccia e non ONNX Runtime diretto: il calcolo attorno (FFT,
-/// blocchi, ricostruzione) e' la parte in cui e' facile sbagliare di un
-/// campione, e cosi' si verifica con una rete finta, senza il modello.
+/// An interface rather than ONNX Runtime directly: the surrounding math (FFT,
+/// blocks, reconstruction) is where it's easy to be off by one sample, so
+/// this lets it be verified with a fake network, without the model.
 abstract interface class SpectrogramNet {
-  /// [spec] e' `[4, dimF, dimT]` in ordine C: reale e immaginaria del
-  /// canale sinistro, poi del destro.
+  /// [spec] is `[4, dimF, dimT]` in C order: real and imaginary of the
+  /// left channel, then of the right.
   Float32List run(Float32List spec);
 }
 
-/// I parametri di un modello MDX-Net di UVR. Devono combaciare con la forma
-/// del file .onnx: sbagliarne uno e la rete rifiuta l'ingresso.
+/// The parameters of a UVR MDX-Net model. They must match the shape of the
+/// .onnx file: get one wrong and the network rejects the input.
 class MdxConfig {
   final int nFft;
   final int hop;
   final int dimF;
   final int dimT;
 
-  /// Di quanto alzare la voce stimata: il modello la restituisce appena
-  /// piu' bassa del vero, e senza la base ne conserverebbe un'eco.
+  /// How much to boost the estimated vocals: the model returns them slightly
+  /// lower than the real ones, and without the boost it would keep an echo.
   final double compensate;
 
   const MdxConfig({
@@ -35,7 +35,7 @@ class MdxConfig {
     required this.compensate,
   });
 
-  /// UVR-MDX-NET Voc_FT: voce, 3072 bande su una finestra di 7680.
+  /// UVR-MDX-NET Voc_FT: vocals, 3072 bands over a window of 7680.
   static const vocFt = MdxConfig(
     nFft: 7680,
     hop: 1024,
@@ -44,19 +44,19 @@ class MdxConfig {
     compensate: 1.021,
   );
 
-  /// I campioni di un blocco: tanti quanti ne coprono [dimT] finestre.
+  /// The samples in a block: as many as [dimT] windows cover.
   int get chunk => hop * (dimT - 1);
 
-  /// Quanto si scarta ai due bordi di ogni blocco, dove la finestra non ha
-  /// abbastanza contesto e la stima peggiora.
+  /// How much is discarded at both edges of each block, where the window
+  /// doesn't have enough context and the estimate gets worse.
   int get trim => nFft ~/ 2;
 
-  /// I campioni buoni di ogni blocco: i blocchi si accavallano di [trim]
-  /// per parte e si tiene solo il centro.
+  /// The good samples in each block: blocks overlap by [trim] on each side
+  /// and only the center is kept.
   int get step => chunk - 2 * trim;
 }
 
-/// Voce e base di un tratto di brano, stereo a canali separati.
+/// Vocals and instrumental of a stretch of song, stereo with separate channels.
 typedef Stems = ({
   Float32List vocalsL,
   Float32List vocalsR,
@@ -64,13 +64,14 @@ typedef Stems = ({
   Float32List baseR,
 });
 
-/// Separa voce e base come fa UVR con i modelli MDX-Net.
+/// Separates vocals and instrumental the way UVR does with MDX-Net models.
 ///
-/// Per ogni blocco: spettrogramma (Hann periodica, riflessione ai bordi),
-/// solo le prime [MdxConfig.dimF] bande alla rete, voce ricostruita con la
-/// somma sovrapposta delle finestre. La base e' il mix meno la voce: cosi'
-/// voce piu' base rifanno il brano esatto, e dove la rete sbaglia l'errore
-/// finisce in una delle due invece di sparire.
+/// For each block: spectrogram (periodic Hann, reflection at the edges),
+/// only the first [MdxConfig.dimF] bands go to the network, vocals rebuilt
+/// with the overlap-add of the windows. The instrumental is the mix minus
+/// the vocals: so vocals plus instrumental rebuild the exact song, and where
+/// the network is wrong the error ends up in one of the two instead of
+/// vanishing.
 class StemSeparator {
   final SpectrogramNet net;
   final MdxConfig cfg;
@@ -84,8 +85,8 @@ class StemSeparator {
     for (var i = 0; i < n; i++) 0.5 - 0.5 * math.cos(2 * math.pi * i / n),
   ]);
 
-  /// [onBlock], se c'e', riceve l'avanzamento da 0 a 1 dopo ogni blocco:
-  /// su un brano intero la separazione dura decine di secondi.
+  /// [onBlock], if given, receives progress from 0 to 1 after each block:
+  /// on a whole song the separation takes tens of seconds.
   Stems separate(
     Float32List left,
     Float32List right, {
@@ -93,13 +94,13 @@ class StemSeparator {
   }) {
     final n = left.length;
     final c = cfg;
-    // Silenzio di [trim] davanti e dietro, e in fondo quanto basta a
-    // chiudere l'ultimo blocco: ogni campione vero cade nel centro buono
-    // di qualche blocco.
+    // [trim] of silence at the front and back, and at the end enough to
+    // close the last block: every real sample falls in the good center of
+    // some block.
     final pad = c.step - n % c.step;
     final total = c.trim + n + pad + c.trim;
-    // In singola precisione come l'ingresso, che non ne ha di piu': in
-    // doppia, un brano intero occupava centinaia di MB per niente.
+    // Single precision like the input, which has no more: in double, a whole
+    // song took hundreds of MB for nothing.
     final l = Float32List(total)..setRange(c.trim, c.trim + n, left);
     final r = Float32List(total)..setRange(c.trim, c.trim + n, right);
 
@@ -112,7 +113,7 @@ class StemSeparator {
       final out = net.run(spec);
       final ol = _istft(out, 0);
       final or = _istft(out, 2);
-      // Il centro del blocco, [trim, chunk - trim), va a [start, ...).
+      // The center of the block, [trim, chunk - trim), goes to [start, ...).
       for (var i = 0; i < c.step; i++) {
         final at = start + i;
         if (at >= n) break;
@@ -121,8 +122,8 @@ class StemSeparator {
       }
       onBlock?.call(math.min(1.0, (start + c.step) / (n + pad)));
     }
-    // A mano e non con una lista intermedia: quella teneva un oggetto per
-    // campione, e su un brano intero erano milioni.
+    // By hand and not with an intermediate list: that kept an object per
+    // sample, and on a whole song that was millions.
     final bl = Float32List(n);
     final br = Float32List(n);
     for (var i = 0; i < n; i++) {
@@ -132,16 +133,16 @@ class StemSeparator {
     return (vocalsL: vl, vocalsR: vr, baseL: bl, baseR: br);
   }
 
-  /// Lo spettrogramma del blocco che parte da [start], nei canali
-  /// [channel] (reale) e [channel] + 1 (immaginaria) di [spec].
+  /// The spectrogram of the block starting at [start], in the channels
+  /// [channel] (real) and [channel] + 1 (imaginary) of [spec].
   void _stft(Float32List x, int start, Float32List spec, int channel) {
     final c = cfg;
     final half = c.nFft ~/ 2;
     final frame = Float64List(c.nFft);
     final plane = c.dimF * c.dimT;
     for (var t = 0; t < c.dimT; t++) {
-      // Finestra centrata sul campione t*hop del blocco, riflettendo ai
-      // bordi del blocco come torch.stft(center=True, pad_mode=reflect).
+      // Window centered on sample t*hop of the block, reflecting at the
+      // block edges like torch.stft(center=True, pad_mode=reflect).
       for (var k = 0; k < c.nFft; k++) {
         final at = _reflect(t * c.hop + k - half, c.chunk);
         frame[k] = x[start + at] * _window[k];
@@ -155,14 +156,14 @@ class StemSeparator {
     }
   }
 
-  /// L'indice [i] riflesso dentro [0, n), senza ripetere il bordo.
+  /// The index [i] reflected into [0, n), without repeating the edge.
   static int _reflect(int i, int n) {
     if (i < 0) return -i;
     if (i >= n) return 2 * (n - 1) - i;
     return i;
   }
 
-  /// Il blocco ricostruito dai canali [channel]/[channel] + 1 di [spec].
+  /// The block rebuilt from channels [channel]/[channel] + 1 of [spec].
   Float64List _istft(Float32List spec, int channel) {
     final c = cfg;
     final half = c.nFft ~/ 2;
@@ -173,8 +174,8 @@ class StemSeparator {
     final norm = Float64List(length);
     final halfSpec = Float64x2List(bins);
     for (var t = 0; t < c.dimT; t++) {
-      // Le bande oltre dimF la rete non le vede: restano a zero, cioe'
-      // nella voce non c'e' niente sopra ~22 kHz.
+      // The bands beyond dimF the network doesn't see: they stay at zero, i.e.
+      // the vocals have nothing above ~22 kHz.
       for (var f = 0; f < bins; f++) {
         halfSpec[f] = f < c.dimF
             ? Float64x2(
@@ -191,8 +192,8 @@ class StemSeparator {
         norm[at + k] += w * w;
       }
     }
-    // Tolta la mezza finestra aggiunta davanti dal centrare, e divisa la
-    // somma delle finestre: senza, il volume ondeggerebbe al passo di hop.
+    // Remove the half window added at the front by the centering, and divide
+    // by the sum of the windows: without it, the volume would ripple at the hop rate.
     final out = Float64List(c.chunk);
     for (var i = 0; i < c.chunk; i++) {
       final w = norm[half + i];

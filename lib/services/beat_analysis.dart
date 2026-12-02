@@ -4,73 +4,73 @@ import 'dart:typed_data';
 
 import 'key_analysis.dart';
 
-/// Com'e' fatto un brano nel tempo: dove cadono i battiti, dove comincia e
-/// finisce la musica. E' quello che serve ad AutoMix per mixare a tempo.
+/// How a track is laid out in time: where the beats fall, where the music
+/// starts and ends. It's what AutoMix needs to mix in time.
 class BeatGrid {
-  /// Battiti al minuto.
+  /// Beats per minute.
   final double bpm;
 
-  /// Il primo battito della griglia, in secondi. La griglia e' regolare:
-  /// il battito n cade a [firstBeat] + n * [beatLength].
+  /// The first beat of the grid, in seconds. The grid is regular: beat n
+  /// falls at [firstBeat] + n * [beatLength].
   final double firstBeat;
 
-  /// Quale battito della battuta e' il primo (0-3), contando da
-  /// [firstBeat]: dove la cassa e' piu' forte.
+  /// Which beat of the bar is the first one (0-3), counting from
+  /// [firstBeat]: where the kick is strongest.
   final int downbeat;
 
-  /// Dove comincia e finisce il suono, in secondi: il silenzio prima e
-  /// dopo non si ascolta, si salta.
+  /// Where the sound starts and ends, in seconds: the silence before and
+  /// after isn't played, it's skipped.
   final double musicStart;
   final double musicEnd;
 
-  /// Quanto ci si puo' fidare della griglia, 0-1. Sotto una soglia non si
-  /// fa beatmatching: un battito sbagliato si sente peggio di nessuno.
+  /// How far the grid can be trusted, 0-1. Below a threshold there's no
+  /// beatmatching: a wrong beat sounds worse than none.
   final double confidence;
 
-  /// Il volume del brano secondo per secondo, in dB (RMS). Dice dov'e' la
-  /// parte calma del finale e quanto e' forte un tratto rispetto a un altro
-  /// brano: a parita' di volume medio, un finale piano e un inizio forte
-  /// sono un salto che si sente.
+  /// The track's loudness second by second, in dB (RMS). It tells where the
+  /// quiet part of the ending is and how loud a stretch is compared to
+  /// another track: at equal average loudness, a quiet ending followed by
+  /// a loud start is a jump you can hear.
   final List<double> energy;
 
-  /// La tonalita', per il riordino armonico delle playlist. Null se non si
-  /// e' potuta stimare.
+  /// The key, for harmonic reordering of playlists. Null if it couldn't be
+  /// estimated.
   final MusicalKey? key;
 
-  /// La griglia del finale, dove si esce in un mix. Quella di questa
-  /// classe e' dell'inizio, dove si entra: un tempo che deriva appena in
-  /// tre minuti fa sbagliare di mezzo battito una griglia sola per tutto il
-  /// brano, e il mix guarda comunque un tratto per volta. Nullo nelle
-  /// analisi senza la rete dei battiti.
+  /// The grid of the ending, where a mix exits. The one in this class
+  /// belongs to the start, where a mix enters: a tempo that barely drifts
+  /// over three minutes still puts a single grid for the whole track off by
+  /// half a beat, and the mix only looks at one stretch at a time anyway.
+  /// Null in analyses made without the beat network.
   final ({double bpm, double firstBeat, int downbeat, double confidence})?
   ending;
 
-  /// Da quale analisi viene: 4 e' Beat This! con le feature per le frasi,
-  /// 3 senza, 2 con la griglia contata battito per battito, 1 il
-  /// rilevatore classico.
+  /// Which analysis it comes from: 4 is Beat This! with the phrase
+  /// features, 3 is without them, 2 has the grid counted beat by beat, 1 is
+  /// the classic detector.
   final int version;
 
-  /// Il timbro del brano nel tempo, per trovare frasi e sezioni (vedi
-  /// phrase_analysis.dart): [featureRate] fotogrammi al secondo, e per
-  /// ognuno [featureDims] valori in fila — l'energia dei bassi (sotto i
-  /// 150 Hz, cassa e basso), dei medi (fino a 2 kHz, voce e accordi), degli
-  /// acuti (piatti e charleston), tutte in dB, e quanto e' fitto di attacchi,
-  /// in dB anche lui. Mezzo secondo basta: una battuta ne contiene quattro a
-  /// 120 BPM, e le frasi si cercano battuta per battuta. Vuoto nelle analisi
-  /// di prima.
+  /// The track's timbre over time, to find phrases and sections (see
+  /// phrase_analysis.dart): [featureRate] frames per second, and for each
+  /// one [featureDims] values in a row: the energy of the lows (below
+  /// 150 Hz, kick and bass), of the mids (up to 2 kHz, vocals and chords),
+  /// of the highs (cymbals and hi-hat), all in dB, and how dense it is in
+  /// onsets, also in dB. Half a second is enough: a bar holds four of them
+  /// at 120 BPM, and phrases are searched bar by bar. Empty in earlier
+  /// analyses.
   final List<double> features;
 
   static const int featureDims = 4;
   static const double featureRate = 2;
 
-  /// L'inviluppo per le macchie che pulsano con la musica, come un
-  /// visualizzatore: [envelopeRate] fotogrammi al secondo, e per ognuno
-  /// [envelopeDims] valori — il picco dei bassi (sotto i 150 Hz) in dB, e
-  /// quanto sono fitti gli attacchi sopra i 150 Hz (rullante, charleston,
-  /// voce), in dB anche lui. Trenta al secondo per prendere ogni colpo di
-  /// cassa al suo posto. Non sta nel json salvato con la griglia ma in un
-  /// file suo (vedi TrackAnalyzer.envelopeFor): sono una decina di
-  /// kilobyte a brano, e la scatola delle griglie sta tutta in memoria.
+  /// The envelope for the blobs that pulse with the music, like a
+  /// visualizer: [envelopeRate] frames per second, and for each one
+  /// [envelopeDims] values: the peak of the lows (below 150 Hz) in dB, and
+  /// how dense the onsets above 150 Hz are (snare, hi-hat, vocals), also in
+  /// dB. Thirty per second to catch every kick hit in its place. It isn't
+  /// in the json saved with the grid but in a file of its own (see
+  /// TrackAnalyzer.envelopeFor): it's about ten kilobytes per track, and
+  /// the grid store lives entirely in memory.
   final List<double> envelope;
 
   static const int envelopeDims = 2;
@@ -106,8 +106,8 @@ class BeatGrid {
     envelope: envelope,
   );
 
-  /// La stessa griglia vista dal finale: quella da usare per il brano che
-  /// esce. Senza una griglia del finale, quella di sempre.
+  /// The same grid seen from the ending: the one to use for the track
+  /// that's leaving. Without an ending grid, the usual one.
   BeatGrid get outro {
     final e = ending;
     if (e == null) return this;
@@ -126,13 +126,14 @@ class BeatGrid {
     );
   }
 
-  /// Il volume medio fra [from] e [to], in dB. Nullo senza misure.
+  /// The average loudness between [from] and [to], in dB. Null without
+  /// measurements.
   double? levelBetween(double from, double to) {
     if (energy.isEmpty) return null;
     final a = from.floor().clamp(0, energy.length - 1);
     final b = to.ceil().clamp(a + 1, energy.length);
-    // Media in potenza, non in dB: un secondo di silenzio non deve pesare
-    // quanto un secondo di ritornello.
+    // Average in power, not in dB: a second of silence must not weigh as
+    // much as a second of chorus.
     var sum = 0.0;
     for (var i = a; i < b; i++) {
       sum += math.pow(10, energy[i] / 10);
@@ -140,7 +141,7 @@ class BeatGrid {
     return 10 * math.log(sum / (b - a)) / math.ln10;
   }
 
-  /// Il volume tipico del brano, fra inizio e fine della musica.
+  /// The track's typical loudness, between the start and end of the music.
   double? get medianLevel {
     if (energy.isEmpty) return null;
     final a = musicStart.floor().clamp(0, energy.length - 1);
@@ -152,18 +153,18 @@ class BeatGrid {
   double get beatLength => 60 / bpm;
   double get barLength => beatLength * 4;
 
-  /// Il primo battere di battuta della griglia.
+  /// The first downbeat of the grid.
   double get firstBar => firstBeat + downbeat * beatLength;
 
-  /// Il battere di battuta piu' vicino a [t], in avanti o indietro.
+  /// The nearest downbeat to [t], going forward or backward.
   double barAtOrBefore(double t) =>
       firstBar + ((t - firstBar) / barLength).floorToDouble() * barLength;
 
   double barAtOrAfter(double t) =>
       firstBar + ((t - firstBar) / barLength).ceilToDouble() * barLength;
 
-  /// L'inizio della prossima frase da [t] in avanti: gruppi di quattro
-  /// battute contati dal primo battere della musica.
+  /// The start of the next phrase from [t] onward: groups of four bars
+  /// counted from the first downbeat of the music.
   double phraseAtOrAfter(double t) {
     final origin = barAtOrAfter(musicStart - 0.05);
     final phrase = 4 * barLength;
@@ -179,7 +180,7 @@ class BeatGrid {
     'musicEnd': musicEnd,
     'confidence': confidence,
     'energy': [for (final e in energy) double.parse(e.toStringAsFixed(1))],
-    // Anche senza tonalita' la chiave c'e': dice che la si e' cercata.
+    // The key is present even without a tonality: it says it was looked for.
     'key': key == null
         ? -1
         : {
@@ -195,9 +196,9 @@ class BeatGrid {
         'confidence': ending!.confidence,
       },
     'v': version,
-    // Un byte per valore, a mezzo decibel: in base64 sono tre kilobyte a
-    // brano invece di dieci in numeri, e la scatola delle griglie sta tutta
-    // in memoria.
+    // One byte per value, at half a decibel: in base64 that's three
+    // kilobytes per track instead of ten as numbers, and the grid store
+    // lives entirely in memory.
     if (features.isNotEmpty) 'feat': encodeFeatures(features),
     if (envelope.isNotEmpty) 'env': encodeFeatures(envelope),
   };
@@ -241,14 +242,14 @@ class BeatGrid {
   );
 }
 
-/// L'ultima versione dell'analisi: le griglie piu' vecchie si rifanno
-/// quando servono a un mix, perche' senza feature non ci sono frasi. La 5
-/// aggiunge l'inviluppo per le macchie ([BeatGrid.envelope]).
+/// The latest analysis version: older grids are redone when a mix needs
+/// them, because without features there are no phrases. Version 5 adds the
+/// envelope for the blobs ([BeatGrid.envelope]).
 const int beatGridVersion = 5;
 
-/// Le feature in un byte l'una, da -100 a +27,5 dB a passi di mezzo
-/// decibel: sotto i -100 e' silenzio comunque, e nessuna banda di un
-/// master supera lo zero di molto.
+/// The features at one byte each, from -100 to +27.5 dB in half-decibel
+/// steps: below -100 it's silence anyway, and no band of a master goes far
+/// above zero.
 String encodeFeatures(List<double> values) => base64Encode(
   Uint8List.fromList([
     for (final v in values) ((v + 100) * 2).round().clamp(0, 255),
@@ -259,25 +260,24 @@ List<double> decodeFeatures(String encoded) => [
   for (final b in base64Decode(encoded)) b / 2 - 100,
 ];
 
-/// Frequenza di campionamento dell'audio da analizzare. Undicimila bastano:
-/// i battiti stanno nei bassi e nei transitori, non negli ultimi kHz.
+/// Sample rate of the audio to analyze. Eleven thousand is enough: beats
+/// live in the lows and in the transients, not in the top kHz.
 const int analysisRate = 11025;
 
 const int _fftSize = 512;
-const int _hop = 128; // ~11,6 ms: la precisione con cui si trova un battito.
+const int _hop = 128; // ~11.6 ms: the precision with which a beat is found.
 
-/// Analizza un brano da campioni mono a [analysisRate] Hz.
+/// Analyzes a track from mono samples at [analysisRate] Hz.
 ///
-/// Il metodo e' quello classico dei rilevatori di tempo: un segnale di
-/// "novita'" dallo spettro (quanto cresce l'energia da un istante al
-/// successivo, banda per banda), la sua autocorrelazione per trovare il
-/// periodo che si ripete, un pettine per la fase, e i bassi per capire
-/// quale battito apre la battuta.
+/// The method is the classic one of tempo detectors: a "novelty" signal
+/// from the spectrum (how much the energy grows from one instant to the
+/// next, band by band), its autocorrelation to find the repeating period,
+/// a comb for the phase, and the lows to tell which beat opens the bar.
 BeatGrid analyzeBeats(Int16List samples) {
   final fps = analysisRate / _hop;
   final frames = (samples.length - _fftSize) ~/ _hop;
   if (frames < fps * 10) {
-    // Meno di dieci secondi: niente da misurare.
+    // Under ten seconds: nothing to measure.
     return const BeatGrid(
       bpm: 120,
       firstBeat: 0,
@@ -295,15 +295,15 @@ BeatGrid analyzeBeats(Int16List samples) {
   final re = Float64List(_fftSize);
   final im = Float64List(_fftSize);
   const bins = _fftSize ~/ 2;
-  // Fino a ~5 kHz per il flusso generale, fino a ~150 Hz per la cassa.
+  // Up to ~5 kHz for the general flux, up to ~150 Hz for the kick.
   final topBin = (5000 * _fftSize / analysisRate).floor().clamp(1, bins);
   final lowBin = (150 * _fftSize / analysisRate).ceil().clamp(2, bins);
 
   final onset = Float64List(frames);
   final lowOnset = Float64List(frames);
   final rmsDb = Float64List(frames);
-  // L'energia di bassi, medi e acuti fotogramma per fotogramma, per le
-  // feature delle frasi: viene dalla stessa FFT, quasi gratis.
+  // The energy of lows, mids and highs frame by frame, for the phrase
+  // features: it comes from the same FFT, nearly for free.
   final midBin = (2000 * _fftSize / analysisRate).ceil().clamp(
     lowBin + 1,
     bins,
@@ -338,8 +338,8 @@ BeatGrid analyzeBeats(Int16List samples) {
         pHigh += power;
       }
       if (b >= topBin) continue;
-      // Logaritmo: un colpo di cassa e uno di charleston devono contare
-      // per quanto crescono, non per quanto sono forti in assoluto.
+      // Logarithm: a kick hit and a hi-hat hit must count for how much
+      // they grow, not for how loud they are in absolute terms.
       final mag = math.log(1 + 100 * math.sqrt(power));
       cur[b] = mag;
       final d = mag - prev[b];
@@ -358,8 +358,8 @@ BeatGrid analyzeBeats(Int16List samples) {
     cur = t;
   }
 
-  // Dove c'e' musica: sopra i -50 dBFS e a meno di 35 dB dal punto piu'
-  // forte, cosi' anche un master piano ha il suo inizio e la sua fine.
+  // Where there's music: above -50 dBFS and within 35 dB of the loudest
+  // point, so even a quiet master has its start and its end.
   var peak = -120.0;
   for (final v in rmsDb) {
     if (v > peak) peak = v;
@@ -376,12 +376,12 @@ BeatGrid analyzeBeats(Int16List samples) {
   final musicStart = first / fps;
   final musicEnd = (last * _hop + _fftSize) / analysisRate;
 
-  // Il segnale di novita', ripulito dalla sua media locale: resta solo
-  // cio' che sporge, cioe' gli attacchi.
+  // The novelty signal, cleaned of its local mean: only what sticks out
+  // remains, that is the onsets.
   final novelty = _detrend(onset, (fps * 0.5).round());
 
-  // Tempo: l'autocorrelazione fra 60 e 200 BPM, pesata verso i 120 come
-  // fanno tutti i rilevatori — altrimenti meta' e doppio si equivalgono.
+  // Tempo: the autocorrelation between 60 and 200 BPM, weighted toward 120
+  // as all detectors do, otherwise half and double are equivalent.
   final minLag = (60 * fps / 200).floor();
   final maxLag = (60 * fps / 60).ceil();
   final ac = Float64List(maxLag + 2);
@@ -395,7 +395,7 @@ BeatGrid analyzeBeats(Int16List samples) {
   var bestLag = minLag;
   var bestScore = -double.infinity;
   for (var lag = minLag + 1; lag <= maxLag; lag++) {
-    // Solo i picchi veri.
+    // Only real peaks.
     if (ac[lag] < ac[lag - 1] || ac[lag] < ac[lag + 1]) continue;
     final bpm = 60 * fps / lag;
     final prior = math.exp(
@@ -407,19 +407,20 @@ BeatGrid analyzeBeats(Int16List samples) {
       bestLag = lag;
     }
   }
-  // Frazione di fotogramma: interpolazione parabolica sul picco.
+  // Fraction of a frame: parabolic interpolation on the peak.
   final a = ac[bestLag - 1], b = ac[bestLag], c = ac[bestLag + 1];
   final denom = a - 2 * b + c;
   var period = bestLag + (denom == 0 ? 0 : 0.5 * (a - c) / denom);
-  // Mezzo tempo: rap e trap si leggono spesso a 70 invece che a 140,
-  // perche' il rullante cade un battito si' e uno no. Sotto i 90, se il
-  // doppio si ripete quasi altrettanto forte, il tempo vero e' il doppio —
-  // "Illegal" di PinkPantheress usciva a 70,7 invece di 141.
+  // Half tempo: rap and trap are often read at 70 instead of 140, because
+  // the snare falls on every other beat. Below 90, if the double repeats
+  // almost as strongly, the real tempo is the double: "Illegal" by
+  // PinkPantheress came out at 70.7 instead of 141.
   if (60 * fps / period < 90 && _at(ac, period / 2) >= 0.5 * b) {
     period /= 2;
   }
 
-  // Quanto il picco sporge dalle altre correlazioni: la fiducia.
+  // How far the peak stands out from the other correlations: the
+  // confidence.
   final values = [for (var l = minLag; l <= maxLag; l++) ac[l]]..sort();
   final median = values[values.length ~/ 2];
   final top = values.last;
@@ -427,7 +428,7 @@ BeatGrid analyzeBeats(Int16List samples) {
       ? 0.0
       : ((b - median) / (top.abs() + 1e-9)).clamp(0.0, 1.0);
 
-  // Fase: il pettine con quel periodo che raccoglie piu' attacchi.
+  // Phase: the comb with that period that collects the most onsets.
   var bestPhase = 0.0;
   var bestSum = -double.infinity;
   for (var ph = 0.0; ph < period; ph += 0.25) {
@@ -440,11 +441,11 @@ BeatGrid analyzeBeats(Int16List samples) {
       bestPhase = first + ph;
     }
   }
-  // Affinamento: il picco vero vicino a ogni battito della griglia, poi
-  // una retta per tutti. Il periodo dall'autocorrelazione ha un piccolo
-  // errore che battito dopo battito si accumula — su tre minuti sono
-  // decine di millisecondi, e un mix a tempo li sente tutti. La retta
-  // invece li distribuisce: nessun battito sbaglia di piu' degli altri.
+  // Refinement: the real peak near each beat of the grid, then a line
+  // through all of them. The period from the autocorrelation has a small
+  // error that accumulates beat after beat: over three minutes it's tens
+  // of milliseconds, and a beat-matched mix hears all of them. The line
+  // instead spreads them out: no beat is off by more than the others.
   var fitPeriod = period;
   var fitPhase = bestPhase;
   for (var pass = 0; pass < 2; pass++) {
@@ -460,7 +461,8 @@ BeatGrid analyzeBeats(Int16List samples) {
         if (novelty[i] > novelty[m]) m = i;
       }
       if (novelty[m] <= 0) continue;
-      // Il picco fra due fotogrammi, dalla parabola sui tre vicini.
+      // The peak between two frames, from the parabola on the three
+      // neighbors.
       final y0 = novelty[m - 1], y1 = novelty[m], y2 = novelty[m + 1];
       final d = y0 - 2 * y1 + y2;
       ks.add(k.toDouble());
@@ -480,7 +482,7 @@ BeatGrid analyzeBeats(Int16List samples) {
   }
   final finalBpm = 60 * fps / fitPeriod;
 
-  // Il primo battito della griglia, riportato all'inizio del brano.
+  // The first beat of the grid, brought back to the start of the track.
   var firstBeatFrame = fitPhase;
   while (firstBeatFrame - fitPeriod >= 0) {
     firstBeatFrame -= fitPeriod;
@@ -488,11 +490,11 @@ BeatGrid analyzeBeats(Int16List samples) {
   while (firstBeatFrame < 0) {
     firstBeatFrame += fitPeriod;
   }
-  // Il fotogramma misura dall'inizio della sua finestra; l'attacco sta
-  // circa a meta'.
+  // The frame is measured from the start of its window; the onset sits
+  // about in the middle.
   final firstBeat = (firstBeatFrame * _hop + _fftSize / 2) / analysisRate;
 
-  // Il battere: fra i quattro battiti, quello con la cassa piu' forte.
+  // The downbeat: among the four beats, the one with the strongest kick.
   final low = _detrend(lowOnset, (fps * 0.5).round());
   final sums = List<double>.filled(4, 0);
   var k = 0;
@@ -505,8 +507,8 @@ BeatGrid analyzeBeats(Int16List samples) {
     if (sums[i] > sums[downbeat]) downbeat = i;
   }
 
-  // Il volume secondo per secondo, dalla stessa misura della fine della
-  // musica.
+  // The loudness second by second, from the same measure as the end of the
+  // music.
   final seconds = (frames / fps).floor();
   final energy = <double>[
     for (var sec = 0; sec < seconds; sec++)
@@ -520,9 +522,9 @@ BeatGrid analyzeBeats(Int16List samples) {
       }(),
   ];
 
-  // Le feature per le frasi, a mezzo secondo: la media in potenza di ogni
-  // banda, e quella degli attacchi. La potenza si divide per quella di una
-  // finestra piena, cosi' i dB sono quelli di un segnale a fondo scala.
+  // The features for phrases, at half a second: the power average of each
+  // band, and that of the onsets. Power is divided by that of a full
+  // window, so the dB are those of a full-scale signal.
   final step = fps / BeatGrid.featureRate;
   final count = (frames / step).floor();
   const norm = 1 / (_fftSize * _fftSize / 4.0);
@@ -546,9 +548,10 @@ BeatGrid analyzeBeats(Int16List samples) {
       ..add(10 * math.log(o / n + 1e-3) / math.ln10);
   }
 
-  // L'inviluppo per le macchie: dei bassi il picco e non la media, perche'
-  // una cassa dura meno di un fotogramma e nella media si perderebbe; degli
-  // attacchi sopra i bassi la media, che dice quanto e' fitto il tratto.
+  // The envelope for the blobs: for the lows the peak and not the average,
+  // because a kick lasts less than a frame and would be lost in the
+  // average; for the onsets above the lows the average, which says how
+  // dense the stretch is.
   final envStep = fps / BeatGrid.envelopeRate;
   final envCount = (frames / envStep).floor();
   final envelope = <double>[];
@@ -578,7 +581,7 @@ BeatGrid analyzeBeats(Int16List samples) {
   );
 }
 
-/// Il valore di [x] in una posizione frazionaria, interpolato.
+/// The value of [x] at a fractional position, interpolated.
 double _at(Float64List x, double t) {
   final i = t.floor();
   if (i < 0 || i + 1 >= x.length) return 0;
@@ -586,7 +589,7 @@ double _at(Float64List x, double t) {
   return x[i] * (1 - f) + x[i + 1] * f;
 }
 
-/// [x] meno la sua media mobile, e mai sotto zero.
+/// [x] minus its moving average, and never below zero.
 Float64List _detrend(Float64List x, int radius) {
   final out = Float64List(x.length);
   var sum = 0.0;
@@ -609,7 +612,7 @@ Float64List _detrend(Float64List x, int radius) {
   return out;
 }
 
-/// FFT radix-2 sul posto.
+/// In-place radix-2 FFT.
 void _fft(Float64List re, Float64List im) {
   final n = re.length;
   for (var i = 1, j = 0; i < n; i++) {

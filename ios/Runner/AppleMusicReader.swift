@@ -1,13 +1,13 @@
 import Flutter
 import MediaPlayer
 
-/// Legge la libreria musicale dell'iPhone per l'import da Apple Music (vedi
+/// Reads the iPhone's music library for the Apple Music import (see
 /// lib/services/apple_music_library.dart).
 ///
-/// Con MediaPlayer: il sistema chiede il permesso la prima volta
-/// (NSAppleMusicUsageDescription). Con "Sincronizza libreria" attivo ci
-/// sono anche i brani aggiunti da Apple Music. Gli id sono gli "id
-/// persistenti" in esadecimale, come nel Library.xml esportato da Musica.
+/// With MediaPlayer: the system asks for permission the first time
+/// (NSAppleMusicUsageDescription). With "Sync Library" on there are also
+/// the songs added from Apple Music. The ids are the "persistent ids" in
+/// hexadecimal, as in the Library.xml exported by Music.
 enum AppleMusicReader {
   static func register(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(
@@ -57,7 +57,7 @@ enum AppleMusicReader {
     }
     var playlists: [[String: Any]] = []
     for case let p as MPMediaPlaylist in MPMediaQuery.playlists().collections ?? [] {
-      // Le Genius sono fatte dal sistema, non da qualcuno.
+      // Genius playlists are made by the system, not by someone.
       if p.playlistAttributes.contains(.genius) { continue }
       let items = p.items.map { hex($0.persistentID) }
       if items.isEmpty { continue }

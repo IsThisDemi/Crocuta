@@ -5,22 +5,22 @@ import '../design/chrome.dart';
 import 'liquid.dart';
 import 'sub_page.dart';
 
-/// L'intestazione delle pagine che non hanno un titolo grande, come
-/// equalizzatore e testi.
+/// The header of pages that don't have a large title, like
+/// equalizer and lyrics.
 ///
-/// Non piu' una barra di vetro larga tutta la finestra: lo stesso schema
-/// delle altre pagine a titolo grande quando sono scorse — il tasto
-/// indietro tondo a sinistra, il titolo piccolo al centro, i comandi in una
-/// capsula a destra. Una barra da bordo a bordo era l'unico elemento
-/// dell'app che non seguiva la colonna del contenuto, e su un Mac largo
-/// diventava una striscia di 1360 px sopra una pagina di 600.
+/// No longer a glass bar as wide as the window: the same scheme
+/// as the other large-title pages once scrolled — the round back
+/// button on the left, the small title in the center, the controls in a
+/// capsule on the right. An edge-to-edge bar was the only element of the
+/// app that didn't follow the content column, and on a wide Mac it
+/// became a 1360 px strip above a 600 px page.
 class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
 
-  /// Azioni a destra del titolo.
+  /// Actions to the right of the title.
   final List<Widget> actions;
 
-  /// Di norma torna indietro; si può sovrascrivere.
+  /// By default it goes back; it can be overridden.
   final VoidCallback? onBack;
 
   const AppTopBar({
@@ -71,9 +71,9 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
                   ),
                 ),
               ),
-              // Dall'altra parte qualcosa di largo quanto il tasto
-              // indietro anche senza comandi, perche' il titolo resti al
-              // centro della finestra e non del posto che avanza.
+              // On the other side something as wide as the back
+              // button even with no controls, so the title stays at the
+              // center of the window and not of the leftover space.
               if (actions.isEmpty)
                 const SizedBox(width: 44)
               else

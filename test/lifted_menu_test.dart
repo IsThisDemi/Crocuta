@@ -10,7 +10,7 @@ void main() {
   const safe = EdgeInsets.only(top: 62, bottom: 34);
   const menu = Size(250, 360);
 
-  test('con spazio sotto, il menu sta sotto e la riga non si muove', () {
+  test('with room below, the menu sits below and the row does not move', () {
     const row = Rect.fromLTWH(0, 200, 430, 64);
     final l = liftedMenuLayout(
       screen: screen,
@@ -23,7 +23,7 @@ void main() {
     expect(l.menu.dy, greaterThan(row.bottom));
   });
 
-  test('in fondo allo schermo, il menu sale sopra la riga', () {
+  test('at the bottom of the screen, the menu goes above the row', () {
     const row = Rect.fromLTWH(0, 800, 430, 64);
     final l = liftedMenuLayout(
       screen: screen,
@@ -36,7 +36,7 @@ void main() {
     expect(l.menu.dy + menu.height, lessThan(row.top));
   });
 
-  test('senza posto ne sopra ne sotto, e la riga a salire', () {
+  test('with no room above or below, the row is the one that moves up', () {
     const small = Size(430, 700);
     const row = Rect.fromLTWH(0, 330, 430, 64);
     final l = liftedMenuLayout(
@@ -47,12 +47,12 @@ void main() {
     );
     expect(l.preview.top, lessThan(row.top));
     expect(l.preview.height, row.height);
-    // Il menu entra tutto, sotto la riga, dentro l'area sicura.
+    // The whole menu fits, below the row, inside the safe area.
     expect(l.menu.dy, greaterThan(l.preview.bottom));
     expect(l.menu.dy + menu.height, lessThanOrEqualTo(small.height - 34));
   });
 
-  testWidgets('scegliere una voce la restituisce e chiude', (tester) async {
+  testWidgets('choosing an item returns it and closes', (tester) async {
     String? picked;
     await tester.pumpWidget(
       MaterialApp(
@@ -90,7 +90,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Riga'), findsOneWidget);
 
-    // Una voce spenta non fa niente.
+    // A disabled item does nothing.
     await tester.tap(find.text('Go to album'));
     await tester.pumpAndSettle();
     expect(find.text('Play next'), findsOneWidget);

@@ -7,12 +7,12 @@ import '../shortcuts.dart';
 import 'thumbnail.dart';
 import 'toast.dart';
 
-/// I pezzi comuni alle pagine di una raccolta di brani tua: i piaciuti e
-/// le playlist. Ricerca, "Annulla" dopo aver tolto un brano e la copertina
-/// a mosaico; l'ordinamento e i filtri stanno in `library_sort_button.dart`,
-/// perche' li usano anche dischi, artisti e scaricati.
+/// The pieces common to the pages of a collection of your own tracks:
+/// liked and playlists. Search, "Undo" after removing a track and the
+/// mosaic cover; sorting and filters live in `library_sort_button.dart`,
+/// because albums, artists and downloads use them too.
 
-/// Avvisa che un brano e' stato tolto, con "Undo" per rimetterlo.
+/// Announces that a track was removed, with "Undo" to put it back.
 ///
 void showRemovedSnack({
   required Track track,
@@ -27,11 +27,12 @@ void showRemovedSnack({
   );
 }
 
-/// La copertina di una playlist: le prime quattro copertine a mosaico.
+/// A playlist's cover: the first four covers as a mosaic.
 ///
-/// Come Apple Music per le playlist senza un'immagine propria. Con meno di
-/// quattro dischi diversi il mosaico ripeterebbe la stessa immagine, quindi
-/// resta la prima copertina intera; senza brani, una nota su fondo scuro.
+/// Like Apple Music for playlists without an image of their own. With
+/// fewer than four different albums the mosaic would repeat the same
+/// image, so the first cover stays whole; without tracks, a note on a
+/// dark background.
 class PlaylistMosaic extends StatelessWidget {
   final List<Track> tracks;
 
@@ -45,9 +46,9 @@ class PlaylistMosaic extends StatelessWidget {
         if (t.thumbnailUrl.isNotEmpty && seen.add(t.thumbnailUrl))
           t.thumbnailUrl,
     ];
-    // Tutto il mosaico e' una macchia sola, non quattro: il seme e' la
-    // prima copertina, che e' anche l'immagine della playlist, quindi la
-    // macchia resta la stessa della riga in libreria e del dettaglio.
+    // The whole mosaic is a single blob, not four: the seed is the first
+    // cover, which is also the playlist's image, so the blob stays the
+    // same as the row in the library and the detail.
     return Spot(
       seed: covers.isEmpty ? '' : covers.first,
       rim: Colors.white.withValues(alpha: 0.08),
@@ -84,12 +85,12 @@ class PlaylistMosaic extends StatelessWidget {
   }
 }
 
-/// "Find in ...": filtra la lista mentre si scrive.
+/// "Find in ...": filters the list as you type.
 class SongFindField extends StatelessWidget {
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
 
-  /// Il nome della raccolta, per il suggerimento "Find in" seguito dal nome.
+  /// The collection's name, for the "Find in" hint followed by the name.
   final String collection;
 
   const SongFindField({
@@ -99,15 +100,15 @@ class SongFindField extends StatelessWidget {
     required this.collection,
   });
 
-  /// Sotto questo numero di brani il campo non compare: una lista che sta
-  /// tutta in uno schermo si scorre prima di quanto si scriva.
+  /// Below this number of tracks the field does not appear: a list that
+  /// fits on one screen is scrolled before you would type.
   static const minTracks = 8;
 
   @override
   Widget build(BuildContext context) {
-    // Una riga sottolineata larga quanto la lista, non una capsula grigia
-    // centrata: in Macchia i campi sono testo su nero, e la linea si accende
-    // del colore del disco quando ci scrivi.
+    // An underlined row as wide as the list, not a centred grey capsule: in
+    // Macchia fields are text on black, and the line lights up in the
+    // album's colour when you type.
     return SearchFieldShortcuts(
       child: SizedBox(
         height: 44,

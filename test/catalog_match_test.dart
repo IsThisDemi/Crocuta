@@ -21,7 +21,7 @@ String? _pick(String title, String artist, int? secs, List<dynamic> cs) =>
     );
 
 void main() {
-  test('gli ospiti nel titolo non contano', () {
+  test('guests in the title do not count', () {
     expect(
       YouTubeService.stripFeaturing(
         'After the Storm (feat. Tyler, The Creator & Bootsy Collins)',
@@ -30,11 +30,11 @@ void main() {
     );
     expect(YouTubeService.stripFeaturing('OMG feat. Wiz Khalifa'), 'OMG');
     expect(YouTubeService.stripFeaturing('Romeo (with X)'), 'Romeo');
-    // "Feather" contiene "feat": non va toccato.
+    // "Feather" contains "feat": it must not be touched.
     expect(YouTubeService.stripFeaturing('Feather'), 'Feather');
   });
 
-  test('il primo interprete', () {
+  test('the first performer', () {
     expect(YouTubeService.primaryArtist('Yeat & BNYX®'), 'Yeat');
     expect(
       YouTubeService.primaryArtist('BEYOND BORDERs, Hatsune Miku, Grimes'),
@@ -43,28 +43,36 @@ void main() {
     expect(YouTubeService.primaryArtist('Kid Yugi'), 'Kid Yugi');
   });
 
-  test('lo stesso brano anche col feat solo da una parte', () {
+  test('the same track even with the feat on one side only', () {
     expect(
-      _pick('After the Storm (feat. Tyler, The Creator & Bootsy Collins)',
-          'Kali Uchis', 207, [
-        _c('x', 'After The Storm', 'Kali Uchis, Tyler, The Creator', 208),
-      ]),
+      _pick(
+        'After the Storm (feat. Tyler, The Creator & Bootsy Collins)',
+        'Kali Uchis',
+        207,
+        [_c('x', 'After The Storm', 'Kali Uchis, Tyler, The Creator', 208)],
+      ),
       'x',
     );
   });
 
-  test('la durata scarta live e versioni estese con lo stesso nome', () {
-    expect(
-      _pick('ADHD', 'HXG', 150, [
-        _c('live', 'ADHD', 'HXG', 230),
-        _c('ok', 'ADHD', 'HXG', 151),
-      ]),
-      'ok',
-    );
-    expect(_pick('ADHD', 'HXG', 150, [_c('live', 'ADHD', 'HXG', 230)]), isNull);
-  });
+  test(
+    'the duration rules out live and extended versions with the same name',
+    () {
+      expect(
+        _pick('ADHD', 'HXG', 150, [
+          _c('live', 'ADHD', 'HXG', 230),
+          _c('ok', 'ADHD', 'HXG', 151),
+        ]),
+        'ok',
+      );
+      expect(
+        _pick('ADHD', 'HXG', 150, [_c('live', 'ADHD', 'HXG', 230)]),
+        isNull,
+      );
+    },
+  );
 
-  test('un altro artista con lo stesso titolo non e\' lo stesso brano', () {
+  test('another artist with the same title is not the same track', () {
     expect(
       _pick('Passion', 'PinkPantheress', 138, [
         _c('no', 'Passion', 'Someone Else', 138),
@@ -73,7 +81,7 @@ void main() {
     );
   });
 
-  test('prima il titolo esatto, poi quello senza "Radio Edit"', () {
+  test('the exact title first, then the one without "Radio Edit"', () {
     expect(
       _pick('Romeo', 'PinkPantheress', 120, [
         _c('radio', 'Romeo (Radio Edit)', 'PinkPantheress', 118),
@@ -89,7 +97,7 @@ void main() {
     );
   });
 
-  test('titoli in cirillico e maiuscole diverse', () {
+  test('Cyrillic titles and different capitalisation', () {
     expect(
       _pick('Силиконовый Гном', 'Мэйби Бэйби', 212, [
         _c('ok', 'СИЛИКОНОВЫЙ ГНОМ', 'Мэйби Бэйби', 213),
@@ -98,14 +106,14 @@ void main() {
     );
   });
 
-  test('un artista rinominato: MARINA e\' Marina and The Diamonds', () {
+  test('a renamed artist: MARINA is Marina and The Diamonds', () {
     expect(
       _pick('Homewrecker', 'Marina and The Diamonds', 202, [
         _c('ok', 'Homewrecker', 'MARINA', 203),
       ]),
       'ok',
     );
-    // Senza durata da controllare, il verso inverso non basta.
+    // Without a duration to check, the reverse order is not enough.
     expect(
       _pick('Homewrecker', 'Marina and The Diamonds', 202, [
         _c('ok', 'Homewrecker', 'MARINA'),

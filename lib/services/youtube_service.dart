@@ -56,12 +56,12 @@ class SearchSections {
   final List<AlbumCard> albums;
   final List<AlbumCard> playlists;
 
-  /// I video: remix e pezzi usciti solo su YouTube, che fra le canzoni non
-  /// ci sono (vedi [Track.isVideo]).
+  /// Videos: remixes and tracks released only on YouTube, which aren't among
+  /// the songs (see [Track.isVideo]).
   final List<Track> videos;
 
-  /// Il risultato principale della ricerca e' un video: la pagina li mette
-  /// prima delle canzoni, perche' e' li' che sta quello che cercavi.
+  /// The top search result is a video: the page puts videos before songs,
+  /// because that's where what you were looking for is.
   final bool topIsVideo;
 
   const SearchSections({
@@ -132,8 +132,8 @@ class YouTubeService {
     webVisitorDataProvider: _webVdProvider,
   );
 
-  /// Generatore poToken iniettato dopo la creazione del servizio (la
-  /// PotService richiede flutter_riverpod e viene collegata dal provider).
+  /// poToken generator injected after the service is created (PotService
+  /// needs flutter_riverpod and is wired up by the provider).
   Future<String?> Function(String contentBinding)? _potProvider;
   Future<String?> Function()? _webVdProvider;
 
@@ -143,7 +143,7 @@ class YouTubeService {
   set webVisitorDataProvider(Future<String?> Function()? fn) =>
       _webVdProvider = fn;
 
-  /// Accesso al resolver per il preloader (download completo).
+  /// Access to the resolver for the preloader (full download).
   StreamResolver get resolver => _resolver;
 
   /// Resolves a validated audio source for [videoId] (progressive URL
@@ -156,24 +156,25 @@ class YouTubeService {
     return _resolver.resolve(videoId, attempt: attempt, preferHls: preferHls);
   }
 
-  /// Lo stream del videoclip [videoId]: muto per la copertina animata, o
-  /// con il suo audio per guardarlo.
+  /// The stream of the music video [videoId]: muted for the animated cover,
+  /// or with its audio for watching it.
   Future<ResolvedStream?> resolveVideo(
     String videoId, {
     StreamKind kind = StreamKind.videoOnly,
   }) => _resolver.resolve(videoId, kind: kind);
 
-  /// Il videoclip ufficiale di un brano, o null se non c'e'.
+  /// The official music video of a track, or null if there isn't one.
   ///
-  /// Se il brano e' gia' un video (un videoclip salvato nei preferiti),
-  /// e' lui. Altrimenti lo si cerca col filtro "Videos": solo videoclip
-  /// ufficiali (OMV), con lo stesso titolo e lo stesso artista — un video
-  /// "slowed + reverb" o un lyric video di un canale qualunque non e' il
-  /// videoclip del brano. Le risposte, anche i "non c'e'", si ricordano
-  /// per la sessione: la copertina animata lo chiede a ogni apertura.
+  /// If the track is already a video (a music video saved in favorites),
+  /// that's it. Otherwise it's searched with the "Videos" filter: only
+  /// official music videos (OMV), with the same title and the same artist —
+  /// a "slowed + reverb" video or a lyric video from some random channel
+  /// isn't the track's music video. Answers, even the "there isn't one"
+  /// ones, are remembered for the session: the animated cover asks on every
+  /// open.
   Future<String?> musicVideoFor(Track track) async {
     if (_musicVideos.containsKey(track.id)) return _musicVideos[track.id];
-    // Un video trovato fra i video e' lui stesso il suo video.
+    // A video found among the videos is its own video.
     if (track.isVideo) return _musicVideos[track.id] = track.id;
     try {
       final audio = await audioIdFor(track.id);
@@ -217,7 +218,7 @@ class YouTubeService {
       }
       return _musicVideos[track.id] = null;
     } catch (e) {
-      developer.log('Videoclip non trovato per ${track.id}: $e');
+      developer.log('Music video not found for ${track.id}: $e');
       return null;
     }
   }
@@ -227,22 +228,22 @@ class YouTubeService {
   /// Called whenever a duration is resolved, so the caller can persist it.
   final Future<void> Function(String id, Duration d)? _onDurationResolved;
 
-  /// Chiamata con ogni gruppo di brani appena letti dalla rete.
+  /// Called with every group of tracks just read from the network.
   ///
-  /// Cio' che sta nei preferiti e nelle playlist e' una copia scattata il
-  /// giorno in cui li hai salvati: quando l'analisi migliora — copertine
-  /// quadrate al posto del fotogramma, titoli senza il feat doppio, il
-  /// nome completo degli ospiti — quella copia resta indietro per sempre.
-  /// Qui i brani passano comunque, quindi aggiornarla non costa nessuna
-  /// richiesta in piu'.
+  /// What's in favorites and playlists is a copy taken the day you saved
+  /// them: when the parsing improves — square covers instead of the frame,
+  /// titles without the doubled feat, the full name of the guests — that
+  /// copy stays behind forever. Here the tracks pass through anyway, so
+  /// updating it costs no extra
+  /// request.
   final Future<void> Function(List<Track> tracks)? _onTracksSeen;
 
-  /// Segnala i brani letti e li restituisce, per poterlo infilare in un
-  /// `return` senza spezzare il flusso.
+  /// Reports the tracks read and returns them, so it can be slipped into a
+  /// `return` without breaking the flow.
   List<Track> _seen(List<Track> tracks) {
-    // Un video gia' riconosciuto esce vestito da canzone. Anche verso le
-    // copie salvate: senza, ogni volta che un grafico riportava il video,
-    // il suo titolo "(Official Video)" tornava a scalzare quello pulito.
+    // A video already recognized goes out dressed as a song. Also toward the
+    // saved copies: without that, every time a chart brought the video back,
+    // its "(Official Video)" title took the place of the clean one.
     final out = _songs.isEmpty ? tracks : tracks.map(dressed).toList();
     if (out.isNotEmpty) unawaited(_onTracksSeen?.call(out) ?? Future.value());
     return out;
@@ -260,10 +261,10 @@ class YouTubeService {
     'client': {
       'clientName': 'WEB_REMIX',
       'clientVersion': '1.20240801.01.00',
-      // Lingua inglese, paese invariato: 'hl' decide in che lingua YouTube
-      // Music scrive riproduzioni, ascoltatori mensili e sottotitoli, 'gl'
-      // decide *quale* musica ti mostra. Cambiare anche il secondo
-      // sposterebbe classifiche e uscite su un altro mercato.
+      // English language, country unchanged: 'hl' decides which language
+      // YouTube Music writes plays, monthly listeners and subtitles in, 'gl'
+      // decides *which* music it shows you. Changing the second one too
+      // would move charts and releases to another market.
       'hl': 'en',
       'gl': 'IT',
     },
@@ -276,10 +277,11 @@ class YouTubeService {
   /// Searches YouTube Music and splits the results into the sections used by
   /// major music apps: artists, songs, albums and playlists.
   Future<SearchSections> search(String query) async {
-    // I video a parte, col filtro "Videos", insieme alla ricerca di tutto:
-    // quella ne porta uno o due fra le canzoni, il filtro una ventina.
+    // The videos apart, with the "Videos" filter, together with the search
+    // for everything: that one brings one or two among the songs, the
+    // filter about twenty.
     final moreVideos = searchVideos(query).catchError((Object e) {
-      developer.log('Video della ricerca non letti: $e');
+      developer.log('Search videos not read: $e');
       return <Track>[];
     });
     final data = await _post(_musicSearchUrl, {
@@ -313,10 +315,10 @@ class YouTubeService {
       // shelf carries the name, browseId and thumbnail; items are top songs).
       final card = s['musicCardShelfRenderer'];
       if (card != null) {
-        // Il risultato principale puo' essere anche un brano o un video da
-        // suonare: allora ha un watchEndpoint e non un browseEndpoint, e
-        // prima si buttava via — per "ninja gaiden deko" era proprio il
-        // video che si cercava.
+        // The top result can also be a track or a video to play: then it
+        // has a watchEndpoint and not a browseEndpoint, and before it was
+        // thrown away — for "ninja gaiden deko" it was exactly the video
+        // being searched for.
         final watched = _cardTrack(card as Map);
         if (watched != null) {
           if (watched.isVideo) {
@@ -391,10 +393,10 @@ class YouTubeService {
         final browseId =
             r['navigationEndpoint']?['browseEndpoint']?['browseId'] as String?;
 
-        // Il tipo arriva tradotto: con hl='en' e' "Song", non "Brano".
-        // Si accettano entrambe le lingue perche' costa niente e una
-        // risposta in italiano — una cache, un ripiego — non deve far
-        // sparire in silenzio meta' dei risultati.
+        // The type arrives translated: with hl='en' it's "Song", not "Brano".
+        // Both languages are accepted because it costs nothing and an
+        // answer in Italian — a cache, a fallback — must not silently make
+        // half the results disappear.
         if ((typeLower.contains('song') || typeLower.contains('brano')) &&
             videoId != null) {
           // Second column is "Brano • Artista • Album • Anno": each run may
@@ -479,10 +481,10 @@ class YouTubeService {
       }
     }
 
-    // Prima quelli della ricerca di tutto, nel suo ordine, poi gli altri
-    // del filtro; uno solo per id.
-    // Quelli gia' presenti prendono dal filtro la durata, che la ricerca
-    // di tutto non scrive.
+    // First those from the search for everything, in its order, then the
+    // others from the filter; only one per id.
+    // Those already present take the duration from the filter, which the
+    // search for everything doesn't write.
     final at = {for (final (i, v) in videos.indexed) v.id: i};
     for (final v in await moreVideos) {
       final i = at[v.id];
@@ -497,8 +499,9 @@ class YouTubeService {
       videos.add(v);
     }
 
-    // Non vestiti da canzone come gli altri (vedi [_seen]): qui si cercava
-    // proprio il video, e nella fila dei video deve restare lui.
+    // Not dressed as songs like the others (see [_seen]): here the video
+    // itself was being searched for, and it must stay itself in the row of
+    // videos.
     if (videos.isNotEmpty) {
       unawaited(_onTracksSeen?.call(videos) ?? Future.value());
     }
@@ -512,10 +515,10 @@ class YouTubeService {
     );
   }
 
-  /// Quanti video mostra la ricerca: una fila che scorre, non una pagina.
+  /// How many videos the search shows: a scrolling row, not a page.
   static const _maxSearchVideos = 12;
 
-  /// I video per [query], dal filtro "Videos" di YouTube Music.
+  /// The videos for [query], from YouTube Music's "Videos" filter.
   Future<List<Track>> searchVideos(String query) async {
     final data = await _post(_musicSearchUrl, {
       'context': _context,
@@ -547,10 +550,10 @@ class YouTubeService {
     return out;
   }
 
-  /// Una riga video: il titolo nella prima colonna, nella seconda il
-  /// canale (o l'artista, per i videoclip ufficiali), le visualizzazioni e
-  /// la durata — "Video • De'Ko • 153K views" nella ricerca di tutto,
-  /// "De'Ko • 153K views • 2:08" col filtro.
+  /// A video row: the title in the first column, in the second the channel
+  /// (or the artist, for official music videos), the views and the
+  /// duration — "Video • De'Ko • 153K views" in the search for everything,
+  /// "De'Ko • 153K views • 2:08" with the filter.
   Track? _videoRow(Map r, String videoId) {
     final title = _flexText(r, 0);
     if (title == null || title.trim().isEmpty) return null;
@@ -572,8 +575,8 @@ class YouTubeService {
     );
   }
 
-  /// Il brano o il video del riquadro del risultato principale, se e' uno
-  /// da suonare e non un artista o un album da aprire.
+  /// The track or video of the top result card, if it's one to play and not
+  /// an artist or an album to open.
   Track? _cardTrack(Map card) {
     final watch = card['onTap']?['watchEndpoint'] as Map?;
     final videoId = watch?['videoId'] as String?;
@@ -613,9 +616,9 @@ class YouTubeService {
     );
   }
 
-  /// Un [Track] video dai pezzi di testo sotto il titolo: la parola "Video"
-  /// e i punti si saltano, il primo nome (con la sua pagina, se ce l'ha) e'
-  /// chi l'ha pubblicato, poi visualizzazioni e durata.
+  /// A video [Track] from the text pieces under the title: the word "Video"
+  /// and the dots are skipped, the first name (with its page, if it has
+  /// one) is who published it, then views and duration.
   Track? _videoTrack(
     String videoId, {
     required String title,
@@ -623,9 +626,9 @@ class YouTubeService {
     String? thumbnail,
     bool explicit = false,
 
-    /// Un videoclip ufficiale: chi l'ha pubblicato e' l'artista, e la sua
-    /// pagina si apre. Il canale di chi ha caricato un video qualunque non
-    /// e' una pagina d'artista.
+    /// An official music video: whoever published it is the artist, and
+    /// their page opens. The channel of someone who uploaded any random
+    /// video isn't an artist page.
     bool official = false,
   }) {
     String? author, artistId, views;
@@ -670,81 +673,82 @@ class YouTubeService {
   }
 
   // ---------------------------------------------------------------------
-  // La canzone, non il videoclip
-  // ---------------------------------------------------------------------
+  // The song, not the music video
 
-  /// Il filtro "Songs" della ricerca: solo brani, niente video.
+  /// The search's "Songs" filter: only tracks, no videos.
   static const _songsFilter = 'EgWKAQIIAWoKEAkQBRAKEAMQBA==';
 
-  /// Il filtro "Videos" della ricerca di YouTube Music: lo stesso schema di
-  /// quello delle canzoni, verificato su una richiesta vera.
+  /// YouTube Music's search "Videos" filter: the same schema as the songs
+  /// one, verified on a real request.
   static const _videosFilter = 'EgWKAQIQAWoKEAkQChAFEAMQBA==';
 
-  /// Per ogni id gia' controllato, l'id da cui prendere l'audio: lui stesso
-  /// se e' una canzone, la sua versione canzone se e' un videoclip.
+  /// For each id already checked, the id to take the audio from: itself if
+  /// it's a song, its song version if it's a music video.
   final Map<String, String> _audioIds = {};
 
-  /// Per ogni videoclip con una versione canzone, i dati di quella: titolo,
-  /// interpreti, copertina, album, durata. Con l'id del videoclip, cosi' si
-  /// possono stendere sopra il brano salvato senza che cambi identita'.
+  /// For each music video with a song version, that version's data: title,
+  /// performers, cover, album, duration. With the music video's id, so they
+  /// can be laid over the saved track without it changing identity.
   final Map<String, Track> _songs = {};
 
   final Map<String, Future<String>> _audioIdsInflight = {};
   final Future<void> Function(String id, String audioId, Track? song)?
   _onAudioIdResolved;
 
-  /// L'id dell'audio gia' noto, senza chiedere niente alla rete.
+  /// The already known audio id, without asking the network anything.
   String knownAudioId(String videoId) => _audioIds[videoId] ?? videoId;
 
-  /// [track] vestito da canzone, se e' un videoclip gia' riconosciuto.
+  /// [track] dressed as a song, if it's an already recognized music video.
   ///
-  /// Non solo l'audio: anche titolo e copertina. "Sfera Ebbasta - Lontano
-  /// (Official Video)" con un fotogramma tagliato a quadrato diventa
-  /// "Lontano" con la copertina del disco — e la durata vera, che e' quella
-  /// dell'audio che suonera'.
+  /// Not just the audio: title and cover too. "Sfera Ebbasta - Lontano
+  /// (Official Video)" with a frame cropped to a square becomes "Lontano"
+  /// with the record's cover — and the real duration, which is that of the
+  /// audio that will play.
   Track dressed(Track track) {
     final song = _songs[track.id];
     return song == null ? track : track.refreshedFrom(song);
   }
 
-  /// La versione canzone di [track], cercandola se non la si conosce.
+  /// The song version of [track], searching for it if it isn't known.
   ///
-  /// Nulla se non e' un videoclip, o se una canzone uguale non c'e'. Per la
-  /// pulizia della libreria: un brano gia' controllato non costa niente.
+  /// Nothing if it isn't a music video, or if no equal song exists. For
+  /// library cleanup: an already checked track costs nothing.
   Future<Track?> songVersionFor(Track track) async {
     if (_songs[track.id] != null) return dressed(track);
     final known = _audioIds[track.id];
     if (known == track.id) return null;
-    // Un abbinamento ricordato prima che si salvassero anche i dati della
-    // canzone: si rifa', una volta, per averli.
+    // A match remembered before the song's data was saved too: it's redone,
+    // once, to get them.
     if (known != null) _audioIds.remove(track.id);
     await audioIdFor(track.id);
     return _songs[track.id] == null ? null : dressed(track);
   }
 
-  /// Da dove prendere l'audio di [videoId].
+  /// Where to take the audio of [videoId] from.
   ///
-  /// YouTube Music ha due versioni di quasi ogni brano: la canzone (ATV,
-  /// l'audio del disco) e il video — il videoclip (OMV) o il caricamento di
-  /// un canale (UGC, i vari "Official Audio") — con intro, scene parlate ed
-  /// effetti che sul disco non ci sono. Grafici, playlist degli utenti e
-  /// radio portano spesso il video: "Romeo" di PinkPantheress nei preferiti
-  /// era "Romeo (Official Video)". L'app web lo risolve con lo switch
-  /// Song/Video, ma la controparte arriva solo a chi ha fatto l'accesso:
-  /// qui la si cerca fra i brani con lo stesso titolo e artista.
+  /// YouTube Music has two versions of almost every track: the song (ATV,
+  /// the record's audio) and the video — the music video (OMV) or a
+  /// channel's upload (UGC, the various "Official Audio") — with intros,
+  /// spoken scenes and effects that aren't on the record. Charts, user
+  /// playlists and radios often carry the video: PinkPantheress's "Romeo"
+  /// in favorites was "Romeo (Official Video)". The web app resolves it
+  /// with the Song/Video switch, but the counterpart only reaches those
+  /// who are signed in: here it's searched among the tracks with the same
+  /// title and artist.
   ///
-  /// L'id del brano non cambia: preferiti, playlist e statistiche restano
-  /// suoi, cambia solo da dove arriva il suono. Se qualcosa va storto si
-  /// suona quello che c'e', come prima; e solo le risposte certe si
-  /// ricordano, cosi' un errore di rete non resta scritto per sempre.
+  /// The track's id doesn't change: favorites, playlists and statistics
+  /// stay its own, only where the sound comes from changes. If something
+  /// goes wrong, what's there is played, as before; and only certain
+  /// answers are remembered, so a network error doesn't stay written
+  /// forever.
   Future<String> audioIdFor(String videoId) {
     final known = _audioIds[videoId];
     if (known != null) return Future.value(known);
     return _audioIdsInflight[videoId] ??= _lookupAudioId(videoId)
         .timeout(const Duration(seconds: 6), onTimeout: () => videoId)
-        // Graffe, non freccia: la freccia restituirebbe il valore rimosso,
-        // cioe' questa stessa future, e whenComplete la aspetterebbe —
-        // una future che aspetta se stessa non finisce mai.
+        // Braces, not an arrow: the arrow would return the removed value,
+        // i.e. this very future, and whenComplete would wait for it —
+        // a future waiting for itself never finishes.
         .whenComplete(() {
           _audioIdsInflight.remove(videoId);
         });
@@ -778,20 +782,20 @@ class YouTubeService {
       final artist =
           (byline?['runs'] as List?)?.first?['text'] as String? ?? '';
       final song = await _songVersionOf(title, artist);
-      developer.log('Video $videoId "$title" -> canzone ${song?.id ?? '-'}');
+      developer.log('Video $videoId "$title" -> song ${song?.id ?? '-'}');
       if (song == null) {
         await _rememberAudioId(videoId, videoId, null);
         return videoId;
       }
-      // I dati della canzone, ma con l'id del video: e' quello che hanno
-      // i brani salvati, ed e' quello che deve restare.
+      // The song's data, but with the video's id: that's what the saved
+      // tracks have, and it's what must stay.
       final dressing = song.copyWith(id: videoId);
       await _rememberAudioId(videoId, song.id, dressing);
-      // Le copie salvate si rivestono subito, non al prossimo avvio.
+      // The saved copies are redressed right away, not at the next launch.
       unawaited(_onTracksSeen?.call([dressing]) ?? Future.value());
       return song.id;
     } catch (e) {
-      developer.log('Versione canzone non trovata per $videoId: $e');
+      developer.log('Song version not found for $videoId: $e');
       return videoId;
     }
   }
@@ -810,9 +814,9 @@ class YouTubeService {
     return picked == null ? null : rows[picked];
   }
 
-  /// Il brano di YouTube Music che corrisponde a uno di un altro catalogo,
-  /// per importare una libreria (Apple Music): null se non c'e' con
-  /// sicurezza. Vedi [pickCatalogSong] per cosa conta come "lo stesso".
+  /// The YouTube Music track matching one from another catalog, for
+  /// importing a library (Apple Music): null if there isn't one with
+  /// certainty. See [pickCatalogSong] for what counts as "the same".
   Future<Track?> findCatalogSong(
     String title,
     String artist, {
@@ -829,14 +833,14 @@ class YouTubeService {
     return picked == null ? null : rows[picked];
   }
 
-  /// Le canzoni di una ricerca col filtro Songs, nell'ordine di YouTube
-  /// Music: per scegliere a mano quando il confronto automatico non basta.
+  /// The songs of a search with the Songs filter, in YouTube Music's order:
+  /// for picking by hand when the automatic comparison isn't enough.
   Future<List<Track>> searchSongs(String query) async {
     final (candidates, rows) = await _searchSongs(query);
     return [for (final c in candidates) rows[c.id]!];
   }
 
-  /// Le righe "canzone" di una ricerca col filtro Songs.
+  /// The "song" rows of a search with the Songs filter.
   Future<(List<SongCandidate>, Map<String, Track>)> _searchSongs(
     String query,
   ) async {
@@ -873,12 +877,12 @@ class YouTubeService {
     return (candidates, rows);
   }
 
-  /// Il titolo senza gli ospiti: "After the Storm (feat. Tyler, The
-  /// Creator)" diventa "After the Storm".
+  /// The title without the guests: "After the Storm (feat. Tyler, The
+  /// Creator)" becomes "After the Storm".
   ///
-  /// Apple li scrive nel titolo, YouTube Music spesso solo fra gli
-  /// interpreti: confrontando i titoli interi lo stesso brano non si
-  /// riconoscerebbe.
+  /// Apple writes them in the title, YouTube Music often only among the
+  /// performers: comparing the full titles the same track wouldn't be
+  /// recognized.
   static String stripFeaturing(String title) => title
       .replaceAll(
         RegExp(
@@ -890,18 +894,19 @@ class YouTubeService {
       .replaceAll(RegExp(r'\s+(feat\.?|ft\.?)\s.*$', caseSensitive: false), '')
       .trim();
 
-  /// Il primo interprete: "Yeat & BNYX®" -> "Yeat".
+  /// The first performer: "Yeat & BNYX®" -> "Yeat".
   static String primaryArtist(String artist) => artist
       .split(RegExp(r'\s*(?:,|&|\bx\b|\bfeat\.?|\bwith\b)\s*'))
       .first
       .trim();
 
-  /// Quale candidato e' lo stesso brano di un altro catalogo.
+  /// Which candidate is the same track as one from another catalog.
   ///
-  /// Stesso titolo (senza ospiti ne' edizioni come "Radio Edit"), stesso
-  /// primo interprete, e — quando entrambi la dicono — durata entro
-  /// [tolerance]: e' la durata a scartare live, versioni estese e remix
-  /// con lo stesso nome. Prima il titolo esatto, poi quello senza edizione.
+  /// Same title (without guests or editions like "Radio Edit"), same first
+  /// performer, and — when both state it — duration within [tolerance]:
+  /// the duration is what rules out live, extended versions and remixes
+  /// with the same name. The exact title first, then the one without
+  /// edition.
   static String? pickCatalogSong(
     String title,
     String artist,
@@ -918,9 +923,10 @@ class YouTubeService {
       for (final (:candidate, duration: d) in candidates) {
         final key = songTitleKey(stripFeaturing(candidate.title), loose: loose);
         if (key != want) continue;
-        // In tutti e due i versi: "Marina and The Diamonds" su Apple e'
-        // "MARINA" su YouTube Music, lo stesso artista rinominato. Il verso
-        // inverso vale solo per nomi non cortissimi, e la durata controlla.
+        // Both ways: "Marina and The Diamonds" on Apple is "MARINA" on
+        // YouTube Music, the same artist renamed. The reverse direction
+        // only holds for names that aren't very short, and the duration
+        // checks.
         final theirs = _plain(primaryArtist(candidate.artists));
         final sameArtist =
             who.isEmpty ||
@@ -934,8 +940,8 @@ class YouTubeService {
     return null;
   }
 
-  /// Una riga della ricerca "Songs": "Titolo" e sotto
-  /// "Interpreti • Album • 2:35", ogni nome col suo collegamento.
+  /// A "Songs" search row: "Title" and below it
+  /// "Performers • Album • 2:35", each name with its link.
   Track _songRow(Map r, String id) {
     final flex = r['flexColumns'] as List? ?? const [];
     final runs = flex.length > 1
@@ -944,8 +950,8 @@ class YouTubeService {
                 as Map)['musicResponsiveListItemFlexColumnRenderer']?['text'],
           )
         : const <dynamic>[];
-    // I pezzi separati da " • ": il primo sono gli interpreti (anche piu'
-    // run, "A & B"), poi l'album, per ultima la durata.
+    // The pieces separated by " • ": the first is the performers (also
+    // several runs, "A & B"), then the album, last the duration.
     final parts = <List<Map>>[[]];
     for (final run in runs) {
       final m = run as Map;
@@ -994,33 +1000,33 @@ class YouTubeService {
   static const _ugc = 'MUSIC_VIDEO_TYPE_UGC';
   static const _atv = 'MUSIC_VIDEO_TYPE_ATV';
 
-  /// Il tipo di una riga di lista, dal pulsante play sulla copertina.
+  /// The type of a list row, from the play button on the cover.
   String? _musicVideoType(Map r) =>
       r['overlay']?['musicItemThumbnailOverlayRenderer']?['content']?['musicPlayButtonRenderer']?['playNavigationEndpoint']?['watchEndpoint']?['watchEndpointMusicSupportedConfigs']?['watchEndpointMusicConfig']?['musicVideoType']
           as String?;
 
-  /// Una riga che si dichiara canzone non ha bisogno di controlli: lo si
-  /// segna subito, e il suo primo play non costa nessuna richiesta.
+  /// A row that declares itself a song needs no checks: it's marked right
+  /// away, and its first play costs no request.
   void _noteIfSong(Map r, String videoId) {
     if (_musicVideoType(r) == _atv)
       _audioIds.putIfAbsent(videoId, () => videoId);
   }
 
-  /// La canzone che corrisponde al videoclip, fra i risultati di ricerca.
+  /// The song matching the music video, among the search results.
   ///
-  /// Lo stesso titolo, tolto cio' che descrive il video, e lo stesso
-  /// artista. Uguale e non "simile": "Romeo + Rachel Chinouriri" e' un
-  /// altro brano, e suonare la versione sbagliata sarebbe peggio del video.
+  /// The same title, minus what describes the video, and the same artist.
+  /// Equal and not "similar": "Romeo + Rachel Chinouriri" is another
+  /// track, and playing the wrong version would be worse than the video.
   static String? pickSongVersion(
     String videoTitle,
     String artist,
     List<SongCandidate> candidates,
   ) {
     final who = _plain(artist);
-    // Prima il titolo identico; solo se non c'e', la stessa canzone in una
-    // sua edizione — "Vento di passione (Radio edit)" di Mina, che del
-    // videoclip ha perfino la durata. Nell'ordine inverso, dove ci sono
-    // sia "Romeo" sia "Romeo (Radio Edit)", vincerebbe quella tagliata.
+    // First the identical title; only if there isn't one, the same song in
+    // an edition of it — "Vento di passione (Radio edit)" by Mina, which has
+    // even the music video's duration. In the reverse order, where there
+    // are both "Romeo" and "Romeo (Radio Edit)", the cut one would win.
     for (final loose in [false, true]) {
       final want = songTitleKey(videoTitle, artist: artist, loose: loose);
       for (final c in candidates) {
@@ -1034,12 +1040,12 @@ class YouTubeService {
     return null;
   }
 
-  /// Il titolo senza cio' che descrive il video: "(Official Video)",
-  /// "[4K]", "Lyric Video", e il nome dell'artista davanti quando il
-  /// canale lo scrive come "Artista - Titolo".
+  /// The title without what describes the video: "(Official Video)",
+  /// "[4K]", "Lyric Video", and the artist's name in front when the
+  /// channel writes it as "Artist - Title".
   ///
-  /// Con [raw] resta leggibile, per la ricerca; senza, e' ridotto a lettere
-  /// e cifre minuscole, per il confronto.
+  /// With [raw] it stays readable, for search; without, it's reduced to
+  /// lowercase letters and digits, for comparison.
   static String songTitleKey(
     String title, {
     String artist = '',
@@ -1053,9 +1059,9 @@ class YouTubeService {
       ),
       '',
     );
-    // Con [loose] cade anche l'edizione: e' la stessa canzone, accorciata
-    // per la radio o presa dal singolo. Non "remix", "live", "sped up":
-    // quelle sono un'altra cosa da sentire.
+    // With [loose] the edition drops too: it's the same song, shortened for
+    // radio or taken from the single. Not "remix", "live", "sped up":
+    // those are something else to listen to.
     if (loose) {
       t = t.replaceAll(
         RegExp(
@@ -1116,7 +1122,7 @@ class YouTubeService {
               await _onDurationResolved?.call(t.id, d);
             }
           } catch (e) {
-            developer.log('Durata non disponibile per ${t.id}: $e');
+            developer.log('Duration not available for ${t.id}: $e');
           }
         }),
       );
@@ -1124,8 +1130,8 @@ class YouTubeService {
         await Future.delayed(const Duration(milliseconds: 350));
       }
     }
-    // Unico punto di uscita di ricerca, brani dell'artista e coda radio:
-    // segnalarli qui li copre tutti e tre.
+    // Single exit point of search, artist tracks and radio queue: reporting
+    // them here covers all three.
     return _seen(
       tracks.map((t) {
         final d = _durationCache[t.id];
@@ -1134,18 +1140,18 @@ class YouTubeService {
     );
   }
 
-  /// Finds REPLACEMENT videoIds for [track]: Google flagga i singoli
-  /// videoId (serve solo ~1 MiB oppure 403 da byte 0) in modo VARYING e
-  /// temporaneo; ogni brano ha pero' quasi sempre altre copie (album,
-  /// audio-only, video ufficiali...) alcune delle quali servono l'intero
-  /// stream. Misurato sul campo: la stessa canzone (anche lo stesso
-  /// artista) ha copie INTEGRE e copie TAGLIATE contemporaneamente.
+  /// Finds REPLACEMENT videoIds for [track]: Google flags individual
+  /// videoIds (serves only ~1 MiB or a 403 from byte 0) in a VARYING and
+  /// temporary way; each track however almost always has other copies
+  /// (album, audio-only, official videos...) some of which serve the whole
+  /// stream. Measured in the field: the same song (even the same
+  /// artist) has WHOLE copies and CUT copies at the same time.
   Future<List<Track>> alternateVideos(Track track) async {
     try {
       final sections = await search('${track.author} ${track.title}');
       return sections.songs.where((t) => t.id != track.id).take(4).toList();
     } catch (e) {
-      developer.log('ALTERNATE errore per ${track.title}: $e');
+      developer.log('ALTERNATE error for ${track.title}: $e');
       return const [];
     }
   }
@@ -1194,8 +1200,8 @@ class YouTubeService {
     final name = _runsText(header?['title']);
     final thumbUrl = _thumbUrl(header?['thumbnail']);
 
-    // "49,7 Mln ascoltatori mensili": e' l'unico numero che dice quanto e'
-    // grande un artista, e ce l'abbiamo gia' in mano.
+    // "49,7 Mln ascoltatori mensili": it's the only number that says how
+    // big an artist is, and we already have it at hand.
     final monthlyListeners = _runsText(header?['monthlyListenerCount']);
 
     final sections = _sections(data);
@@ -1233,12 +1239,12 @@ class YouTubeService {
             Track(
               id: videoId,
               title: _cleanTitle(_flexText(r, 0)),
-              // La colonna 1 nomina davvero chi suona, ospiti compresi; il
-              // nome della pagina li perdeva tutti tranne il principale.
+              // Column 1 really names who plays, guests included; the
+              // page's name lost all of them except the main one.
               author: _flexTextFull(r, 1) ?? name ?? 'Unknown',
               duration: _parseDuration(durText),
-              // La copertina della riga, non il fotogramma del video: qui
-              // ogni brano viene da un disco diverso, quindi ce l'ha propria.
+              // The row's cover, not the video's frame: here every track
+              // comes from a different record, so it has its own.
               thumbnailUrl:
                   _itemThumb(r) ??
                   'https://img.youtube.com/vi/$videoId/hqdefault.jpg',
@@ -1259,9 +1265,9 @@ class YouTubeService {
       );
       final items = carousel['contents'] as List? ?? const [];
       final cards = <AlbumCard>[];
-      // Il tipo di pagina a cui puntano le schede, non il titolo della
-      // sezione: "Ai fan potrebbe anche piacere" cambia con la lingua,
-      // mentre MUSIC_PAGE_TYPE_ARTIST no.
+      // The page type the cards point to, not the section's title:
+      // "Ai fan potrebbe anche piacere" changes with the language, while
+      // MUSIC_PAGE_TYPE_ARTIST doesn't.
       var pageType = '';
       for (final item in items) {
         final row = (item as Map)['musicTwoRowItemRenderer'];
@@ -1290,10 +1296,10 @@ class YouTubeService {
       } else if (lower.contains('album')) {
         albums.addAll(cards);
         albumsMore ??= _moreLink(header, carTitle ?? 'Albums');
-        // Niente confronto su 'ep' nudo: serviva quando la sezione si
-        // chiamava "Singoli ed EP", ma entrambe le lingue dicono gia'
-        // "single"/"singol", e in inglese due lettere cosi' comuni
-        // pescherebbero titoli di sezione che non c'entrano.
+        // No comparison on a bare 'ep': it was needed when the section
+        // was called "Singoli ed EP", but both languages already say
+        // "single"/"singol", and in English two letters so common would
+        // catch section titles that have nothing to do with it.
       } else if (lower.contains('single') || lower.contains('singol')) {
         singles.addAll(cards);
         singlesMore ??= _moreLink(header, carTitle ?? 'Singles');
@@ -1324,11 +1330,11 @@ class YouTubeService {
   /// Finds the album containing [videoId] by browsing the artist's albums.
   /// Returns (browseId, title) or null if not found.
   Future<(String, String)?> getAlbumForSong(String videoId) async {
-    // Prima si scaricava la pagina dell'artista e poi OGNI suo album e
-    // singolo, cercando il brano dentro ciascuno: decine di richieste, e
-    // impossibile senza un artistId — che i brani della radio non hanno,
-    // ed e' il motivo per cui li' l'album non compariva mai. La coda
-    // watch-next porta gia' il collegamento nel byline del brano stesso.
+    // Before, the artist's page was downloaded and then EVERY album and
+    // single of theirs, looking for the track inside each: dozens of
+    // requests, and impossible without an artistId — which radio tracks
+    // don't have, and that's why the album never showed up there. The
+    // watch-next queue already carries the link in the track's own byline.
     try {
       final data = await _post(_nextUrl, {
         'context': _context,
@@ -1350,19 +1356,19 @@ class YouTubeService {
         return _albumFromByline(r['longBylineText']);
       }
     } catch (e) {
-      developer.log('getAlbumForSong fallito: $e');
+      developer.log('getAlbumForSong failed: $e');
     }
     return null;
   }
 
   /// Fetches an album page with its track list.
-  /// Il giorno in cui e' uscito un album o un singolo.
+  /// The day an album or a single was released.
   ///
-  /// La pagina artista da' al massimo l'anno, e ai singoli nemmeno quello.
-  /// La data esatta c'e' nel brano: la pubblicazione del suo primo pezzo
-  /// sul canale dell'artista, che e' il giorno dell'uscita. Due richieste —
-  /// la pagina del disco e il player del primo brano — quindi chi la usa
-  /// la conserva.
+  /// The artist page gives the year at most, and for singles not even
+  /// that. The exact date is in the track: the publication of its first
+  /// piece on the artist's channel, which is the release day. Two
+  /// requests — the record's page and the first track's player — so
+  /// whoever uses it keeps it.
   Future<DateTime?> releaseDateOf(String albumBrowseId) async {
     final album = await getAlbumPage(albumBrowseId);
     final first = album.tracks.firstOrNull;
@@ -1396,9 +1402,9 @@ class YouTubeService {
     final headerSec =
         data['contents']?['twoColumnBrowseResultsRenderer']?['tabs']?[0]?['tabRenderer']?['content']?['sectionListRenderer']?['contents']?[0]?['musicResponsiveHeaderRenderer'];
     final subtitle = _runsJoined(headerSec?['subtitle']);
-    // "14 brani • 1 ora e 1 minuto": la durata totale c'e' gia', scritta e
-    // tradotta da YouTube Music. Mostravamo solo il conteggio dei brani,
-    // che e' la meta' meno interessante delle due.
+    // "14 brani • 1 ora e 1 minuto": the total duration is already there,
+    // written and translated by YouTube Music. We only showed the track
+    // count, which is the less interesting half of the two.
     final secondLine = _runsJoined(headerSec?['secondSubtitle']);
     String? year;
     String? kind;
@@ -1418,13 +1424,13 @@ class YouTubeService {
       shelf,
       fallbackArtist: artist,
       artistId: null,
-      // Ogni traccia del disco ha la copertina del disco.
+      // Every track of the record has the record's cover.
       fallbackThumb: thumbUrl.isEmpty ? null : thumbUrl,
     );
 
-    // L'id dell'artista, quando il byline lo collega: con questo il nome
-    // sulla pagina dell'album apre la pagina giusta invece di doverla
-    // cercare per nome.
+    // The artist's id, when the byline links it: with this the name on the
+    // album page opens the right page instead of having to search for it
+    // by name.
     final artistLink =
         _artistFromByline(headerSec?['subtitle']) ??
         _artistFromByline(headerSec?['straplineTextOne']);
@@ -1443,11 +1449,11 @@ class YouTubeService {
     );
   }
 
-  /// Gli scaffali in fondo alla pagina di un album, dovunque stiano.
+  /// The shelves at the bottom of an album page, wherever they are.
   ///
-  /// Si cercano in tutta la risposta e non a un percorso fisso: la pagina
-  /// album e' a due colonne, e gli scaffali stanno nella seconda, dietro
-  /// l'elenco dei brani.
+  /// They're searched in the whole response and not at a fixed path: the
+  /// album page has two columns, and the shelves are in the second one,
+  /// behind the track list.
   List<(String, List<AlbumCard>)> _albumShelves(Map<String, dynamic> data) {
     final out = <(String, List<AlbumCard>)>[];
     void visit(dynamic node) {
@@ -1518,12 +1524,12 @@ class YouTubeService {
   Future<List<Track>> getUpNext(String videoId, {String? artist}) async {
     final tracks = <Track>[];
     try {
-      // Il solo videoId non basta: l'endpoint `next` restituisce la coda
-      // solo se gli si chiede esplicitamente la radio costruita attorno a
-      // quel brano. Senza playlistId tornava vuoto e scattava sempre il
-      // ripiego, che cerca per nome dell'artista — ed e' il motivo per cui
-      // fra i "suggeriti" comparivano brani con lo stesso TITOLO di artisti
-      // diversi invece di brani affini.
+      // The videoId alone isn't enough: the `next` endpoint returns the
+      // queue only if explicitly asked for the radio built around that
+      // track. Without a playlistId it came back empty and the fallback
+      // always kicked in, which searches by artist name — and that's why
+      // among the "suggested" there were tracks with the same TITLE by
+      // different artists instead of related tracks.
       final data = await _post(_nextUrl, {
         'context': _context,
         'videoId': videoId,
@@ -1537,10 +1543,10 @@ class YouTubeService {
               as List? ??
           const [];
       for (final item in contents) {
-        // Guardia per SINGOLO elemento. Prima il try avvolgeva l'intero
-        // ciclo: bastava una voce con un campo in un formato inatteso per
-        // far abortire il parsing e restituire solo i brani gia' accumulati.
-        // La radio ne manda 50 e ne arrivava uno.
+        // Guard for each SINGLE item. Before, the try wrapped the whole loop:
+        // a single entry with a field in an unexpected format was enough to
+        // abort the parsing and return only the tracks already accumulated.
+        // The radio sends 50 and only one arrived.
         try {
           final r = (item as Map)['playlistPanelVideoRenderer'];
           if (r == null) continue;
@@ -1553,11 +1559,12 @@ class YouTubeService {
           final thumb = thumbs is List && thumbs.isNotEmpty
               ? (thumbs.last as Map)['url'] as String?
               : null;
-          // Durata: il pannello watch-next espone lengthSeconds (int) oppure
-          // un testo "3:32" in timeText/lengthText. Senza, resta --:--.
-          // Qui il pannello non manda `lengthSeconds`: la durata arriva come
-          // `lengthText`, che e' un nodo di testo InnerTube (runs/simpleText),
-          // non una stringa. Il cast diretto a String lanciava.
+          // Duration: the watch-next panel exposes lengthSeconds (int) or
+          // a "3:32" text in timeText/lengthText. Without it, it stays --:--.
+          // Here the panel doesn't send `lengthSeconds`: the duration
+          // arrives as `lengthText`, which is an InnerTube text node
+          // (runs/simpleText), not a string. The direct cast to String
+          // threw.
           Duration? dur;
           final lenSec = r['lengthSeconds'];
           if (lenSec is num && lenSec > 0) {
@@ -1567,8 +1574,8 @@ class YouTubeService {
               _plainText(r['lengthText']) ?? _plainText(r['timeText']),
             );
           }
-          // L'album e' gia' qui dentro: prenderlo adesso evita di doverlo
-          // cercare dopo con una richiesta in piu'.
+          // The album is already in here: taking it now avoids having to
+          // search for it later with an extra request.
           final album = _albumFromByline(r['longBylineText']);
           tracks.add(
             Track(
@@ -1584,21 +1591,21 @@ class YouTubeService {
             ),
           );
         } catch (e) {
-          developer.log('getUpNext: elemento ignorato: $e');
+          developer.log('getUpNext: item skipped: $e');
         }
       }
     } catch (e) {
-      developer.log('getUpNext queue fallito: $e');
+      developer.log('getUpNext queue failed: $e');
     }
 
     // Fallback: songs by the same artist.
     if (tracks.isEmpty && artist != null && artist.trim().isNotEmpty) {
       try {
-        developer.log('getUpNext: coda vuota, ripiego sulla ricerca artista');
+        developer.log('getUpNext: empty queue, falling back to artist search');
         final name = artist.trim().toLowerCase();
         final byArtist = (await search(artist.trim())).songs;
-        // Si tengono solo i brani DI quell'artista. Senza filtro la ricerca
-        // restituiva qualunque cosa avesse un titolo simile al suo nome.
+        // Only the tracks BY that artist are kept. Without the filter the
+        // search returned anything with a title similar to their name.
         final own = byArtist.where(
           (t) => t.id != videoId && t.author.toLowerCase().contains(name),
         );
@@ -1606,11 +1613,11 @@ class YouTubeService {
           own.isNotEmpty ? own : byArtist.where((t) => t.id != videoId),
         );
       } catch (e) {
-        developer.log('getUpNext search fallito: $e');
+        developer.log('getUpNext search failed: $e');
       }
     }
-    // Shyness guardia: anche se lengthSeconds è assente, riempi le durate
-    // mancanti in background dal video page (stesso percorso di search/favorites).
+    // Safety guard: even if lengthSeconds is missing, fill in the missing
+    // durations in the background from the video page (same path as search/favorites).
     return enrichDurations(tracks);
   }
 
@@ -1631,12 +1638,12 @@ class YouTubeService {
       final lrc = await _lrclibLyrics(title: title, artist: artist);
       if (lrc != null) return lrc;
     } catch (e) {
-      developer.log('LRCLIB fallito: $e');
+      developer.log('LRCLIB failed: $e');
     }
     try {
       return await _geniusLyrics(title: title, artist: artist);
     } catch (e) {
-      developer.log('Genius fallito: $e');
+      developer.log('Genius failed: $e');
       return null;
     }
   }
@@ -1768,7 +1775,7 @@ class YouTubeService {
       final pre = jsonDecode(jsonText) as Map<String, dynamic>;
       return (pre['songPage']?['lyricsData']?['body']?['html'] as String?);
     } catch (e) {
-      developer.log('Genius preloaded state non decodificabile: $e');
+      developer.log('Genius preloaded state not decodable: $e');
       return null;
     }
   }
@@ -1880,22 +1887,23 @@ class YouTubeService {
   // Helpers
   // ---------------------------------------------------------------------
 
-  /// L'album citato nel byline di un brano, come (browseId, titolo).
+  /// The album cited in a track's byline, as (browseId, title).
   ///
-  /// YouTube Music scrive il byline come "Artista • Album • Anno" e mette il
-  /// collegamento sul pezzo giusto: si riconosce dal pageType dell'endpoint,
-  /// non dalla posizione, che cambia quando un campo manca.
+  /// YouTube Music writes the byline as "Artist • Album • Year" and puts
+  /// the link on the right piece: it's recognized from the endpoint's
+  /// pageType, not from the position, which changes when a field is
+  /// missing.
   (String, String)? _albumFromByline(dynamic node) =>
       _linkFromRuns(node, 'ALBUM');
 
-  /// L'artista collegato in un byline, come (browseId, nome).
+  /// The artist linked in a byline, as (browseId, name).
   (String, String)? _artistFromByline(dynamic node) =>
       _linkFromRuns(node, 'ARTIST');
 
-  /// Il primo run che punta a una pagina del tipo dato.
+  /// The first run that points to a page of the given type.
   ///
-  /// Si riconosce dal pageType dell'endpoint e non dalla posizione, che
-  /// cambia quando un campo manca.
+  /// It's recognized from the endpoint's pageType and not from the
+  /// position, which changes when a field is missing.
   (String, String)? _linkFromRuns(dynamic node, String pageTypeFragment) {
     for (final run in _runs(node)) {
       final endpoint = (run as Map)['navigationEndpoint']?['browseEndpoint'];
@@ -1913,11 +1921,11 @@ class YouTubeService {
     return null;
   }
 
-  /// Le riproduzioni dichiarate da una riga, quando ci sono.
+  /// The plays declared by a row, when there are any.
   ///
-  /// Si cerca la colonna per contenuto e non per indice: nelle playlist la
-  /// terza colonna e' il nome dell'album, e scriverlo al posto di un numero
-  /// sarebbe peggio che non scrivere niente.
+  /// The column is searched by content and not by index: in playlists the
+  /// third column is the album name, and writing it in place of a number
+  /// would be worse than writing nothing.
   static final _playsRe = RegExp(
     r'riprodu|ascolt|visualizzaz|plays|views',
     caseSensitive: false,
@@ -1933,7 +1941,7 @@ class YouTubeService {
     return null;
   }
 
-  /// Il nome dell'album citato in una riga, quando la riga lo porta.
+  /// The album name cited in a row, when the row carries it.
   String? _albumNameFrom(Map r) {
     final flex = r['flexColumns'] as List? ?? const [];
     for (var i = 2; i < flex.length; i++) {
@@ -1945,7 +1953,7 @@ class YouTubeService {
     return null;
   }
 
-  /// Se la riga porta il bollino di contenuto esplicito.
+  /// Whether the row carries the explicit content badge.
   bool _isExplicit(Map r) {
     for (final b in (r['badges'] as List?) ?? const []) {
       final icon =
@@ -1956,12 +1964,12 @@ class YouTubeService {
     return false;
   }
 
-  /// Il titolo pronto da mostrare.
+  /// The title ready to show.
   ///
-  /// Normalizzato qui, dove il brano nasce, e non nei trenta punti che lo
-  /// disegnano: cosi' vale anche per i preferiti salvati, per i metadati
-  /// mandati al sistema e per la ricerca dei testi, che su un titolo
-  /// raddoppiato trovava meno riscontri.
+  /// Normalized here, where the track is born, and not in the thirty
+  /// places that draw it: that way it also applies to saved favorites, to
+  /// the metadata sent to the system and to the lyrics search, which on a
+  /// doubled title found fewer matches.
   String _cleanTitle(String? raw) {
     final t = (raw ?? '').trim();
     if (t.isEmpty) return 'Unknown';
@@ -1983,9 +1991,9 @@ class YouTubeService {
     return jsonDecode(resp.body) as Map<String, dynamic>;
   }
 
-  /// I `params` non sono facoltativi per gusto: le sezioni complete della
-  /// pagina artista non si servono col solo browseId, e senza tornano
-  /// indietro vuote invece di dare errore.
+  /// The `params` aren't optional for fun: the complete sections of the
+  /// artist page aren't served with the browseId alone, and without them
+  /// they come back empty instead of giving an error.
   Future<Map<String, dynamic>> _browse(String browseId, {String? params}) =>
       _post(_browseUrl, {
         'context': _context,
@@ -1993,11 +2001,11 @@ class YouTubeService {
         if (params != null) 'params': params,
       });
 
-  /// Il "mostra tutto" di uno scaffale, quando c'e'.
+  /// The "show all" of a shelf, when there is one.
   ///
-  /// Il bottone sta in due posti diversi a seconda del tipo di scaffale:
-  /// `moreContentButton` sui caroselli di copertine, `bottomEndpoint` sullo
-  /// scaffale dei brani. Sono due nomi per la stessa cosa.
+  /// The button sits in two different places depending on the shelf type:
+  /// `moreContentButton` on cover carousels, `bottomEndpoint` on the
+  /// tracks shelf. They're two names for the same thing.
   SectionLink? _moreLink(dynamic node, String title, {bool songs = false}) {
     final endpoint =
         node?['moreContentButton']?['buttonRenderer']?['navigationEndpoint'] ??
@@ -2013,19 +2021,19 @@ class YouTubeService {
     );
   }
 
-  /// Cosa mostrare a chi apre la ricerca senza aver ancora scritto.
+  /// What to show to someone who opens search without having typed yet.
   ///
-  /// Due richieste, non una: "in tendenza" e le nuove uscite stanno in
-  /// `FEmusic_explore`, le classifiche in `FEmusic_charts`. Partono insieme
-  /// perche' una non dipende dall'altra, e una delle due che fallisce non
-  /// deve portarsi via anche il contenuto dell'altra.
+  /// Two requests, not one: "trending" and the new releases are in
+  /// `FEmusic_explore`, the charts in `FEmusic_charts`. They start together
+  /// because one doesn't depend on the other, and if one of the two fails
+  /// it mustn't take the other's content down with it.
   ///
-  /// Le classifiche del paese escono gia' giuste senza chiedere niente:
-  /// e' il `gl` del contesto a deciderlo. Quelle mondiali invece vogliono
-  /// il paese scelto a mano, e non come `params`: il menu dei paesi e' un
-  /// form, e si compila con `formData.selectedValues`. Il codice del
-  /// mondo e' `ZZ` — sta scritto, in chiaro, dentro la chiave base64
-  /// dell'opzione "Global" del menu, accanto a `IT` di quella italiana.
+  /// The country's charts come out right without asking anything: it's the
+  /// context's `gl` that decides. The worldwide ones instead want the
+  /// country chosen by hand, and not as `params`: the country menu is a
+  /// form, and it's filled in with `formData.selectedValues`. The world
+  /// code is `ZZ` — it's written, in clear, inside the base64 key of the
+  /// menu's "Global" option, next to the `IT` of the Italian one.
   Future<ExplorePage> getExplore() async {
     final results = await Future.wait([
       _browse('FEmusic_explore').catchError((_) => <String, dynamic>{}),
@@ -2038,9 +2046,9 @@ class YouTubeService {
     final charts = <AlbumCard>[];
     final globalCharts = <AlbumCard>[];
 
-    // Si riconoscono dal contenuto, non dal titolo della sezione: "In
-    // tendenza" cambia con la lingua, mentre un videoId o un
-    // MUSIC_PAGE_TYPE_PLAYLIST no. E la lingua l'abbiamo appena cambiata.
+    // They're recognized by content, not by the section's title: "In
+    // tendenza" changes with the language, while a videoId or a
+    // MUSIC_PAGE_TYPE_PLAYLIST doesn't. And we just changed the language.
     for (final section in _sections(results[0])) {
       final items =
           section['musicCarouselShelfRenderer']?['contents'] as List? ??
@@ -2077,11 +2085,11 @@ class YouTubeService {
       }
     }
 
-    // "In tendenza" su YouTube Music sono quasi tutti videoclip: titoli come
-    // "Sfera Ebbasta - Lontano (Official Video)" su un fotogramma. Si
-    // rivestono da canzone i primi, quelli che la pagina mostra, tutti
-    // insieme e con un tetto: una ricerca lenta non deve tenere ferma la
-    // pagina, al peggio quel brano resta com'era.
+    // "In tendenza" on YouTube Music is almost all music videos: titles like
+    // "Sfera Ebbasta - Lontano (Official Video)" over a frame. The first
+    // ones, those the page shows, are redressed as songs, all together and
+    // with a cap: a slow search mustn't hold the page still, at worst that
+    // track stays as it was.
     final withDurations = await enrichDurations(trending);
     final shown = withDurations.take(8).toList();
     final dressedShown = await Future.wait([
@@ -2097,7 +2105,7 @@ class YouTubeService {
     );
   }
 
-  /// Umori e generi, con il loro colore.
+  /// Moods and genres, with their color.
   Future<List<CategoryGroup>> getCategories() async {
     final data = await _browse('FEmusic_moods_and_genres');
     final out = <CategoryGroup>[];
@@ -2131,8 +2139,8 @@ class YouTubeService {
     return out;
   }
 
-  /// Le playlist di una categoria, nelle file in cui YouTube Music le
-  /// raggruppa: "Coffee shop blends", "Unwind + explore".
+  /// The playlists of a category, in the rows YouTube Music groups them
+  /// into: "Coffee shop blends", "Unwind + explore".
   Future<List<(String, List<AlbumCard>)>> getCategory(String params) async {
     final data = await _browse(
       'FEmusic_moods_and_genres_category',
@@ -2160,7 +2168,7 @@ class YouTubeService {
     return out;
   }
 
-  /// Le classifiche di un paese. `ZZ` e' il mondo.
+  /// The charts of a country. `ZZ` is the world.
   Future<Map<String, dynamic>> _charts(String country) => _post(_browseUrl, {
     'context': _context,
     'browseId': 'FEmusic_charts',
@@ -2169,13 +2177,13 @@ class YouTubeService {
     },
   });
 
-  /// Separa l'artista dal conteggio, quando arrivano nella stessa colonna.
+  /// Splits the artist from the count, when they arrive in the same column.
   ///
-  /// Le righe di "in tendenza" scrivono "Geolier • 3,1 Mln views" tutto
-  /// dentro la colonna dell'autore, mentre altrove il conteggio ha una
-  /// colonna sua. Lasciato com'e' finirebbe a schermo come nome
-  /// dell'artista; separato diventa anche un dato che la riga sa gia'
-  /// mostrare.
+  /// The "trending" rows write "Geolier • 3,1 Mln views" all inside the
+  /// author column, while elsewhere the count has a column of its own.
+  /// Left as it is it would end up on screen as the artist's name;
+  /// separated it also becomes a datum the row already knows how to
+  /// show.
   static final _playsTail = RegExp(
     r'^[\d.,]+\s*\S*\s*(?:views|plays|visualizzazioni|riproduzioni)\b',
     caseSensitive: false,
@@ -2192,11 +2200,11 @@ class YouTubeService {
     );
   }
 
-  /// Una scheda, ma solo se punta al tipo di pagina chiesto.
+  /// A card, but only if it points to the requested page type.
   ///
-  /// Il filtro non e' pignoleria: gli scaffali dei video portano schede che
-  /// non hanno nessun browseId — si aprono su un watch endpoint — e
-  /// finirebbero nella griglia come riquadri che non si possono toccare.
+  /// The filter isn't pedantry: video shelves carry cards that have no
+  /// browseId at all — they open on a watch endpoint — and they'd end up
+  /// in the grid as tiles that can't be tapped.
   AlbumCard? _cardFrom(dynamic row, String pageType) {
     final nav = row?['navigationEndpoint']?['browseEndpoint'];
     final id = nav?['browseId'] as String?;
@@ -2214,12 +2222,12 @@ class YouTubeService {
     );
   }
 
-  /// Il sottotitolo di una scheda, intero e con l'artista davanti.
+  /// A card's subtitle, whole and with the artist in front.
   ///
-  /// Si leggeva solo il primo pezzo, e per un disco il primo pezzo e' il
-  /// tipo: le uscite nuove della ricerca dicevano "Single" e basta, senza
-  /// l'artista. YouTube scrive "Single • Elysia Vale"; qui diventa
-  /// "Elysia Vale · Single", perche' chi l'ha fatto e' la cosa che si cerca.
+  /// Only the first piece was read, and for a record the first piece is the
+  /// type: the search's new releases said just "Single", without the
+  /// artist. YouTube writes "Single • Elysia Vale"; here it becomes
+  /// "Elysia Vale · Single", because who made it is the thing you look for.
   static String cardSubtitle(String raw) {
     final parts = raw
         .split('•')
@@ -2234,8 +2242,8 @@ class YouTubeService {
     return parts.join(' · ');
   }
 
-  /// Una sezione completa fatta di copertine: tutti i singoli, tutti gli
-  /// album. Torna una griglia invece di un carosello.
+  /// A complete section made of covers: all the singles, all the albums.
+  /// It comes back as a grid instead of a carousel.
   Future<List<AlbumCard>> getSectionGrid(
     String browseId, {
     String? params,
@@ -2268,11 +2276,11 @@ class YouTubeService {
     return out;
   }
 
-  /// Una sezione completa fatta di brani: i "top songs" per intero.
+  /// A complete section made of tracks: the whole "top songs".
   ///
-  /// Dietro c'e' una playlist, ma non la si puo' passare a
-  /// [getPlaylistPage]: quella legge il layout a due colonne, mentre con i
-  /// `params` la stessa richiesta torna a colonna singola.
+  /// Behind it there's a playlist, but it can't be passed to
+  /// [getPlaylistPage]: that reads the two-column layout, while with
+  /// `params` the same request comes back single-column.
   Future<List<Track>> getSectionSongs(String browseId, {String? params}) async {
     final data = await _browse(browseId, params: params);
     final tracks = <Track>[];
@@ -2352,11 +2360,11 @@ class YouTubeService {
       title: _cleanTitle(_flexText(r, 0)),
       author: artist.isEmpty ? 'Unknown' : artist,
       duration: _parseDuration(durText),
-      // La copertina del brano, poi quella della pagina, e solo per ultimo
-      // il fotogramma del video. Quel fotogramma e' 16:9: ritagliato in un
-      // quadrato mostra una scena del videoclip con le bande nere, non la
-      // copertina — ed era quello che si vedeva in ogni album, perche' li'
-      // le tracce non portano una copertina propria (ce l'ha il disco).
+      // The track's cover, then the page's, and only last the video's
+      // frame. That frame is 16:9: cropped to a square it shows a scene of
+      // the music video with black bands, not the cover — and it was what
+      // you saw in every album, because there the tracks carry no cover of
+      // their own (the record has it).
       thumbnailUrl:
           _itemThumb(r) ??
           fallbackThumb ??
@@ -2377,11 +2385,12 @@ class YouTubeService {
     );
   }
 
-  /// Una colonna letta per intero, non solo il suo primo run.
+  /// A column read whole, not just its first run.
   ///
-  /// Serve per gli interpreti: "Shiva e Kid Yugi" arriva come tre run
-  /// ("Shiva", " e ", "Kid Yugi") perche' i nomi sono collegati uno per uno,
-  /// e prendendo solo il primo di un brano in feat restava un nome solo.
+  /// Needed for performers: "Shiva e Kid Yugi" arrives as three runs
+  /// ("Shiva", " e ", "Kid Yugi") because the names are linked one by
+  /// one, and taking only the first of a track with a feat left just one
+  /// name.
   String? _flexTextFull(Map r, int index) {
     final flex = r['flexColumns'] as List? ?? const [];
     if (flex.length <= index) return null;
@@ -2400,10 +2409,10 @@ class YouTubeService {
   }
 
   /// Extracts the first "text" from a runs node (or null).
-  /// Il testo di un nodo InnerTube, in qualunque delle tre forme in cui
-  /// arriva: stringa nuda, `{runs: [...]}` oppure `{simpleText: ...}`.
-  /// Le tre convivono nella stessa risposta, quindi leggerne una sola
-  /// significa lanciare sulle altre due.
+  /// The text of an InnerTube node, in whichever of the three forms it
+  /// arrives in: bare string, `{runs: [...]}` or `{simpleText: ...}`.
+  /// The three coexist in the same response, so reading only one
+  /// means throwing on the other two.
   String? _plainText(dynamic node) {
     if (node is String) return node;
     final fromRuns = _runsText(node);
@@ -2482,6 +2491,6 @@ class YouTubeService {
   }
 }
 
-/// Un risultato della ricerca "Songs", ridotto a cio' che serve per
-/// riconoscere la versione canzone di un videoclip.
+/// A "Songs" search result, reduced to what's needed to
+/// recognize a music video's song version.
 typedef SongCandidate = ({String id, String title, String artists});

@@ -6,25 +6,25 @@ import 'package:xml/xml.dart';
 
 import 'spotify_api.dart' show SpotifyTrack;
 
-/// Una playlist della libreria Apple Music, coi suoi brani in ordine.
+/// An Apple Music library playlist, with its tracks in order.
 typedef AppleMusicPlaylist = ({
   String id,
   String name,
   List<SpotifyTrack> tracks,
 });
 
-/// La libreria Apple Music da importare: i brani, dal piu' recente, e le
-/// playlist.
+/// The Apple Music library to import: the tracks, most recent first, and the
+/// playlists.
 ///
-/// I brani sono [SpotifyTrack] perche' l'import e' quello di Spotify (vedi
-/// spotify_import.dart): cambia solo da dove si legge. La chiave di ogni
-/// brano e' il suo id persistente di Apple, cosi' lo stesso brano in tre
-/// playlist si cerca una volta sola.
+/// The tracks are [SpotifyTrack] because the import is Spotify's (see
+/// spotify_import.dart): only where it's read from changes. Each
+/// track's key is its Apple persistent id, so the same track in three
+/// playlists is searched only once.
 class AppleMusicLibrary {
   final List<SpotifyTrack> songs;
   final List<AppleMusicPlaylist> playlists;
 
-  /// Da dove viene, detto all'utente: "the Music app", "Library.xml".
+  /// Where it comes from, told to the user: "the Music app", "Library.xml".
   final String origin;
 
   const AppleMusicLibrary({
@@ -36,7 +36,7 @@ class AppleMusicLibrary {
   bool get isEmpty => songs.isEmpty && playlists.isEmpty;
 }
 
-/// Il file non e' una libreria che si sa leggere.
+/// The file isn't a library that can be read.
 class AppleMusicFormatException implements Exception {
   final String message;
 
@@ -46,9 +46,9 @@ class AppleMusicFormatException implements Exception {
   String toString() => message;
 }
 
-/// Legge il file scelto: l'esportazione di Musica o di iTunes ("Esporta
-/// libreria…" o "Esporta playlist…", in XML), o l'elenco JSON del lettore
-/// web che usava il vecchio strumento a riga di comando.
+/// Reads the chosen file: the export from Music or iTunes ("Export
+/// Library…" or "Export Playlist…", in XML), or the JSON list from the
+/// web player that the old command-line tool used.
 AppleMusicLibrary parseAppleMusicFile(String text, {String name = 'file'}) {
   final trimmed = text.trimLeft();
   if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
@@ -62,7 +62,7 @@ AppleMusicLibrary parseAppleMusicFile(String text, {String name = 'file'}) {
 }
 
 // ---------------------------------------------------------------------------
-// L'XML di Musica e iTunes
+// The Music and iTunes XML
 // ---------------------------------------------------------------------------
 
 AppleMusicLibrary _fromPlist(String text, String name) {
@@ -108,8 +108,8 @@ AppleMusicLibrary _fromPlist(String text, String name) {
   final playlists = <AppleMusicPlaylist>[];
   for (final p in (root['Playlists'] as List?) ?? const []) {
     if (p is! Map<String, Object?>) continue;
-    // La libreria intera, Musica, Film, Podcast, le cartelle, quelle
-    // nascoste: non sono playlist fatte da qualcuno.
+    // The whole library, Music, Movies, Podcasts, the folders, the
+    // hidden ones: they're not playlists made by someone.
     if (p['Master'] == true ||
         p['Distinguished Kind'] != null ||
         p['Folder'] == true ||
@@ -129,8 +129,8 @@ AppleMusicLibrary _fromPlist(String text, String name) {
     ));
   }
 
-  // Un'esportazione di una sola playlist ha anche i suoi brani in Tracks:
-  // allora quelli non sono "la libreria", e fra i preferiti non vanno.
+  // A single-playlist export also has its tracks in Tracks:
+  // those aren't "the library", and don't go in the favorites.
   final onlyPlaylist =
       playlists.length == 1 &&
       root['Playlists'] is List &&
@@ -144,8 +144,8 @@ AppleMusicLibrary _fromPlist(String text, String name) {
   return AppleMusicLibrary(songs: songs, playlists: playlists, origin: name);
 }
 
-/// Un brano di musica: non un podcast, un film, una puntata, un audiolibro,
-/// un memo vocale.
+/// A music track: not a podcast, a movie, an episode, an audiobook,
+/// a voice memo.
 bool _isSong(Map<String, Object?> t) {
   for (final k in const ['Podcast', 'Movie', 'TV Show', 'Audiobook']) {
     if (t[k] == true) return false;
@@ -155,8 +155,8 @@ bool _isSong(Map<String, Object?> t) {
   return true;
 }
 
-/// Un valore di un plist XML: dict, array, stringhe, numeri, date, vero e
-/// falso. I dati binari (le regole delle playlist intelligenti) non servono.
+/// A value of an XML plist: dict, array, strings, numbers, dates, true and
+/// false. Binary data (smart playlist rules) isn't needed.
 Object? _plistValue(XmlElement e) {
   switch (e.name.local) {
     case 'dict':
@@ -191,7 +191,7 @@ Object? _plistValue(XmlElement e) {
 }
 
 // ---------------------------------------------------------------------------
-// L'elenco del lettore web (il vecchio tool/import_apple_music.dart)
+// The web player's list (the old tool/import_apple_music.dart)
 // ---------------------------------------------------------------------------
 
 AppleMusicLibrary _fromWebJson(String text, String name) {
@@ -233,23 +233,23 @@ AppleMusicLibrary _fromWebJson(String text, String name) {
   if (songs.isEmpty) {
     throw const AppleMusicFormatException('There are no songs in this file.');
   }
-  // Gia' dal piu' recente, come lo da' il lettore web.
+  // Already most recent first, as the web player gives it.
   return AppleMusicLibrary(songs: songs, playlists: const [], origin: name);
 }
 
 // ---------------------------------------------------------------------------
-// La libreria dell'app Musica, letta dal sistema (Mac e iPhone)
+// The Music app's library, read from the system (Mac and iPhone)
 // ---------------------------------------------------------------------------
 
-/// Legge la libreria dell'app Musica di questo Mac o iPhone: sul Mac con
-/// iTunesLibrary, sull'iPhone con MediaPlayer (vedi AppleMusicReader.swift).
-/// Il sistema chiede il permesso la prima volta.
+/// Reads this Mac's or iPhone's Music app library: on Mac with
+/// iTunesLibrary, on iPhone with MediaPlayer (see AppleMusicReader.swift).
+/// The system asks for permission the first time.
 class AppleMusicReader {
   static const _channel = MethodChannel('crocuta/apple_music');
 
   static bool get isSupported => Platform.isMacOS || Platform.isIOS;
 
-  /// Lancia [AppleMusicFormatException] col motivo, detto all'utente.
+  /// Throws [AppleMusicFormatException] with the reason, told to the user.
   static Future<AppleMusicLibrary> read() async {
     final Map<Object?, Object?>? raw;
     try {
@@ -267,8 +267,8 @@ class AppleMusicReader {
   }
 }
 
-/// I dati del lato nativo: brani {id, title, artist, album, ms, added} e
-/// playlist {id, name, items: [id dei brani]}.
+/// The native side's data: tracks {id, title, artist, album, ms, added} and
+/// playlists {id, name, items: [track ids]}.
 AppleMusicLibrary appleMusicFromNative(Map<Object?, Object?> raw) {
   final byId = <String, SpotifyTrack>{};
   final order = <SpotifyTrack>[];

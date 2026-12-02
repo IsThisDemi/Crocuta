@@ -59,7 +59,7 @@ struct NowPlaying::State {
   wm::SystemMediaTransportControls smtc{nullptr};
   winrt::event_token buttons{};
   winrt::event_token seeks{};
-  // Quello che c'e' gia' nel riquadro: si riscrive solo se cambia.
+  // What is already in the box: rewritten only if it changes.
   std::string title, artist, artwork;
 };
 
@@ -119,7 +119,7 @@ NowPlaying::NowPlaying(flutter::BinaryMessenger* messenger, HWND window)
           PostMessage(target, kMessage, kSeek, static_cast<LPARAM>(ms));
         });
   } catch (...) {
-    // Windows senza SMTC (Server, versioni vecchie): l'app va lo stesso.
+    // Windows without SMTC (Server, old versions): the app works anyway.
     state_->smtc = nullptr;
   }
 
@@ -214,7 +214,7 @@ void NowPlaying::Update(const flutter::EncodableMap& args) {
                   CreateFromUri(winrt::Windows::Foundation::Uri(
                       winrt::to_hstring(artwork))));
         } catch (...) {
-          // Un indirizzo che Windows non accetta: niente copertina.
+          // An address Windows does not accept: no cover.
         }
       }
       updater.Update();

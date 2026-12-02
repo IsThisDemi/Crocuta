@@ -5,12 +5,12 @@ import 'package:crocuta/design/app_theme.dart';
 import 'package:crocuta/widgets/glass_surfaces.dart';
 
 void main() {
-  testWidgets('il foglio si apre sul navigator radice, non su quello del tab', (
+  testWidgets('the sheet opens on the root navigator, not the tab one', (
     tester,
   ) async {
-    // La shell ha un Navigator per scheda, e disegna tab bar e brano in
-    // riproduzione *fuori* da quelli. Un foglio aperto dentro una scheda
-    // finiva percio' sotto la chrome, con le ultime voci coperte.
+    // The shell has one Navigator per tab, and draws the tab bar and now
+    // playing *outside* of those. A sheet opened inside a tab
+    // therefore ended up under the chrome, with the last entries covered.
     final inner = GlobalKey<NavigatorState>();
     final root = GlobalKey<NavigatorState>();
 
@@ -43,8 +43,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('voce'), findsOneWidget);
-    // La prova: la route del foglio sta sulla radice. Sul navigator della
-    // scheda non c'e' finito niente.
+    // The proof: the sheet's route sits on the root. Nothing ended up
+    // on the tab's navigator.
     expect(root.currentState!.canPop(), isTrue);
     expect(inner.currentState!.canPop(), isFalse);
   });

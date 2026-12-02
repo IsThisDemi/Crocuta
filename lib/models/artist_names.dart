@@ -1,24 +1,25 @@
-/// Lettura dei nomi degli artisti dai campi di YouTube Music.
+/// Reads artist names from the YouTube Music fields.
 ///
-/// Sta qui, e non dentro il widget che li rende cliccabili, perche' serve
-/// anche al servizio che costruisce i brani: un servizio non deve importare
-/// un widget per normalizzare una stringa.
+/// It lives here, and not inside the widget that makes them clickable,
+/// because the service that builds tracks needs it too: a service must not
+/// import a widget to normalize a string.
 class ArtistNames {
   const ArtistNames._();
 
-  /// Separatori usati da YouTube Music fra piu' interpreti. Le forme con
-  /// spazi attorno evitano di spezzare nomi che contengono "x" o "and".
+  /// Separators YouTube Music uses between several performers. The forms
+  /// with spaces around them avoid splitting names that contain "x" or
+  /// "and".
   static final _splitter = RegExp(
-    // Il confine di parola va SUBITO dopo le lettere: con `\bfeat\.?\b` il
-    // punto restava fuori dal separatore e finiva incollato al nome
-    // successivo (". Caio"). "e" ed "x" separano solo fra spazi, altrimenti
-    // spezzerebbero qualsiasi nome che li contiene.
+    // The word boundary goes RIGHT after the letters: with `\bfeat\.?\b`
+    // the dot stayed outside the separator and ended up glued to the next
+    // name (". Caio"). "e" and "x" separate only between spaces, otherwise
+    // they would split any name that contains them.
     r'\s*(?:,|&|;|/|·|\bfeat\b\.?|\bft\b\.?|\bfeaturing\b|\bcon\b|\sx\s|\se\s|\band\b)\s*',
     caseSensitive: false,
   );
 
-  /// Gruppi fra parentesi che elencano gli ospiti: "(con X, Y)",
-  /// "(feat. Z)", "(with W)".
+  /// Bracketed groups that list the guests: "(con X, Y)", "(feat. Z)",
+  /// "(with W)".
   static final _featGroup = RegExp(
     r'[\(\[]\s*(?:con|feat\.?|ft\.?|featuring|with)\s+([^\)\]]+)[\)\]]',
     caseSensitive: false,
@@ -30,10 +31,10 @@ class ArtistNames {
       .where((s) => s.isNotEmpty)
       .toList();
 
-  /// Gli ospiti spesso non stanno nel campo artista ma nel titolo: YouTube
-  /// Music li lascia dove li ha messi chi ha caricato il video. Senza
-  /// guardare anche qui, di un brano in feat resterebbe cliccabile solo
-  /// l'interprete principale.
+  /// Guests are often not in the artist field but in the title: YouTube
+  /// Music leaves them where whoever uploaded the video put them. Without
+  /// looking here too, only the main performer of a track with a feat would
+  /// stay clickable.
   static List<String> featuredFromTitle(String title) {
     final out = <String>[];
     for (final m in _featGroup.allMatches(title)) {
@@ -42,17 +43,17 @@ class ArtistNames {
     return out;
   }
 
-  /// Il titolo senza i gruppi di feat ripetuti.
+  /// The title without the repeated feat groups.
   ///
-  /// YouTube Music restituisce certi titoli con lo stesso gruppo scritto due
-  /// volte, dentro un unico run di testo: "CLUB TEST (con IvanBi, Diss
-  /// Gacha) (con IvanBi e Diss Gacha)". Non lo componiamo noi — verificato
-  /// sui dati grezzi — ma mostrarlo due volte e' una scelta nostra, e quel
-  /// titolo raddoppiato manda a capo ogni riga in cui compare.
+  /// YouTube Music returns some titles with the same group written twice,
+  /// inside a single text run: "CLUB TEST (con IvanBi, Diss Gacha) (con
+  /// IvanBi e Diss Gacha)". We don't compose it ourselves (verified on the
+  /// raw data), but showing it twice is our choice, and that doubled title
+  /// wraps every row where it appears.
   ///
-  /// Si toglie un gruppo solo quando i suoi ospiti sono gia' tutti nominati
-  /// da uno precedente: "(con A, B) (con C)" resta intatto, perche' C non e'
-  /// nominato altrove. Nessun nome puo' quindi sparire dal titolo.
+  /// A group is removed only when all its guests are already named by an
+  /// earlier one: "(con A, B) (con C)" stays intact, because C is not named
+  /// elsewhere. So no name can disappear from the title.
   static String dedupeFeatGroups(String title) {
     final groups = _featGroup.allMatches(title).toList();
     if (groups.length < 2) return title;
@@ -79,7 +80,7 @@ class ArtistNames {
       cursor = g.end;
     }
     buffer.write(title.substring(cursor));
-    // Tolto un gruppo di mezzo restano due spazi attaccati.
+    // Removing a group in the middle leaves two adjacent spaces.
     return buffer.toString().replaceAll(RegExp(r'\s{2,}'), ' ').trim();
   }
 }

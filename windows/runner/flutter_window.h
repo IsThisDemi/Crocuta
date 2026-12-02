@@ -30,7 +30,7 @@ class FlutterWindow : public Win32Window {
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
 
-  // Il brano nei controlli multimediali di Windows.
+  // The track in the Windows media controls.
   std::unique_ptr<NowPlaying> now_playing_;
 };
 

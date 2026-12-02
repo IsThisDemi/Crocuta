@@ -2,9 +2,9 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/services.dart';
 
-/// La finestra dell'app sul Mac: per ora solo il tutto schermo, che il
-/// videoclip accende e spegne (macos/Runner/MainFlutterWindow.swift).
-/// Altrove non fa niente.
+/// The app window on the Mac: for now only full screen, which the music
+/// video turns on and off (macos/Runner/MainFlutterWindow.swift).
+/// Elsewhere it does nothing.
 class AppWindow {
   AppWindow._();
 
@@ -28,9 +28,9 @@ class AppWindow {
     try {
       await _channel.invokeMethod<void>('setFullScreen', on);
     } on MissingPluginException {
-      // Nei test: niente finestra.
+      // In tests: no window.
     } on PlatformException {
-      // Una finestra che non va a tutto schermo non deve rompere il video.
+      // A window that does not go full screen must not break the video.
     }
   }
 }

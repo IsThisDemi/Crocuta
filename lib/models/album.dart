@@ -7,25 +7,25 @@ class Album {
   final String title;
   final String artist;
 
-  /// L'id della pagina artista, quando YouTube Music lo collega nel byline.
+  /// The artist page's id, when YouTube Music links it in the byline.
   final String? artistId;
 
   final String? year;
 
-  /// Che disco e': "Album", "Single", "EP". Lo scrive YouTube Music prima
-  /// dell'anno, e sulla pagina prende il posto che in Apple ha il genere.
+  /// What kind of record it is: "Album", "Single", "EP". YouTube Music writes it before
+  /// the year, and on the page it takes the place that genre has in Apple's.
   final String? kind;
 
-  /// "14 brani • 1 ora e 1 minuto", come lo scrive YouTube Music: conteggio
-  /// e durata totale gia' formattati e tradotti.
+  /// "14 brani • 1 ora e 1 minuto", as YouTube Music writes it: count
+  /// and total duration already formatted and translated.
   final String? summary;
   final String thumbnailUrl;
   final List<Track> tracks;
 
-  /// Gli scaffali che YouTube Music mette in fondo alla pagina: "Other
-  /// versions", "Releases for you". Col titolo che danno loro — sono
-  /// consigli di altri artisti, non "altro di questo", e chiamarli cosi'
-  /// sarebbe stato falso.
+  /// The shelves YouTube Music puts at the bottom of the page: "Other
+  /// versions", "Releases for you". With the title they give them — they are
+  /// recommendations from other artists, not "more from this one", and calling them that
+  /// would have been false.
   final List<(String, List<AlbumCard>)> shelves;
 
   const Album({

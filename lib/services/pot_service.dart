@@ -5,19 +5,19 @@ import 'dart:developer' as developer;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
-/// Genera PO Token (proof-of-origin) con una WebView nascosta che esegue
-/// il BotGuard di YouTube: è l'unico modo per sbloccare gli stream completi
-/// per i client web (stessa strada di yt-dlp + bgutil-ytdlp-pot-provider).
+/// Generates a PO Token (proof-of-origin) with a hidden WebView running
+/// YouTube's BotGuard: it's the only way to unlock full streams
+/// for web clients (same route as yt-dlp + bgutil-ytdlp-pot-provider).
 ///
-/// Il bundle JS (assets/pot_bundle.js) espone `window.__bgGenPot(binding)`.
-/// NB: evaluateJavascript su iOS NON risolve le Promise, quindi il risultato
-/// torna tramite il bridge `callHandler('potResult', ...)`.
+/// The JS bundle (assets/pot_bundle.js) exposes `window.__bgGenPot(binding)`.
+/// NB: evaluateJavascript on iOS does NOT resolve Promises, so the result
+/// comes back through the bridge `callHandler('potResult', ...)`.
 class PotService {
   bool _starting = false;
   Completer<void>? _ready;
   HeadlessInAppWebView? _webview;
 
-  /// Ultimo errore verificatosi (per la diagnostica).
+  /// Last error that occurred (for diagnostics).
   String? lastError;
 
   final Map<String, (String, DateTime)> _cache = {};
@@ -26,7 +26,7 @@ class PotService {
 
   bool get isReady => _ready?.isCompleted == true && !_starting;
 
-  /// Avvia la webview nascosta e inietta il bundle (idempotente).
+  /// Starts the hidden webview and injects the bundle (idempotent).
   Future<void> start() async {
     if (_starting) {
       await (_ready?.future ?? Future.value()).catchError((_) {});
@@ -44,11 +44,11 @@ class PotService {
           cacheEnabled: true,
         ),
         onLoadStop: (controller, uri) async {
-          // Se YouTube ci manda sulla pagina di consenso cookie (tipico
-          // nell'UE), torniamo all'homepage con il bypass del consenso.
+          // If YouTube sends us to the cookie consent page (typical
+          // in the EU), we go back to the homepage with the consent bypass.
           final host = uri?.host ?? '';
           if (!host.contains('youtube.com')) {
-            developer.log('POT redirect da $host → homepage con ucbcb=1');
+            developer.log('POT redirect from $host → homepage with ucbcb=1');
             await controller.loadUrl(
               urlRequest: URLRequest(
                 url: WebUri('https://www.youtube.com/?ucbcb=1&hl=it'),
@@ -57,8 +57,8 @@ class PotService {
             return;
           }
           try {
-            // Bridge: il JS consegna il token via callHandler perché
-            // le Promise di evaluateJavascript non sono attendibili su iOS.
+            // Bridge: the JS delivers the token via callHandler because
+            // evaluateJavascript Promises are unreliable on iOS.
             controller.addJavaScriptHandler(
               handlerName: 'potResult',
               callback: (args) {
@@ -109,8 +109,8 @@ class PotService {
     await _ready!.future.catchError((_) {});
   }
 
-  /// PO token per [contentBinding] (visitorData per il player, videoId
-  /// per i media URL). Ritorna null se non disponibile.
+  /// PO token for [contentBinding] (visitorData for the player, videoId
+  /// for media URLs). Returns null if unavailable.
   Future<String?> generatePot(String contentBinding) async {
     try {
       final cached = _cache[contentBinding];
@@ -131,7 +131,7 @@ class PotService {
       _pending[contentBinding] = c;
       final escaped = jsonEncode(contentBinding);
 
-      // Fire-and-forget: il risultato arriva dal bridge potResult.
+      // Fire-and-forget: the result arrives from the potResult bridge.
       unawaited(
         controller.evaluateJavascript(
           source:
@@ -168,9 +168,9 @@ class PotService {
   String? _cachedWebVd;
   DateTime? _webVdAt;
 
-  /// VisitorData DELLA WEBVIEW: i token sono legati a questa sessione,
-  /// quindi le richieste player devono usare lo stesso valore. Cache ~6h:
-  /// senza, ogni resolve farebbe un round-trip JS.
+  /// The WEBVIEW's VisitorData: tokens are tied to this session,
+  /// so player requests must use the same value. Cached ~6h:
+  /// without it, every resolve would do a JS round-trip.
   Future<String?> webVisitorData() async {
     if (_cachedWebVd != null &&
         _webVdAt != null &&

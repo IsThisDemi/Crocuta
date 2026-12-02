@@ -54,8 +54,9 @@ static void my_application_activate(GApplication* application) {
 
   gtk_window_set_default_size(window, 1280, 820);
   gtk_window_set_icon_name(window, APPLICATION_ID);
-  // L'icona accanto all'eseguibile (data/crocuta.png), per quando l'app
-  // gira dallo zip senza essere installata e il tema non la conosce.
+  // The icon next to the executable (data/crocuta.png), for when the app
+  // runs from the zip without being installed and the theme doesn't know
+  // it.
   g_autofree gchar* exe = g_file_read_link("/proc/self/exe", nullptr);
   if (exe != nullptr) {
     g_autofree gchar* dir = g_path_get_dirname(exe);

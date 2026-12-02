@@ -12,15 +12,16 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 
 /**
- * Il riflesso del player di Crocuta per la sessione di Media3: non suona
- * niente, dice al sistema cosa suona mpv e gli gira i comandi
- * (`play`, `pause`, `next`, `previous`, `seek`) come fa il Centro di
- * Controllo su iPhone.
+ * Crocuta's player reflection for the Media3 session: it plays nothing,
+ * it tells the system what mpv is playing and passes it the commands
+ * (`play`, `pause`, `next`, `previous`, `seek`) the way the Control
+ * Center does on iPhone.
  *
- * Avanti e indietro, per Media3, sono brani vicini nella playlist: ce ne
- * sono due segnaposto ai lati di quello vero, cosi' i tasti ci sono e
- * finiscono in [handleSeek]. Cosa vuol dire "indietro" (ricominciare o
- * tornare al brano prima) lo decide l'app, come col tasto nel player.
+ * Next and previous, for Media3, are neighbouring tracks in the playlist:
+ * there are two placeholders on either side of the real one, so the keys
+ * exist and end up in [handleSeek]. What "previous" means (restart or go
+ * back to the previous track) is decided by the app, as with the button
+ * in the player.
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 class CrocutaSessionPlayer(
@@ -104,7 +105,8 @@ class CrocutaSessionPlayer(
 
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {
         send(if (playWhenReady) "play" else "pause", null)
-        // Subito come chiesto: lo stato vero arriva dall'app un attimo dopo.
+        // Immediately as asked: the real state arrives from the app a
+        // moment later.
         info = info?.copy(playing = playWhenReady)
         return Futures.immediateVoidFuture()
     }

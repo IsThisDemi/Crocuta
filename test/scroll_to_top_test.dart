@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:crocuta/navigation.dart';
 
 void main() {
-  testWidgets('porta in cima la lista verticale, non le file orizzontali', (
+  testWidgets('scrolls the vertical list to the top, not the horizontal rows', (
     tester,
   ) async {
     final root = GlobalKey();
@@ -13,8 +13,8 @@ void main() {
         home: Scaffold(
           body: KeyedSubtree(
             key: root,
-            // La forma della Home: una lista verticale che contiene file
-            // orizzontali di schede.
+            // The shape of the Home: a vertical list containing
+            // horizontal rows of cards.
             child: ListView(
               children: [
                 SizedBox(
@@ -47,7 +47,7 @@ void main() {
     expect(find.text('riga 0'), findsOneWidget);
   });
 
-  testWidgets('gia in cima non fa niente', (tester) async {
+  testWidgets('already at the top does nothing', (tester) async {
     final root = GlobalKey();
     await tester.pumpWidget(
       MaterialApp(

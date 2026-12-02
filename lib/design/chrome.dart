@@ -7,25 +7,25 @@ import '../providers.dart';
 import 'tokens.dart';
 import '../widgets/word_tab_bar.dart';
 
-/// Altezza occupata in basso dalla navigazione e dal mini player.
+/// Height taken at the bottom by the navigation and the mini player.
 ///
-/// Le schermate spinte (artista, album, playlist) non sanno nulla della
-/// chrome della shell che sta sopra di loro: senza questo margine le ultime
-/// righe di una lista restano coperte. Con la tana a sinistra (finestra
-/// larga) in basso non c'e' niente da scansare.
+/// Pushed screens (artist, album, playlist) know nothing about the shell's
+/// chrome above them: without this margin the last rows of a list stay
+/// covered. With the rail on the left (wide window) there is nothing to
+/// avoid at the bottom.
 double bottomChromeInset(BuildContext context, WidgetRef ref) {
-  // Sul navigator radice la chrome non viene disegnata affatto: il margine
-  // sarebbe solo spazio morto in fondo alla lista.
+  // On the root navigator the chrome is not drawn at all: the margin would
+  // just be dead space at the bottom of the list.
   if (ChromeAbsent.of(context)) return 0;
   if (ChromeLayout.isRail(context)) return 0;
   final hasTrack = ref.watch(playerProvider.select((s) => s.current != null));
-  // Il giro di copertina e satelliti e, con un brano, titolo e filo;
-  // l'area sicura sotto e' parte della barra.
+  // The row of cover and satellites and, with a track, title and thread;
+  // the safe area below is part of the bar.
   return WordTabBar.heightFor(hasTrack: hasTrack) +
       MediaQuery.paddingOf(context).bottom;
 }
 
-/// Che forma ha preso la shell: tana a sinistra o barra in basso.
+/// The shape the shell has taken: rail on the left or bar at the bottom.
 class ChromeLayout extends InheritedWidget {
   final bool rail;
 
@@ -38,15 +38,15 @@ class ChromeLayout extends InheritedWidget {
   bool updateShouldNotify(ChromeLayout oldWidget) => oldWidget.rail != rail;
 }
 
-/// Comodo per i `padding` delle liste.
+/// Handy for lists' `padding`.
 double listBottomPadding(BuildContext context, WidgetRef ref) =>
     bottomChromeInset(context, ref) + AppSpacing.md;
 
-/// Segnala che sotto non c'e' nessuna chrome da scansare.
+/// Signals that there is no chrome below to avoid.
 ///
-/// Speculare a [WindowInsetApplied]: le schermate spinte sul navigator
-/// radice (player, coda aperta da li', testi) coprono tab bar e mini
-/// player, quindi le liste non devono lasciare spazio per loro.
+/// The mirror of [WindowInsetApplied]: screens pushed on the root
+/// navigator (player, queue opened from there, lyrics) cover the tab bar
+/// and mini player, so lists must not leave room for them.
 class ChromeAbsent extends InheritedWidget {
   const ChromeAbsent({super.key, required super.child});
 
@@ -57,14 +57,14 @@ class ChromeAbsent extends InheritedWidget {
   bool updateShouldNotify(ChromeAbsent oldWidget) => false;
 }
 
-/// Segnala che il margine per i semafori e' gia' stato applicato piu' in
-/// alto nell'albero.
+/// Signals that the margin for the traffic lights has already been applied
+/// higher up in the tree.
 ///
-/// Serve perche' le schermate spinte si raggiungono da due strade diverse:
-/// album e artista stanno dentro un tab (quindi gia' dentro il margine della
-/// shell), mentre player, testi ed equalizzatore vivono sul navigator radice
-/// e il margine devono mettercelo loro. Senza questo segnale le prime
-/// finirebbero con il doppio dello spazio.
+/// Needed because pushed screens are reached by two different routes:
+/// album and artist live inside a tab (so already inside the shell's
+/// margin), while player, lyrics and equalizer live on the root navigator
+/// and must add the margin themselves. Without this signal the former would
+/// end up with double the space.
 class WindowInsetApplied extends InheritedWidget {
   const WindowInsetApplied({super.key, required super.child});
 
@@ -75,40 +75,40 @@ class WindowInsetApplied extends InheritedWidget {
   bool updateShouldNotify(WindowInsetApplied oldWidget) => false;
 }
 
-/// Da passare a `GlassScaffold.topEdgeFadeExtent` sulle pagine con la barra
-/// di vetro in cima.
+/// To pass to `GlassScaffold.topEdgeFadeExtent` on pages with the glass
+/// bar at the top.
 ///
-/// La sfumatura del pacchetto, fuori da una `GlassPage`, e' un gradiente di
-/// colore pieno dipinto *sopra* il contenuto, e di norma copre barra di
-/// stato piu' barra (`appBarHeight`, 44 di default, piu' 20). Il vetro di
-/// sistema allora rifrangeva un velo scuro invece di cio' che scorre, e
-/// sembrava opaco. Togliendo l'altezza della barra resta la sola barra di
-/// stato: l'ora si legge ancora sopra una copertina chiara, e sotto il
-/// vetro passa il contenuto vero.
+/// The package's fade, outside a `GlassPage`, is a solid-colour gradient
+/// painted *over* the content, and normally covers the status bar plus the
+/// bar (`appBarHeight`, 44 by default, plus 20). The system glass then
+/// refracted a dark veil instead of what scrolls, and looked opaque.
+/// Removing the bar's height leaves only the status bar: the time can
+/// still be read over a light cover, and the real content passes under the
+/// glass.
 const double statusBarOnlyFade = -44;
 
-/// Se la sfumatura in cima serve: solo dove c'e' una barra di stato.
+/// Whether the fade at the top is needed: only where there is a status bar.
 ///
-/// Sul Mac non c'e' un orologio da rendere leggibile, e la sfumatura
-/// restava li' come una striscia nera sul bordo della finestra, proprio
-/// dove lo sfondo sfocato dovrebbe arrivare fino in cima.
+/// On the Mac there is no clock to make readable, and the fade stayed
+/// there as a black strip on the window's edge, right where the blurred
+/// background should reach all the way to the top.
 bool get hasStatusBarFade => Platform.isIOS || Platform.isAndroid;
 
-/// Altezza della barra superiore di vetro.
+/// Height of the glass top bar.
 ///
-/// Sta qui e non nel widget perche' la barra galleggia sopra il contenuto:
-/// le pagine che ci scorrono sotto devono sapere quanto spazio lasciare,
-/// altrimenti la prima cosa che disegnano finisce dietro il vetro.
+/// It lives here and not in the widget because the bar floats over the
+/// content: the pages that scroll under it must know how much space to
+/// leave, otherwise the first thing they draw ends up behind the glass.
 const double topBarHeight = 52;
 
-/// Quanto deve rientrare dall'alto il contenuto di una pagina con la barra.
+/// How far the content of a page with the bar must be inset from the top.
 ///
-/// Comprende l'area sicura: la barra stessa sta dentro una `SafeArea`,
-/// quindi su iPhone scende sotto il notch, e un rientro che non lo contasse
-/// lascerebbe il contenuto piu' in alto della barra — infilato dietro.
-/// Su macOS quel valore e' zero e a scansare i semafori ci pensa
-/// [topWindowInset], che e' il motivo per cui li' il conto tornava lo
-/// stesso e il difetto si vedeva solo sul telefono.
+/// It includes the safe area: the bar itself sits inside a `SafeArea`, so
+/// on iPhone it goes below the notch, and an inset that did not count it
+/// would leave the content higher than the bar, tucked behind it. On macOS
+/// that value is zero and [topWindowInset] takes care of avoiding the
+/// traffic lights, which is why the calculation worked out there anyway
+/// and the defect only showed on the phone.
 double topBarInset(BuildContext context) =>
     MediaQuery.paddingOf(context).top +
     AppSpacing.xs +
@@ -116,24 +116,23 @@ double topBarInset(BuildContext context) =>
     topBarHeight +
     AppSpacing.sm;
 
-/// Quanto rientrare dall'alto quando la pagina comincia da se'.
+/// How far to inset from the top when the page starts on its own.
 ///
-/// E' l'area sicura del telefono piu' lo spazio dei semafori della finestra:
-/// il margine che serve a una schermata che non ha nessuna barra sopra di
-/// se'.
+/// It is the phone's safe area plus the space of the window's traffic
+/// lights: the margin needed by a screen that has no bar above it.
 ///
-/// Zero quando quel margine l'ha gia' messo qualcun altro. Serve a una
-/// schermata che vive in due posti: la coda e' radice di una scheda — e li'
-/// il margine se lo mette lei — ma si apre anche dal brano in riproduzione
-/// dentro una `SubPage`, che ha gia' la sua barra e il suo rientro.
-/// Sommandoli, la coda si apriva con duecento pixel di vuoto sopra il
-/// titolo.
+/// Zero when someone else has already put that margin. It is needed by a
+/// screen that lives in two places: the queue is the root of a tab (and
+/// there it puts the margin itself) but it also opens from the playing
+/// track inside a `SubPage`, which already has its own bar and inset.
+/// Adding them up, the queue opened with two hundred pixels of emptiness
+/// above the title.
 double topContentInset(BuildContext context) {
   if (TopInsetApplied.of(context)) return 0;
   return MediaQuery.paddingOf(context).top + topWindowInset(context);
 }
 
-/// Segnala che il rientro superiore e' gia' stato applicato piu' in alto.
+/// Signals that the top inset has already been applied higher up.
 class TopInsetApplied extends InheritedWidget {
   const TopInsetApplied({super.key, required super.child});
 
@@ -144,13 +143,13 @@ class TopInsetApplied extends InheritedWidget {
   bool updateShouldNotify(TopInsetApplied oldWidget) => false;
 }
 
-/// Spazio da lasciare in cima su macOS.
+/// Space to leave at the top on macOS.
 ///
-/// La finestra usa `fullSizeContentView`: il contenuto arriva al bordo
-/// superiore e i semafori ci galleggiano sopra, quindi senza questo margine
-/// il primo titolo finisce sotto i pulsanti della finestra.
+/// The window uses `fullSizeContentView`: the content reaches the top edge
+/// and the traffic lights float over it, so without this margin the first
+/// title ends up under the window's buttons.
 ///
-/// Restituisce 0 quando un antenato lo ha gia' applicato.
+/// Returns 0 when an ancestor has already applied it.
 double topWindowInset(BuildContext context) {
   if (!Platform.isMacOS) return 0;
   if (WindowInsetApplied.of(context)) return 0;

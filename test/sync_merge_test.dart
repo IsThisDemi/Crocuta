@@ -44,7 +44,7 @@ List<String> _ids(Map<String, dynamic> out, String key) => [
 ];
 
 void main() {
-  test('i preferiti dei due dispositivi si uniscono', () {
+  test('the favorites of the two devices merge', () {
     final out = SyncService.mergeForTest(
       local: _side(favs: ['a'], favMarks: {'a': 100}),
       remote: _side(favs: ['b'], favMarks: {'b': 200}),
@@ -52,9 +52,9 @@ void main() {
     expect(_ids(out, 'favorites').toSet(), {'a', 'b'});
   });
 
-  test('una cancellazione piu\' recente vince sull\'aggiunta', () {
-    // Il caso che rompe le sincronizzazioni ingenue: il dispositivo
-    // rimasto indietro ha ancora il preferito e lo rimanderebbe su.
+  test('a more recent deletion beats the addition', () {
+    // The case that breaks naive syncs: the device that fell behind still
+    // has the favorite and would push it back up.
     final out = SyncService.mergeForTest(
       local: _side(favs: ['a'], favMarks: {'a': 100}),
       remote: _side(favGraves: {'a': 300}),
@@ -62,7 +62,7 @@ void main() {
     expect(_ids(out, 'favorites'), isEmpty);
   });
 
-  test('una riaggiunta dopo la cancellazione vince a sua volta', () {
+  test('a re-add after the deletion wins in turn', () {
     final out = SyncService.mergeForTest(
       local: _side(favs: ['a'], favMarks: {'a': 500}),
       remote: _side(favGraves: {'a': 300}),
@@ -70,9 +70,8 @@ void main() {
     expect(_ids(out, 'favorites'), ['a']);
   });
 
-  test('la fusione e\' stabile: rifarla non cambia il risultato', () {
-    // Due dispositivi che si sincronizzano a turno devono convergere,
-    // non oscillare.
+  test('the merge is stable: redoing it does not change the result', () {
+    // Two devices syncing in turn must converge, not oscillate.
     final first = SyncService.mergeForTest(
       local: _side(favs: ['a'], favMarks: {'a': 100}),
       remote: _side(favs: ['b'], favMarks: {'b': 200}, favGraves: {'c': 50}),
@@ -82,7 +81,7 @@ void main() {
     expect(second['graves'], first['graves']);
   });
 
-  test('di una playlist vince la versione piu\' recente, intera', () {
+  test('for a playlist the most recent version wins, whole', () {
     final out = SyncService.mergeForTest(
       local: _side(
         playlists: [
@@ -111,7 +110,7 @@ void main() {
     expect(((pls.first as Map)['tracks'] as List), hasLength(2));
   });
 
-  test('una playlist cancellata non torna', () {
+  test('a deleted playlist does not come back', () {
     final out = SyncService.mergeForTest(
       local: _side(
         playlists: [
@@ -124,9 +123,9 @@ void main() {
     expect(out['playlists'], isEmpty);
   });
 
-  test('le statistiche prendono il massimo, non la somma', () {
-    // Sommare conterebbe due volte gli ascolti gia' sincronizzati, e il
-    // numero crescerebbe da solo a ogni passata.
+  test('stats take the maximum, not the sum', () {
+    // Summing would count already-synced listens twice, and the number
+    // would grow by itself on every pass.
     final out = SyncService.mergeForTest(
       local: _side(
         stats: {
@@ -145,11 +144,11 @@ void main() {
     expect(a['lastPlayed'], 99);
   });
 
-  test('senza configurazione resta spenta', () {
+  test('without configuration it stays off', () {
     expect(SyncService.isConfigured, isFalse);
   });
 
-  test('gli artisti seguiti si uniscono, e smettere di seguire vince', () {
+  test('followed artists merge, and unfollowing wins', () {
     final out = SyncService.mergeForTest(
       local: _side(
         followed: [
@@ -171,55 +170,52 @@ void main() {
     expect(ids, ['UC2']);
   });
 
-  test(
-    "gli ascolti dei due dispositivi si uniscono, senza contarli due volte",
-    () {
-      final mac = {
-        ..._side(),
-        'log': {
-          'a': [
-            [100, 200],
-            [300, 180],
-          ],
-        },
-        'statTracks': {'a': _track('a', title: 'dal Mac')},
-      };
-      final phone = {
-        ..._side(),
-        'log': {
-          // Lo stesso ascolto delle 300, gia' tornato da Drive, e uno nuovo.
-          'a': [
-            [300, 180],
-            [500, 60],
-          ],
-          'b': [
-            [400, 120],
-          ],
-        },
-        'statTracks': {'b': _track('b', title: 'dal telefono')},
-      };
+  test("the listens of the two devices merge, without counting them twice", () {
+    final mac = {
+      ..._side(),
+      'log': {
+        'a': [
+          [100, 200],
+          [300, 180],
+        ],
+      },
+      'statTracks': {'a': _track('a', title: 'dal Mac')},
+    };
+    final phone = {
+      ..._side(),
+      'log': {
+        // The same listen as the one at 300, already back from Drive, and a new one.
+        'a': [
+          [300, 180],
+          [500, 60],
+        ],
+        'b': [
+          [400, 120],
+        ],
+      },
+      'statTracks': {'b': _track('b', title: 'dal telefono')},
+    };
 
-      final once = SyncService.mergeForTest(local: mac, remote: phone);
-      final log = once['log'] as Map;
-      expect(log['a'], [
-        [100, 200],
-        [300, 180],
-        [500, 60],
-      ]);
-      expect(log['b'], [
-        [400, 120],
-      ]);
-      // Il Mac ora sa che brano e' quello ascoltato sul telefono.
-      expect((once['statTracks'] as Map).keys, containsAll(['a', 'b']));
+    final once = SyncService.mergeForTest(local: mac, remote: phone);
+    final log = once['log'] as Map;
+    expect(log['a'], [
+      [100, 200],
+      [300, 180],
+      [500, 60],
+    ]);
+    expect(log['b'], [
+      [400, 120],
+    ]);
+    // The Mac now knows which song the one played on the phone is.
+    expect((once['statTracks'] as Map).keys, containsAll(['a', 'b']));
 
-      // Una seconda passata con quello che e' gia' su Drive non aggiunge
-      // niente: e' il difetto che una somma avrebbe avuto.
-      final twice = SyncService.mergeForTest(local: once, remote: once);
-      expect(twice['log'], once['log']);
-    },
-  );
+    // A second pass with what is already on Drive adds nothing: that is
+    // the flaw a sum would have had.
+    final twice = SyncService.mergeForTest(local: once, remote: once);
+    expect(twice['log'], once['log']);
+  });
 
-  test('un dispositivo vecchio, senza registro, non lo cancella', () {
+  test('an old device, with no log, does not delete it', () {
     final withLog = {
       ..._side(),
       'log': {

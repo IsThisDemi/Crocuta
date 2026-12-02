@@ -10,8 +10,8 @@ import 'package:crocuta/services/spotify_api.dart';
 import 'package:crocuta/services/spotify_auth.dart';
 import 'package:crocuta/services/spotify_import.dart';
 
-// Niente rete vera: Spotify e' un MockClient, YouTube Music un catalogo
-// finto.
+// No real network: Spotify is a MockClient, YouTube Music a fake
+// catalogue.
 
 Track _y(String id, String title, String author, [int? secs]) => Track(
   id: id,
@@ -44,21 +44,21 @@ http.Response _json(Object body, [int status = 200, Map<String, String>? h]) =>
 
 void main() {
   group('PKCE', () {
-    test('il vettore di prova di RFC 7636 (appendice B)', () {
+    test('the RFC 7636 test vector (appendix B)', () {
       expect(
         pkceChallenge('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'),
         'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
       );
     });
 
-    test('il verifier: 64 caratteri non riservati, ogni volta diverso', () {
+    test('the verifier: 64 unreserved characters, different every time', () {
       final a = pkceVerifier();
       expect(a.length, 64);
       expect(RegExp(r'^[A-Za-z0-9\-._~]+$').hasMatch(a), isTrue);
       expect(pkceVerifier(), isNot(a));
     });
 
-    test("l'indirizzo di consenso ha tutto quello che Spotify chiede", () {
+    test("the consent URL has everything Spotify asks for", () {
       final url = spotifyAuthorizeUrl(
         clientId: 'abc',
         challenge: 'ch',
@@ -80,8 +80,8 @@ void main() {
     });
   });
 
-  group('ritorno da Spotify', () {
-    test('le altre pagine non sono il ritorno', () {
+  group('return from Spotify', () {
+    test('other pages are not the return', () {
       expect(
         parseSpotifyRedirect(
           'https://accounts.spotify.com/login',
@@ -89,7 +89,7 @@ void main() {
         ),
         isNull,
       );
-      // Stesso host, porta diversa.
+      // Same host, different port.
       expect(
         parseSpotifyRedirect(
           'http://127.0.0.1:9999/callback?code=x&state=s',
@@ -99,7 +99,7 @@ void main() {
       );
     });
 
-    test('il codice, e gli errori', () {
+    test('the code, and the errors', () {
       final ok = parseSpotifyRedirect(
         'http://127.0.0.1:8888/callback?code=AQB&state=s',
         expectedState: 's',
@@ -125,7 +125,7 @@ void main() {
   group('token', () {
     final now = DateTime(2026, 11, 18, 12);
 
-    test('lo scambio del codice manda verifier e Client ID, niente segreto', () async {
+    test('the code exchange sends verifier and Client ID, no secret', () async {
       late Map<String, String> sent;
       final auth = SpotifyAuth(
         clientId: 'cid',
@@ -154,13 +154,13 @@ void main() {
       expect(t.accessToken, 'A1');
       expect(t.refreshToken, 'R1');
       expect(t.expiresAt, now.add(const Duration(hours: 1)));
-      // E si rilegge uguale da quello che si salva.
+      // And it reads back identical from what gets saved.
       final back = SpotifyTokens.fromJson(t.toJson());
       expect(back.refreshToken, 'R1');
       expect(back.expiresAt, t.expiresAt);
     });
 
-    test('rinnovando senza refresh token nuovo resta il vecchio', () async {
+    test('renewing without a new refresh token keeps the old one', () async {
       final auth = SpotifyAuth(
         clientId: 'cid',
         now: () => now,
@@ -180,55 +180,60 @@ void main() {
       expect(t.refreshToken, 'R1');
     });
 
-    test('un refresh token revocato chiede di ricollegarsi', () async {
+    test('a revoked refresh token asks to reconnect', () async {
       final auth = SpotifyAuth(
         clientId: 'cid',
-        client: MockClient(
-          (_) async => _json({'error': 'invalid_grant'}, 400),
-        ),
+        client: MockClient((_) async => _json({'error': 'invalid_grant'}, 400)),
       );
       await expectLater(
         auth.refresh(
           SpotifyTokens(accessToken: 'A', refreshToken: 'R', expiresAt: now),
         ),
         throwsA(
-          isA<SpotifyAuthException>().having((e) => e.needsLogin, 'login', true),
+          isA<SpotifyAuthException>().having(
+            (e) => e.needsLogin,
+            'login',
+            true,
+          ),
         ),
       );
     });
 
-    test('scaduto: un rinnovo solo anche per due richieste insieme', () async {
-      var refreshes = 0;
-      final saved = <String>[];
-      final session = SpotifySession(
-        auth: SpotifyAuth(
-          clientId: 'cid',
-          now: () => now,
-          client: MockClient((_) async {
-            refreshes++;
-            await Future<void>.delayed(const Duration(milliseconds: 5));
-            return _json({'access_token': 'A2', 'expires_in': 3600});
-          }),
-        ),
-        tokens: SpotifyTokens(
-          accessToken: 'A1',
-          refreshToken: 'R1',
-          // Fra trenta secondi: dentro il margine di un minuto.
-          expiresAt: now.add(const Duration(seconds: 30)),
-        ),
-        onTokens: (t) async => saved.add(t.accessToken),
-      );
-      final both = await Future.wait([
-        session.accessToken(),
-        session.accessToken(),
-      ]);
-      expect(both, ['A2', 'A2']);
-      expect(refreshes, 1);
-      expect(saved, ['A2']);
-      // Ora e' valido: niente rinnovo.
-      expect(await session.accessToken(), 'A2');
-      expect(refreshes, 1);
-    });
+    test(
+      'expired: a single renewal even for two simultaneous requests',
+      () async {
+        var refreshes = 0;
+        final saved = <String>[];
+        final session = SpotifySession(
+          auth: SpotifyAuth(
+            clientId: 'cid',
+            now: () => now,
+            client: MockClient((_) async {
+              refreshes++;
+              await Future<void>.delayed(const Duration(milliseconds: 5));
+              return _json({'access_token': 'A2', 'expires_in': 3600});
+            }),
+          ),
+          tokens: SpotifyTokens(
+            accessToken: 'A1',
+            refreshToken: 'R1',
+            // In thirty seconds: within the one-minute margin.
+            expiresAt: now.add(const Duration(seconds: 30)),
+          ),
+          onTokens: (t) async => saved.add(t.accessToken),
+        );
+        final both = await Future.wait([
+          session.accessToken(),
+          session.accessToken(),
+        ]);
+        expect(both, ['A2', 'A2']);
+        expect(refreshes, 1);
+        expect(saved, ['A2']);
+        // Now it is valid: no renewal.
+        expect(await session.accessToken(), 'A2');
+        expect(refreshes, 1);
+      },
+    );
   });
 
   group('API', () {
@@ -245,7 +250,7 @@ void main() {
       sleep: (d) async => slept?.add(d),
     );
 
-    test('i piaciuti, pagina dopo pagina seguendo next', () async {
+    test('liked songs, page after page following next', () async {
       final seen = <String>[];
       final songs = await api((req) async {
         seen.add(req.url.toString());
@@ -268,7 +273,7 @@ void main() {
                   'album': {'name': '?'},
                 },
               },
-              // Un brano tolto dal catalogo: niente oggetto.
+              // A track removed from the catalogue: no object.
               {'added_at': '2026-09-01T10:00:00Z', 'track': null},
             ],
           });
@@ -298,58 +303,61 @@ void main() {
       expect(songs.first.addedAt, DateTime.utc(2026, 10, 1, 10));
     });
 
-    test('playlist: /items, il campo nuovo item e quello vecchio track', () async {
-      final songs = await api((req) async {
-        expect(req.url.path, '/v1/playlists/p1/items');
-        return _json({
-          'next': null,
-          'items': [
-            {
-              'item': {
-                'type': 'track',
-                'id': 'a',
-                'name': 'Uno',
-                'artists': [
-                  {'name': 'X'},
-                ],
+    test(
+      'playlist: /items, the new item field and the old track one',
+      () async {
+        final songs = await api((req) async {
+          expect(req.url.path, '/v1/playlists/p1/items');
+          return _json({
+            'next': null,
+            'items': [
+              {
+                'item': {
+                  'type': 'track',
+                  'id': 'a',
+                  'name': 'Uno',
+                  'artists': [
+                    {'name': 'X'},
+                  ],
+                },
               },
-            },
-            {
-              'track': {
-                'type': 'track',
-                'id': 'b',
-                'name': 'Due',
-                'artists': [
-                  {'name': 'Y'},
-                ],
+              {
+                'track': {
+                  'type': 'track',
+                  'id': 'b',
+                  'name': 'Due',
+                  'artists': [
+                    {'name': 'Y'},
+                  ],
+                },
               },
-            },
-            // Un episodio di podcast: non e' un brano.
-            {
-              'item': {'type': 'episode', 'id': 'e', 'name': 'Puntata'},
-            },
-            // Un file locale: senza id, lo riconosce il nome.
-            {
-              'is_local': true,
-              'item': {
-                'type': 'track',
-                'id': null,
+              // A podcast episode: not a track.
+              {
+                'item': {'type': 'episode', 'id': 'e', 'name': 'Puntata'},
+              },
+              // A local file: with no id, the name identifies it.
+              {
                 'is_local': true,
-                'name': 'Demo',
-                'artists': [
-                  {'name': 'Me'},
-                ],
+                'item': {
+                  'type': 'track',
+                  'id': null,
+                  'is_local': true,
+                  'name': 'Demo',
+                  'artists': [
+                    {'name': 'Me'},
+                  ],
+                },
               },
-            },
-          ],
-        });
-      }).playlistTracks('p1');
-      expect(songs.map((s) => s.name), ['Uno', 'Due', 'Demo']);
-      expect(songs.last.id, isNull);
-      expect(songs.last.key, 'local:demo|me');
-    });
+            ],
+          });
+        }).playlistTracks('p1');
+        expect(songs.map((s) => s.name), ['Uno', 'Due', 'Demo']);
+        expect(songs.last.id, isNull);
+        expect(songs.last.key, 'local:demo|me');
+      },
+    );
 
-    test('429: aspetta Retry-After e riprova', () async {
+    test('429: waits for Retry-After and retries', () async {
       var calls = 0;
       final slept = <Duration>[];
       final n = await api((req) async {
@@ -360,7 +368,7 @@ void main() {
       expect(slept, [const Duration(seconds: 4)]);
     });
 
-    test('401: un token nuovo, una volta', () async {
+    test('401: a new token, once', () async {
       var calls = 0;
       final forced = <bool>[];
       final me = await api((req) async {
@@ -375,48 +383,57 @@ void main() {
       expect(forced, [false, true]);
     });
 
-    test('403 arriva come forbidden', () async {
+    test('403 arrives as forbidden', () async {
       await expectLater(
-        api((_) async => _json({
-          'error': {'status': 403, 'message': 'Forbidden'},
-        }, 403)).playlistTracks('x'),
-        throwsA(isA<SpotifyApiException>().having((e) => e.forbidden, 'f', true)),
+        api(
+          (_) async => _json({
+            'error': {'status': 403, 'message': 'Forbidden'},
+          }, 403),
+        ).playlistTracks('x'),
+        throwsA(
+          isA<SpotifyApiException>().having((e) => e.forbidden, 'f', true),
+        ),
       );
     });
 
-    test('playlist della libreria: items.total, o tracks.total delle vecchie', () async {
-      final list = await api((_) async => _json({
-        'next': null,
-        'items': [
-          {
-            'id': 'p1',
-            'name': 'Gym',
-            'owner': {'id': 'me', 'display_name': 'Alex'},
-            'items': {'total': 12},
-            'images': [
-              {'url': 'big', 'width': 640},
-              {'url': 'mid', 'width': 300},
-              {'url': 'small', 'width': 60},
+    test(
+      'library playlists: items.total, or tracks.total of the old ones',
+      () async {
+        final list = await api(
+          (_) async => _json({
+            'next': null,
+            'items': [
+              {
+                'id': 'p1',
+                'name': 'Gym',
+                'owner': {'id': 'me', 'display_name': 'Alex'},
+                'items': {'total': 12},
+                'images': [
+                  {'url': 'big', 'width': 640},
+                  {'url': 'mid', 'width': 300},
+                  {'url': 'small', 'width': 60},
+                ],
+              },
+              {
+                'id': 'p2',
+                'name': 'Today’s Top Hits',
+                'owner': {'id': 'spotify', 'display_name': 'Spotify'},
+                'tracks': {'total': 50},
+                'images': [],
+              },
             ],
-          },
-          {
-            'id': 'p2',
-            'name': 'Today’s Top Hits',
-            'owner': {'id': 'spotify', 'display_name': 'Spotify'},
-            'tracks': {'total': 50},
-            'images': [],
-          },
-        ],
-      })).playlists();
-      expect(list.map((p) => p.total), [12, 50]);
-      expect(list.first.imageUrl, 'mid');
-      expect(list.first.readableBy('me'), isTrue);
-      expect(list.last.readableBy('me'), isFalse);
-      final s = SpotifySource.playlist(list.last, 'me');
-      expect(s.restricted, isTrue);
-    });
+          }),
+        ).playlists();
+        expect(list.map((p) => p.total), [12, 50]);
+        expect(list.first.imageUrl, 'mid');
+        expect(list.first.readableBy('me'), isTrue);
+        expect(list.last.readableBy('me'), isFalse);
+        final s = SpotifySource.playlist(list.last, 'me');
+        expect(s.restricted, isTrue);
+      },
+    );
 
-    test('artisti seguiti: a cursore, dentro artists', () async {
+    test('followed artists: cursor-based, inside artists', () async {
       final artists = await api((req) async {
         if (req.url.queryParameters['after'] == null) {
           expect(req.url.queryParameters['type'], 'artist');
@@ -443,45 +460,51 @@ void main() {
       expect(artists.map((a) => a.name), ['Yeat', 'MARINA']);
     });
 
-    test('un next fuori da api.spotify.com non si segue (il token resta li)', () async {
-      var calls = 0;
-      final albums = await api((_) async {
-        calls++;
-        return _json({
-          'next': 'https://evil.example.com/steal',
-          'items': [
-            {
-              'added_at': '2026-01-01T00:00:00Z',
-              'album': {
-                'id': 'al1',
-                'name': 'Currents',
-                'artists': [
-                  {'name': 'Tame Impala'},
-                ],
-                'total_tracks': 13,
+    test(
+      'a next outside api.spotify.com is not followed (the token stays there)',
+      () async {
+        var calls = 0;
+        final albums = await api((_) async {
+          calls++;
+          return _json({
+            'next': 'https://evil.example.com/steal',
+            'items': [
+              {
+                'added_at': '2026-01-01T00:00:00Z',
+                'album': {
+                  'id': 'al1',
+                  'name': 'Currents',
+                  'artists': [
+                    {'name': 'Tame Impala'},
+                  ],
+                  'total_tracks': 13,
+                },
               },
-            },
-          ],
-        });
-      }).savedAlbums();
-      expect(calls, 1);
-      expect(albums.single.name, 'Currents');
-      expect(albums.single.totalTracks, 13);
-    });
+            ],
+          });
+        }).savedAlbums();
+        expect(calls, 1);
+        expect(albums.single.name, 'Currents');
+        expect(albums.single.totalTracks, 13);
+      },
+    );
   });
 
-  group('da Spotify a YouTube Music', () {
-    test('il titolo senza le aggiunte da catalogo', () {
+  group('from Spotify to YouTube Music', () {
+    test('the title without the catalogue additions', () {
       expect(spotifyPlainTitle('Heroes - 2017 Remaster'), 'Heroes');
       expect(spotifyPlainTitle('Let It Be - Remastered 2009'), 'Let It Be');
       expect(spotifyPlainTitle('Romeo - Radio Edit'), 'Romeo');
       expect(spotifyPlainTitle('Song (Remastered)'), 'Song');
-      // Live e remix sono un'altra cosa da sentire.
-      expect(spotifyPlainTitle('Song - Live at Wembley'), 'Song - Live at Wembley');
+      // Live and remix are a different thing to listen to.
+      expect(
+        spotifyPlainTitle('Song - Live at Wembley'),
+        'Song - Live at Wembley',
+      );
       expect(spotifyPlainTitle('Song - Remix'), 'Song - Remix');
     });
 
-    test('le ricerche: primo interprete, poi tutti', () {
+    test('the searches: first performer, then all of them', () {
       expect(
         spotifySongQueries(
           _s('1', 'After the Storm (feat. Tyler, The Creator)', [
@@ -489,19 +512,22 @@ void main() {
             'Tyler, The Creator',
           ]),
         ),
-        ['Kali Uchis After the Storm', 'Kali Uchis Tyler, The Creator After the Storm'],
+        [
+          'Kali Uchis After the Storm',
+          'Kali Uchis Tyler, The Creator After the Storm',
+        ],
       );
       expect(spotifySongQueries(_s('2', 'Hope', ['XXXTENTACION'])), [
         'XXXTENTACION Hope',
       ]);
     });
 
-    test('il brano giusto: titolo, interprete, durata', () {
+    test('the right track: title, performer, duration', () {
       final t = _s('1', 'Heroes - 2017 Remaster', ['David Bowie'], ms: 371000);
       expect(
         pickSpotifyMatch(t, [
           _y('live', 'Heroes (Live)', 'David Bowie', 400),
-          _y('short', 'Heroes', 'David Bowie', 211), // la versione singolo
+          _y('short', 'Heroes', 'David Bowie', 211), // the single version
           _y('ok', 'Heroes', 'David Bowie', 370),
         ]),
         'ok',
@@ -512,7 +538,7 @@ void main() {
       );
     });
 
-    test('il disco: stesso titolo, anche con edizione diversa', () {
+    test('the record: same title, even with a different edition', () {
       final album = SpotifySource(
         kind: SpotifySourceKind.album,
         id: 'al',
@@ -538,7 +564,7 @@ void main() {
       );
     });
 
-    test("l'artista: lo stesso nome, non uno che gli somiglia", () {
+    test("the artist: the same name, not one that resembles it", () {
       const cards = [
         AlbumCard(
           browseId: 'UC1',
@@ -557,23 +583,26 @@ void main() {
       expect(pickArtistMatch('Grimes', cards), isNull);
     });
 
-    test('un brano ritrovato torna al suo posto nella playlist', () {
+    test('a track found again goes back to its place in the playlist', () {
       final a = _y('a', 'A', 'X');
       final b = _y('b', 'B', 'X');
       final c = _y('c', 'C', 'X');
       final d = _y('d', 'D', 'X');
       final mine = _y('m', 'Mio', 'X');
-      // Su Spotify: a b c d. In Crocuta c'erano a d, piu' uno aggiunto a
-      // mano in fondo; ora si sono trovati b e c.
+      // On Spotify: a b c d. In Crocuta there were a d, plus one added by
+      // hand at the end; now b and c have been found.
       expect(
-        mergeIntoPlaylist([a, d, mine], [a, b, c, d], {'b', 'c'}).map((t) => t.id),
+        mergeIntoPlaylist([a, d, mine], [a, b, c, d], {
+          'b',
+          'c',
+        }).map((t) => t.id),
         ['a', 'b', 'c', 'd', 'm'],
       );
-      // Il primo della playlist va in testa.
-      expect(
-        mergeIntoPlaylist([b], [a, b], {'a'}).map((t) => t.id),
-        ['a', 'b'],
-      );
+      // The first of the playlist goes at the head.
+      expect(mergeIntoPlaylist([b], [a, b], {'a'}).map((t) => t.id), [
+        'a',
+        'b',
+      ]);
     });
   });
 
@@ -617,7 +646,9 @@ void main() {
         liked.key: [
           _s('t1', 'Hope', ['XXXTENTACION'], added: '2026-10-01T00:00:00Z'),
           _s('t2', 'Nope', ['Nobody'], added: '2026-09-01T00:00:00Z'),
-          _s('t3', 'Passion', ['PinkPantheress'], added: '2026-08-01T00:00:00Z'),
+          _s('t3', 'Passion', [
+            'PinkPantheress',
+          ], added: '2026-08-01T00:00:00Z'),
         ],
         gym.key: [
           _s('t3', 'Passion', ['PinkPantheress']),
@@ -667,82 +698,91 @@ void main() {
       startedAt: 1,
     );
 
-    test('tutto: piaciuti, playlist, disco, artista, con i non trovati', () async {
-      final state = fresh();
-      final phases = <SpotifyImportPhase>{};
-      await importer().run(state, onProgress: (p) => phases.add(p.phase));
+    test(
+      'everything: liked songs, playlist, record, artist, with the not found',
+      () async {
+        final state = fresh();
+        final phases = <SpotifyImportPhase>{};
+        await importer().run(state, onProgress: (p) => phases.add(p.phase));
 
-      expect(phases, containsAll(SpotifyImportPhase.values));
-      expect(state.finished, isTrue);
-      // Ogni brano cercato una volta sola, anche se sta in due raccolte.
-      expect(catalog.songCalls..sort(), ['t1', 't2', 't3', 't4']);
+        expect(phases, containsAll(SpotifyImportPhase.values));
+        expect(state.finished, isTrue);
+        // Each track searched only once, even if it is in two collections.
+        expect(catalog.songCalls..sort(), ['t1', 't2', 't3', 't4']);
 
-      // Piaciuti e disco insieme, per data di Spotify: il disco salvato
-      // a meta' settembre sta fra Hope (ottobre) e Passion (agosto).
-      expect(sink.liked.single.map((t) => t.id), ['y1', 'c1', 'y3']);
-      expect(sink.playlists, {
-        'Gym': ['y3', 'y4'],
-      });
-      expect(sink.followed.single.browseId, 'UCyeat');
+        // Liked songs and record together, by Spotify date: the record saved
+        // in mid-September sits between Hope (October) and Passion (August).
+        expect(sink.liked.single.map((t) => t.id), ['y1', 'c1', 'y3']);
+        expect(sink.playlists, {
+          'Gym': ['y3', 'y4'],
+        });
+        expect(sink.followed.single.browseId, 'UCyeat');
 
-      expect(state.unreadable.keys, [theirs.key]);
-      expect(state.missing.single.track.id, 't2');
-      expect(state.missing.single.sources, ['Liked Songs', 'Gym']);
-      expect(saved, isNotEmpty);
-    });
+        expect(state.unreadable.keys, [theirs.key]);
+        expect(state.missing.single.track.id, 't2');
+        expect(state.missing.single.sources, ['Liked Songs', 'Gym']);
+        expect(saved, isNotEmpty);
+      },
+    );
 
-    test('si riprende da dove si era fermato, senza rifare le ricerche', () async {
-      final first = fresh();
-      // Fermato dopo due brani.
-      await importer().run(
-        first,
-        onProgress: (_) {},
-        cancelled: () => catalog.songCalls.length >= 2,
-      );
-      expect(first.finished, isFalse);
-      expect(sink.liked, isEmpty);
+    test(
+      'it resumes from where it stopped, without redoing the searches',
+      () async {
+        final first = fresh();
+        // Stopped after two tracks.
+        await importer().run(
+          first,
+          onProgress: (_) {},
+          cancelled: () => catalog.songCalls.length >= 2,
+        );
+        expect(first.finished, isFalse);
+        expect(sink.liked, isEmpty);
 
-      // Riaperta l'app: lo stato torna dal salvataggio.
-      final resumed = SpotifyImportState.decode(saved.last)!;
-      final before = catalog.songCalls.length;
-      await importer().run(resumed, onProgress: (_) {});
-      final searchedAgain = catalog.songCalls.skip(before).toSet();
-      expect(searchedAgain.intersection(first.songs.keys.toSet()), isEmpty);
-      expect(resumed.finished, isTrue);
-      expect(sink.playlists.length, 1);
+        // App reopened: the state comes back from the save.
+        final resumed = SpotifyImportState.decode(saved.last)!;
+        final before = catalog.songCalls.length;
+        await importer().run(resumed, onProgress: (_) {});
+        final searchedAgain = catalog.songCalls.skip(before).toSet();
+        expect(searchedAgain.intersection(first.songs.keys.toSet()), isEmpty);
+        expect(resumed.finished, isTrue);
+        expect(sink.playlists.length, 1);
 
-      // Un altro giro a import finito non crea niente di nuovo.
-      await importer().run(resumed, onProgress: (_) {});
-      expect(sink.liked.length, 1);
-      expect(sink.created, 1);
-      expect(sink.followed.length, 1);
-    });
+        // Another round after the import is finished creates nothing new.
+        await importer().run(resumed, onProgress: (_) {});
+        expect(sink.liked.length, 1);
+        expect(sink.created, 1);
+        expect(sink.followed.length, 1);
+      },
+    );
 
-    test('429: aspetta e riprova; se non smette, si ferma e salva', () async {
-      final slept = <Duration>[];
-      catalog.limitedFor = 2;
-      final state = fresh();
-      await importer(slept: slept).run(state, onProgress: (_) {});
-      expect(state.finished, isTrue);
-      // Ognuno dei due lavoratori ha preso un 429 e ha aspettato.
-      expect(slept.where((d) => d > Duration.zero), [
-        const Duration(seconds: 10),
-        const Duration(seconds: 10),
-      ]);
+    test(
+      '429: waits and retries; if it does not stop, it stops and saves',
+      () async {
+        final slept = <Duration>[];
+        catalog.limitedFor = 2;
+        final state = fresh();
+        await importer(slept: slept).run(state, onProgress: (_) {});
+        expect(state.finished, isTrue);
+        // Each of the two workers got a 429 and waited.
+        expect(slept.where((d) => d > Duration.zero), [
+          const Duration(seconds: 10),
+          const Duration(seconds: 10),
+        ]);
 
-      catalog.limitedFor = 1000;
-      final other = SpotifyImportState(sources: [liked], startedAt: 1);
-      await expectLater(
-        importer().run(other, onProgress: (_) {}),
-        throwsA(isA<SpotifyRateLimited>()),
-      );
-      // Letti i brani, nessuno segnato come "non trovato" per colpa del 429.
-      expect(other.tracks[liked.key], hasLength(3));
-      expect(other.songs, isEmpty);
-      expect(SpotifyImportState.decode(saved.last)!.tracks, hasLength(1));
-    });
+        catalog.limitedFor = 1000;
+        final other = SpotifyImportState(sources: [liked], startedAt: 1);
+        await expectLater(
+          importer().run(other, onProgress: (_) {}),
+          throwsA(isA<SpotifyRateLimited>()),
+        );
+        // Tracks read, none marked "not found" because of the 429.
+        expect(other.tracks[liked.key], hasLength(3));
+        expect(other.songs, isEmpty);
+        expect(SpotifyImportState.decode(saved.last)!.tracks, hasLength(1));
+      },
+    );
 
-    test('riprovare i non trovati li mette al loro posto', () async {
+    test('retrying the not found puts them in their place', () async {
       final state = fresh();
       await importer().run(state, onProgress: (_) {});
       expect(state.missing, hasLength(1));
@@ -752,12 +792,12 @@ void main() {
       await importer().run(state, onProgress: (_) {});
       expect(state.missing, isEmpty);
       expect(sink.liked.last.map((t) => t.id), ['y2']);
-      // In fondo a Gym, dove sta su Spotify, nella stessa playlist.
+      // At the end of Gym, where it is on Spotify, in the same playlist.
       expect(sink.created, 1);
       expect(sink.playlists['Gym'], ['y3', 'y4', 'y2']);
     });
 
-    test('un brano scelto a mano entra dove stava', () async {
+    test('a track picked by hand goes in where it was', () async {
       final state = fresh();
       await importer().run(state, onProgress: (_) {});
       state.songs['t2'] = _y('manual', 'Nope (Live)', 'Nobody');
@@ -765,12 +805,12 @@ void main() {
       await importer().apply(state);
       expect(sink.liked.last.map((t) => t.id), ['manual']);
       expect(sink.playlists['Gym'], ['y3', 'y4', 'manual']);
-      // "Riprova" non lo rimette in discussione.
+      // "Retry" does not put it back in question.
       state.forgetMissing();
       expect(state.songs['t2']?.id, 'manual');
     });
 
-    test('lo stato si salva e si rilegge uguale', () async {
+    test('the state is saved and read back identical', () async {
       final state = fresh();
       await importer().run(state, onProgress: (_) {});
       final back = SpotifyImportState.decode(state.encode())!;
@@ -790,7 +830,7 @@ class _FakeCatalog implements SpotifyCatalog {
   Map<String, ArtistMatch> artists = {};
   final songCalls = <String>[];
 
-  /// Quante ricerche rispondono 429 prima di funzionare.
+  /// How many searches answer 429 before working.
   int limitedFor = 0;
 
   @override
@@ -804,8 +844,7 @@ class _FakeCatalog implements SpotifyCatalog {
   }
 
   @override
-  Future<AlbumMatch?> findAlbum(SpotifySource album) async =>
-      albums[album.key];
+  Future<AlbumMatch?> findAlbum(SpotifySource album) async => albums[album.key];
 
   @override
   Future<ArtistMatch?> findArtist(SpotifySource artist) async =>

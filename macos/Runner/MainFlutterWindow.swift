@@ -1,13 +1,13 @@
 import Cocoa
 import FlutterMacOS
 
-/// Le prove automatiche (lib/dev/readme_shots.dart) su un Mac dove qualcuno
-/// lavora. Con `CROCUTA_HIDDEN_WINDOW=1`, e solo nelle build di debug, la
-/// finestra c'e' e disegna ma e' trasparente, non prende clic e non va in
-/// primo piano; l'app non e' nel Dock, non registra le scorciatoie globali
-/// e non scrive in "In riproduzione": accanto alla Crocuta vera, aperta,
-/// non le toglie niente. L'app si fotografa da sola dal suo albero di
-/// widget. `CROCUTA_WINDOW_SIZE=430x932` fissa la misura della finestra.
+/// The automated tests (lib/dev/readme_shots.dart) on a Mac where someone
+/// is working. With `CROCUTA_HIDDEN_WINDOW=1`, and only in debug builds, the
+/// window exists and draws but is transparent, takes no clicks and does not
+/// come to the front; the app is not in the Dock, does not register the
+/// global shortcuts and does not write to "Now Playing": next to the real,
+/// open Crocuta, it takes nothing away from it. The app photographs itself
+/// from its widget tree. `CROCUTA_WINDOW_SIZE=430x932` sets the window size.
 enum CrocutaDebug {
   static let hiddenWindow: Bool = {
     #if DEBUG
@@ -29,10 +29,10 @@ enum CrocutaDebug {
 
 class MainFlutterWindow: NSWindow {
   override func awakeFromNib() {
-    // L'interfaccia e' sempre scura, e il vetro di sistema deve saperlo:
-    // senza, NSGlassEffectView segue l'aspetto del Mac, e con il Mac in
-    // chiaro rende la sua variante chiara sotto scritte che disegnamo
-    // bianche. Su iOS lo stesso lo dichiara UIUserInterfaceStyle nel plist.
+    // The interface is always dark, and the system glass needs to know:
+    // without it, NSGlassEffectView follows the Mac's appearance, and with
+    // the Mac in light mode it renders its light variant under text we draw
+    // white. On iOS the same is declared by UIUserInterfaceStyle in the plist.
     NSApp.appearance = NSAppearance(named: .darkAqua)
 
     let flutterViewController = FlutterViewController()
@@ -48,27 +48,27 @@ class MainFlutterWindow: NSWindow {
     NowPlayingController.register(
       messenger: flutterViewController.engine.binaryMessenger
     )
-    // Il mini player nativo (Finestra ▸ Mini Player, ⌥⌘M) e le scorciatoie
-    // globali ⌃⌥⌘: entrambi parlano a Dart tramite NowPlayingController.
+    // The native mini player (Window ▸ Mini Player, ⌥⌘M) and the global
+    // shortcuts ⌃⌥⌘: both talk to Dart through NowPlayingController.
     MiniPlayerController.register(
       messenger: flutterViewController.engine.binaryMessenger
     )
     if !CrocutaDebug.hiddenWindow { GlobalHotKeys.shared.register() }
-    // Il soggetto delle copertine in rilievo.
+    // The subject of the embossed covers.
     SubjectLifter.register(
       messenger: flutterViewController.engine.binaryMessenger
     )
-    // La libreria dell'app Musica, per l'import da Apple Music.
+    // The Music app library, for the Apple Music import.
     AppleMusicReader.register(
       messenger: flutterViewController.engine.binaryMessenger
     )
-    // Il riconoscimento vocale dell'assistente interno, col microfono del
-    // Mac e non quello degli AirPods.
+    // The internal assistant's speech recognition, with the Mac's
+    // microphone and not the AirPods'.
     VoiceRecognizer.register(
       messenger: flutterViewController.engine.binaryMessenger
     )
 
-    // La finestra a tutto schermo e ritorno, per il videoclip (vedi
+    // The full-screen window and back, for the music video (see
     // AppWindow in lib/services/app_window.dart).
     let windowChannel = FlutterMethodChannel(
       name: "crocuta/window",
@@ -89,9 +89,9 @@ class MainFlutterWindow: NSWindow {
       }
     }
 
-    // Platform view che ospita NSGlassEffectView: serve a verificare sul
-    // campo se il vetro di sistema rifrange il contenuto Flutter o solo lo
-    // sfondo della finestra.
+    // Platform view hosting NSGlassEffectView: it serves to check in the
+    // field whether the system glass refracts the Flutter content or only
+    // the window background.
     let glassRegistrar = flutterViewController.engine.registrar(
       forPlugin: "GlassPlatformView"
     )
@@ -99,16 +99,16 @@ class MainFlutterWindow: NSWindow {
       GlassPlatformViewFactory(messenger: glassRegistrar.messenger),
       withId: GlassPlatformViewFactory.viewType
     )
-    // Il pulsante AirPlay di sistema, per il player.
+    // The system AirPlay button, for the player.
     glassRegistrar.register(
       RoutePickerViewFactory(),
       withId: RoutePickerViewFactory.viewType
     )
 
-    // Barra del titolo trasparente e contenuto a tutta finestra, come fa
-    // Apple Music: l'interfaccia arriva fino al bordo superiore e i semafori
-    // galleggiano sopra. Il lato Flutter lascia il margine per non finirci
-    // sotto (vedi AppTopBar / AppShell).
+    // Transparent title bar and full-window content, as Apple Music does:
+    // the interface reaches the top edge and the traffic lights float
+    // above. The Flutter side leaves the margin so as not to end up
+    // underneath (see AppTopBar / AppShell).
     self.titlebarAppearsTransparent = true
     self.titleVisibility = .hidden
     self.styleMask.insert(.fullSizeContentView)
@@ -121,8 +121,8 @@ class MainFlutterWindow: NSWindow {
       self.setFrameAutosaveName("")
       NSApp.setActivationPolicy(.accessory)
       if let size = CrocutaDebug.windowSize {
-        // Dopo l'avvio: la misura salvata dall'ultima volta arriva dopo
-        // awakeFromNib e la scavalcherebbe.
+        // After launch: the size saved last time arrives after
+        // awakeFromNib and would override it.
         for delay in [0.0, 0.5, 1.5] {
           DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             self?.setContentSize(size)

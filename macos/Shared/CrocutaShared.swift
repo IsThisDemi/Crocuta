@@ -1,21 +1,21 @@
 import AppKit
 import Foundation
 
-/// Cio' che app e widget del Mac si passano: il brano in corso, e i
-/// comandi dei pulsanti.
+/// What the Mac's app and widget pass to each other: the current song, and
+/// the buttons' commands.
 ///
-/// Non un App Group come sull'iPhone: l'app del Mac e' firmata ad-hoc,
-/// senza profilo, e un App Group senza profilo macOS non lo concede. Si
-/// usa una cartella fuori dai contenitori, che l'app puo' scrivere e il
-/// widget leggere per un'eccezione della sandbox limitata a lei. Fuori dai
-/// contenitori di proposito: leggere quello di un'altra app fa chiedere a
-/// macOS un permesso, che un widget non ha modo di chiedere.
+/// Not an App Group as on the iPhone: the Mac app is ad-hoc signed,
+/// without a profile, and macOS doesn't grant an App Group without a
+/// profile. A folder outside the containers is used instead, which the app
+/// can write and the widget read thanks to a sandbox exception limited to
+/// it. Outside the containers on purpose: reading another app's container
+/// makes macOS ask for a permission, which a widget has no way to ask for.
 enum CrocutaShared {
-  /// La cartella, relativa alla home: la stessa scritta nelle eccezioni
-  /// della sandbox di app e widget.
+  /// The folder, relative to home: the same one written in the sandbox
+  /// exceptions of app and widget.
   static let folder = "Library/Application Support/Crocuta Widget"
 
-  /// La home vera: in sandbox NSHomeDirectory() e' quella del contenitore.
+  /// The real home: in the sandbox NSHomeDirectory() is the container's.
   static var realHome: URL {
     if let pw = getpwuid(getuid()), let dir = pw.pointee.pw_dir {
       return URL(fileURLWithPath: String(cString: dir))
@@ -69,9 +69,9 @@ enum CrocutaShared {
     }
   }
 
-  /// I comandi dei pulsanti, come notifiche di sistema: il widget, in
-  /// sandbox, puo' mandarle, e l'app le ascolta. Sul Mac i comandi di un
-  /// widget girano nel widget, non nell'app.
+  /// The buttons' commands, as system notifications: the widget, in the
+  /// sandbox, can send them, and the app listens. On the Mac a widget's
+  /// commands run in the widget, not in the app.
   static func notificationName(_ command: String) -> String {
     "crocuta.widget.\(command)"
   }

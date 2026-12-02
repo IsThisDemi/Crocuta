@@ -1,15 +1,15 @@
-# Collega i plugin di Flutter per Windows con delle junction.
+# Links Flutter's plugins for Windows with junctions.
 #
-# Flutter collega ogni plugin in windows\flutter\ephemeral\.plugin_symlinks
-# con un link simbolico nella forma \\?\C:\...: su alcuni PC Windows non si
-# attraversa ("File non trovato"), CMake non trova la cartella windows del
-# plugin e la build si ferma — prima di sostituire libmpv, cosi' restava
-# quello di media_kit senza i filtri di AutoMix. Una junction verso la
-# stessa cartella si attraversa sempre.
+# Flutter links each plugin in windows\flutter\ephemeral\.plugin_symlinks
+# with a symlink of the form \\?\C:\...: on some Windows PCs it can't be
+# traversed ("File not found"), CMake can't find the plugin's windows
+# folder and the build stops — before libmpv gets replaced, so media_kit's
+# one stayed, without AutoMix's filters. A junction to the same folder
+# can always be traversed.
 #
-# L'elenco dei plugin e le loro cartelle vengono da
-# .flutter-plugins-dependencies, che scrive flutter pub get. Lo chiama
-# build_windows.ps1, prima di flutter build.
+# The list of plugins and their folders comes from
+# .flutter-plugins-dependencies, which flutter pub get writes. It is
+# called by build_windows.ps1, before flutter build.
 param([string]$Root = (Split-Path -Parent $PSScriptRoot))
 
 $deps = Join-Path $Root '.flutter-plugins-dependencies'
@@ -22,10 +22,10 @@ $made = 0
 foreach ($p in $plugins) {
   $link = Join-Path $dir $p.name
   $target = $p.path.TrimEnd('\', '/')
-  # Gia' attraversabile: si lascia stare.
+  # Already traversable: leave it alone.
   if (Test-Path (Join-Path $link 'pubspec.yaml')) { continue }
   if (Test-Path $link) { cmd /c rmdir "$link" | Out-Null }
   New-Item -ItemType Junction -Path $link -Target $target | Out-Null
   $made++
 }
-if ($made -gt 0) { Write-Host "==> $made plugin collegati con una junction" }
+if ($made -gt 0) { Write-Host "==> $made plugins linked with a junction" }

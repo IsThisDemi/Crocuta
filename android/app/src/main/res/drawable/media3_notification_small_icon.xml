@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- L'icona piccola della notifica di Media3 (NowPlaying.kt): la C di
-     macchie di Crocuta invece del triangolo "play". Stesso disegno di
-     lib/widgets/crocuta_mark.dart, con le macchie ingrandite per i 24dp. -->
+<!-- Media3 notification's small icon (NowPlaying.kt): Crocuta's blob
+     C instead of the "play" triangle. Same drawing as
+     lib/widgets/crocuta_mark.dart, with the blobs enlarged for 24dp. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"

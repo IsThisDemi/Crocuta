@@ -21,8 +21,8 @@ Future<void> pumpPage(WidgetTester tester) async {
           child: SafeArea(
             bottom: false,
             child: Builder(
-              // Lo stesso margine in cima delle pagine vere: sul Mac, dove
-              // girano i test, i 28 pixel dei semafori.
+              // The same top margin as the real pages: on the Mac, where
+              // the tests run, the 28 pixels of the traffic lights.
               builder: (context) => ListView(
                 padding: EdgeInsets.only(top: topWindowInset(context)),
                 children: [
@@ -42,7 +42,7 @@ Future<void> pumpPage(WidgetTester tester) async {
   );
 }
 
-/// L'opacita' della riga col titolo piccolo.
+/// The opacity of the row with the small title.
 double smallTitleOpacity(WidgetTester tester) => tester
     .widget<Opacity>(
       find.ancestor(
@@ -53,31 +53,32 @@ double smallTitleOpacity(WidgetTester tester) => tester
     .opacity;
 
 void main() {
-  testWidgets('a riposo il titolo piccolo non si vede', (tester) async {
+  testWidgets('at rest the small title is not visible', (tester) async {
     await pumpPage(tester);
     await tester.pump();
-    // Due "Library": il grande nella lista e il piccolo in cima.
+    // Two "Library": the large one in the list and the small one at the top.
     expect(find.text('Library'), findsNWidgets(2));
     expect(smallTitleOpacity(tester), 0);
   });
 
-  testWidgets('scorrendo, il grande se ne va e compare il piccolo', (
-    tester,
-  ) async {
-    await pumpPage(tester);
-    await tester.drag(find.text('riga 2'), const Offset(0, -300));
-    await tester.pumpAndSettle();
-    expect(smallTitleOpacity(tester), 1);
-  });
+  testWidgets(
+    'when scrolling, the large one leaves and the small one appears',
+    (tester) async {
+      await pumpPage(tester);
+      await tester.drag(find.text('riga 2'), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(smallTitleOpacity(tester), 1);
+    },
+  );
 
-  testWidgets('a meta strada il piccolo e a meta, non a scatto', (
+  testWidgets('halfway, the small one is halfway, not a sudden jump', (
     tester,
   ) async {
     await pumpPage(tester);
-    // Quanto il grande stia sotto la riga del piccolo dipende dal suo
-    // corpo, che il design cambia: si scorre a passi di tre pixel finche'
-    // il piccolo non comincia a vedersi. La dissolvenza dura 18 pixel,
-    // quindi al primo passo che lo accende dev'essere ancora a meta'.
+    // How far the large one sits below the small one's row depends on its
+    // size, which the design changes: scroll in steps of three pixels until
+    // the small one starts to show. The fade lasts 18 pixels, so at the
+    // first step that turns it on it must still be halfway.
     for (var i = 0; i < 40 && smallTitleOpacity(tester) == 0; i++) {
       await tester.drag(find.text('riga 2'), const Offset(0, -3));
       await tester.pumpAndSettle();

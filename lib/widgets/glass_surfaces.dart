@@ -9,24 +9,24 @@ import '../design/spot.dart';
 import 'native_glass.dart';
 import '../design/motion.dart';
 
-/// Lo sfondo di vetro di una superficie modale: dialog, sheet, menu.
+/// The glass background of a modal surface: dialog, sheet, menu.
 ///
-/// Esiste perche' il vetro di sistema e' una *platform view*, e una platform
-/// view non si comporta come un widget durante le transizioni di route: la
-/// posiziona il compositore nativo, quindi mentre la sheet scorre verso
-/// l'alto o il dialog sfuma il riquadro nativo arriva in ritardo e ignora
-/// opacita' e scala. Per questo il vetro vero entra **solo a transizione
-/// finita**: durante l'animazione si vede il ripiego disegnato da Flutter,
-/// che anima correttamente, e lo scambio avviene quando la superficie e'
-/// ormai ferma, dove non si nota.
+/// It exists because the system glass is a *platform view*, and a platform
+/// view doesn't behave like a widget during route transitions: the native
+/// compositor positions it, so while the sheet slides up or the dialog fades
+/// the native pane arrives late and ignores opacity and scale. That is why
+/// the real glass comes in **only once the transition is over**: during the
+/// animation you see the fallback drawn by Flutter, which animates
+/// correctly, and the swap happens when the surface is already still, where
+/// it goes unnoticed.
 class GlassPanel extends StatefulWidget {
   final double radius;
 
-  /// Quanto materiale si vede. Piu' basso = piu' trasparente.
+  /// How much material shows. Lower = more transparent.
   final double opacity;
 
-  /// La tinta del ripiego, dove il vetro di sistema non c'e' (Windows, test,
-  /// e i fotogrammi di transizione).
+  /// The fallback tint, where the system glass isn't available (Windows,
+  /// tests, and transition frames).
   final Color fallbackTint;
 
   final Widget child;
@@ -54,7 +54,7 @@ class _GlassPanelState extends State<GlassPanel> {
     if (identical(anim, _routeAnimation)) return;
     _routeAnimation?.removeStatusListener(_onStatus);
     _routeAnimation = anim;
-    // Fuori da una route modale non c'e' niente da aspettare.
+    // Outside a modal route there is nothing to wait for.
     if (anim == null) {
       _settled = true;
       return;
@@ -77,9 +77,9 @@ class _GlassPanelState extends State<GlassPanel> {
 
   @override
   Widget build(BuildContext context) {
-    // Macchia: menu e fogli sono superfici piene, non vetro. Il velo
-    // sfocato al 82% lasciava passare i comandi del player sotto il menu,
-    // e le voci si leggevano sopra un'icona fantasma.
+    // Blob: menus and sheets are solid surfaces, not glass. The 82% blurred
+    // veil let the player controls show through under the menu, and the
+    // entries read over a ghost icon.
     final fallback = ColoredBox(color: widget.fallbackTint);
 
     return ClipRRect(
@@ -95,8 +95,8 @@ class _GlassPanelState extends State<GlassPanel> {
                   )
                 : fallback,
           ),
-          // Il contorno da 1px: il vetro da solo non basta a separare la
-          // superficie dal contenuto quando dietro c'e' una copertina chiara.
+          // The 1px outline: the glass alone doesn't separate the surface
+          // from the content when a light cover sits behind it.
           Positioned.fill(
             child: IgnorePointer(
               child: DecoratedBox(
@@ -107,8 +107,8 @@ class _GlassPanelState extends State<GlassPanel> {
               ),
             ),
           ),
-          // Un Material trasparente proprio: dentro showGeneralDialog non ce
-          // n'e' nessuno sopra, e senza il testo esce sottolineato di giallo.
+          // Its own transparent Material: inside showGeneralDialog there is
+          // none above, and without it the text comes out underlined yellow.
           Material(type: MaterialType.transparency, child: widget.child),
         ],
       ),
@@ -116,21 +116,21 @@ class _GlassPanelState extends State<GlassPanel> {
   }
 }
 
-/// Un pulsante di un [showGlassAlert].
+/// A button of a [showGlassAlert].
 class GlassAlertAction<T> {
   final String label;
 
-  /// Cosa restituisce l'alert quando lo si preme.
+  /// What the alert returns when it is pressed.
   final T? value;
 
-  /// L'azione principale: in grassetto, come in iOS, e scelta anche da
-  /// Invio sulla tastiera.
+  /// The main action: bold, like on iOS, and also chosen by Enter on the
+  /// keyboard.
   final bool isDefault;
 
-  /// In rosso: cancellare qualcosa.
+  /// In red: deleting something.
   final bool isDestructive;
 
-  /// Spento finche' vale false, per esempio con il nome ancora vuoto.
+  /// Disabled while false, for example with the name still empty.
   final ValueListenable<bool>? enabled;
 
   const GlassAlertAction({
@@ -142,23 +142,22 @@ class GlassAlertAction<T> {
   });
 }
 
-/// Un alert come quelli di iOS, su vetro di sistema.
+/// An alert like the iOS ones, on system glass.
 ///
-/// Stretto e centrato, con lo sfondo abbassato: il vecchio dialog si stirava
-/// per tutta la finestra del Mac, con il campo di testo lungo due metri e i
-/// pulsanti persi in un angolo. Qui titolo e messaggio stanno al centro e i
-/// pulsanti occupano tutta la larghezza, divisi da un filo, con l'azione
-/// principale in grassetto — la forma che su iPhone si riconosce subito.
+/// Narrow and centered, with the background dimmed: the old dialog stretched
+/// across the whole Mac window, with a two-meter-long text field and the
+/// buttons lost in a corner. Here title and message sit in the middle and
+/// the buttons take the full width, split by a hairline, with the main
+/// action in bold — the shape that is instantly recognizable on iPhone.
 ///
-/// Sul navigator radice, cosi' copre anche tab bar e brano in riproduzione.
+/// On the root navigator, so it also covers the tab bar and now playing.
 Future<T?> showGlassAlert<T>({
   required BuildContext context,
   required String title,
   String? message,
   Widget? content,
 
-  /// Sopra il titolo: un segno grande, come l'icona di un'app negli
-  /// avvisi di iOS.
+  /// Above the title: a large mark, like an app icon in iOS alerts.
   Widget? icon,
   required List<GlassAlertAction<T>> actions,
 }) {
@@ -169,7 +168,7 @@ Future<T?> showGlassAlert<T>({
     barrierLabel: 'Close',
     barrierColor: Colors.black.withValues(alpha: 0.45),
     transitionDuration: AppMotion.fast,
-    // Come iOS: compare da un filo piu' grande e si posa, invece di salire.
+    // Like iOS: it appears slightly larger and settles, instead of rising.
     transitionBuilder: (ctx, anim, _, child) {
       final t = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic);
       return FadeTransition(
@@ -190,11 +189,11 @@ Future<T?> showGlassAlert<T>({
   );
 }
 
-/// Chiede un nome: "New Playlist", "Rename Playlist", "Save Preset".
+/// Asks for a name: "New Playlist", "Rename Playlist", "Save Preset".
 ///
-/// Restituisce il testo senza spazi ai bordi, o null se si annulla. Il
-/// pulsante di conferma resta spento finche' il campo e' vuoto: premere
-/// "Create" e non veder succedere niente era il comportamento di prima.
+/// Returns the text trimmed of surrounding spaces, or null if cancelled. The
+/// confirm button stays disabled while the field is empty: pressing
+/// "Create" and seeing nothing happen was the previous behavior.
 Future<String?> showGlassTextPrompt({
   required BuildContext context,
   required String title,
@@ -203,8 +202,8 @@ Future<String?> showGlassTextPrompt({
   String initial = '',
   required String confirmLabel,
 
-  /// Per indirizzi e codici: niente maiuscola iniziale, niente correzioni
-  /// ne' suggerimenti, che li rovinerebbero.
+  /// For addresses and codes: no initial capital, no corrections or
+  /// suggestions, which would ruin them.
   bool verbatim = false,
 }) async {
   final controller = TextEditingController(text: initial)
@@ -239,8 +238,8 @@ Future<String?> showGlassTextPrompt({
     ],
   );
   final text = controller.text.trim();
-  // Dopo la transizione di uscita, non subito: il campo e' ancora a schermo
-  // mentre l'alert sfuma, e un controller gia' chiuso lo farebbe lanciare.
+  // After the exit transition, not right away: the field is still on screen
+  // while the alert fades, and an already disposed controller would make it throw.
   Future<void>.delayed(AppMotion.base, () {
     controller.dispose();
     filled.dispose();
@@ -248,7 +247,7 @@ Future<String?> showGlassTextPrompt({
   return ok == true && text.isNotEmpty ? text : null;
 }
 
-/// Chiede conferma prima di un'azione che non si annulla.
+/// Asks for confirmation before an action that can't be undone.
 Future<bool> showGlassConfirm({
   required BuildContext context,
   required String title,
@@ -273,11 +272,11 @@ Future<bool> showGlassConfirm({
   return ok == true;
 }
 
-/// Il campo di testo di un alert, come quello di iOS.
+/// The text field of an alert, like the iOS one.
 ///
-/// Un rettangolino pieno e basso, senza il contorno colorato del tema: su
-/// vetro, un bordo d'accento acceso attorno a un campo largo tutto l'alert
-/// era la cosa piu' vistosa della finestra.
+/// A small, flat, low rectangle, without the theme's colored outline: on
+/// glass, a bright accent border around a field as wide as the whole alert
+/// was the most conspicuous thing in the window.
 class GlassAlertField extends StatelessWidget {
   final TextEditingController controller;
   final String hint;
@@ -342,21 +341,21 @@ class _GlassAlert<T> extends StatelessWidget {
     this.icon,
   });
 
-  /// La larghezza di un alert di iOS, anche su una finestra da 1600px.
+  /// The width of an iOS alert, even on a 1600px window.
   static const width = 300.0;
 
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
     final hairline = Colors.white.withValues(alpha: 0.12);
-    // Due pulsanti affiancati; di piu', uno sotto l'altro, come fa iOS.
+    // Two buttons side by side; more than that, one below the other, like iOS.
     final sideBySide = actions.length <= 2;
 
     Widget button(GlassAlertAction<T> a) => _AlertButton<T>(action: a);
 
     return Padding(
-      // Sopra la tastiera, quando c'e': senza, su iPhone il campo del nome
-      // finiva sotto i tasti mentre lo si scriveva.
+      // Above the keyboard, when present: without it, on iPhone the name field
+      // ended up under the keys while typing.
       padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
       child: Center(
         child: SizedBox(
@@ -474,30 +473,30 @@ class _AlertButton<T> extends StatelessWidget {
   }
 }
 
-/// Una bottom sheet su vetro di sistema.
+/// A bottom sheet on system glass.
 ///
-/// Staccata dai bordi invece che incollata in basso: una platform view non si
-/// lascia ritagliare in modo affidabile a meta' (angoli superiori tondi,
-/// inferiori dritti), e la superficie flottante e' anche la forma che usa
-/// oggi Apple — coerente con la chrome a pillola del resto dell'app.
+/// Detached from the edges instead of stuck to the bottom: a platform view
+/// can't be clipped reliably halfway (rounded top corners, straight bottom
+/// ones), and the floating surface is also the shape Apple uses today —
+/// consistent with the pill chrome of the rest of the app.
 Future<T?> showGlassSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
 }) {
   return showModalBottomSheet<T>(
     context: context,
-    // Sul navigator radice, non su quello della scheda.
+    // On the root navigator, not the tab's one.
     //
-    // Tab bar e brano in riproduzione li disegna la shell, fuori dai
-    // navigator delle schede: un foglio aperto dentro una scheda finiva
-    // *sotto* di loro, con le ultime voci coperte. Sulla radice invece
-    // copre tutto, che e' cio' che ci si aspetta da una superficie modale.
+    // The shell draws the tab bar and now playing, outside the tabs'
+    // navigators: a sheet opened inside a tab ended up *under* them, with the
+    // last entries covered. On the root it covers everything, which is what
+    // you expect from a modal surface.
     useRootNavigator: true,
     backgroundColor: Colors.transparent,
     elevation: 0,
     showDragHandle: false,
     isScrollControlled: true,
-    // Sale con la molla dei fogli di iOS, non con la curva di Material.
+    // Rises with the iOS sheet spring, not the Material curve.
     sheetAnimationStyle: AnimationStyle(
       duration: AppSprings.present.settle,
       curve: AppSprings.present,
@@ -518,8 +517,8 @@ Future<T?> showGlassSheet<T>({
           mainAxisSize: MainAxisSize.min,
           children: [
             const _DragHandle(),
-            // Scrollabile: con molte playlist il contenuto supera l'altezza
-            // concessa e una Column non scorre, sborda.
+            // Scrollable: with many playlists the content exceeds the allowed
+            // height and a Column doesn't scroll, it overflows.
             Flexible(child: SingleChildScrollView(child: builder(ctx))),
             const SizedBox(height: AppSpacing.xs),
           ],
@@ -529,8 +528,8 @@ Future<T?> showGlassSheet<T>({
   );
 }
 
-/// In cima al foglio, al posto della barretta grigia: una macchiolina del
-/// colore del brano, viva come tutte le altre. Dice comunque "si tira giu'".
+/// At the top of the sheet, in place of the grey bar: a small blob in the
+/// track's color, alive like all the others. It still says "pull down".
 class _DragHandle extends StatelessWidget {
   const _DragHandle();
 
@@ -560,7 +559,7 @@ class _DragHandle extends StatelessWidget {
   }
 }
 
-/// Una voce del menu al puntatore.
+/// An entry of the pointer menu.
 class GlassMenuItem<T> {
   final T value;
   final IconData icon;
@@ -577,23 +576,22 @@ class GlassMenuItem<T> {
   });
 }
 
-/// Il menu contestuale al puntatore, su vetro di sistema.
+/// The contextual menu at the pointer, on system glass.
 ///
-/// Non si puo' ottenere da [showMenu]: quello disegna la propria superficie
-/// come un Material opaco e non accetta uno sfondo, quindi il pannello va
-/// costruito a mano su una route trasparente.
+/// It can't be obtained from [showMenu]: that draws its own surface as an
+/// opaque Material and doesn't accept a background, so the panel has to be
+/// built by hand on a transparent route.
 Future<T?> showGlassMenu<T>({
   required BuildContext context,
   required Offset globalPosition,
   required List<GlassMenuItem<T>> items,
 }) {
-  // Macchia: niente pannello. Ogni voce e' un pallino a macchia con
-  // l'icona nel colore del brano, e la parola accanto; la pagina sotto si
-  // scurisce perche' le parole si leggano. I pallini compaiono uno dopo
-  // l'altro, dal punto toccato.
+  // Blob: no panel. Each entry is a blob dot with the icon in the track's
+  // color, and the word beside it; the page below darkens so the words can
+  // be read. The dots appear one after another, from the touched point.
   return showGeneralDialog<T>(
     context: context,
-    // Come il foglio: sopra la chrome della shell, non sotto.
+    // Like the sheet: above the shell chrome, not below.
     useRootNavigator: true,
     barrierColor: Colors.black.withValues(alpha: 0.78),
     barrierDismissible: true,
@@ -602,8 +600,8 @@ Future<T?> showGlassMenu<T>({
     pageBuilder: (ctx, anim, _) => CustomSingleChildLayout(
       delegate: _MenuLayout(globalPosition),
       child: IntrinsicWidth(
-        // Scorrevole: con molte voci (i preset dell'equalizzatore, le
-        // playlist) il menu supera lo schermo.
+        // Scrollable: with many entries (the equalizer presets, the
+        // playlists) the menu exceeds the screen.
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(
@@ -632,8 +630,8 @@ Future<T?> showGlassMenu<T>({
   );
 }
 
-/// Ogni voce arriva un attimo dopo la precedente, scendendo appena e
-/// crescendo dal suo pallino.
+/// Each entry arrives a moment after the previous one, dropping slightly
+/// and growing from its dot.
 class _MenuEntrance extends StatelessWidget {
   final Animation<double> animation;
   final int index;
@@ -682,9 +680,9 @@ class _MenuRow<T> extends StatefulWidget {
   State<_MenuRow<T>> createState() => _MenuRowState<T>();
 }
 
-/// Una voce del menu: l'icona nel colore del brano, la parola col
-/// carattere dei titoli, e col mouse sopra un fondo morbido del colore del
-/// brano. Le voci distruttive in rosso.
+/// A menu entry: the icon in the track's color, the word in the titles'
+/// typeface, and with the mouse over, a soft background in the track's
+/// color. Destructive entries in red.
 class _MenuRowState<T> extends State<_MenuRow<T>> {
   bool _hover = false;
 
@@ -710,8 +708,8 @@ class _MenuRowState<T> extends State<_MenuRow<T>> {
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(
             children: [
-              // Il pallino: scuro con l'icona del colore del brano; col
-              // mouse sopra si riempie del colore e l'icona diventa nera.
+              // The dot: dark with the icon in the track's color; with the
+              // mouse over it fills with the color and the icon turns black.
               AnimatedScale(
                 scale: lit ? 1.12 : 1,
                 duration: AppMotion.fast,
@@ -771,7 +769,7 @@ class _MenuRowState<T> extends State<_MenuRow<T>> {
   }
 }
 
-/// Tiene il pannello sotto il puntatore, ma dentro lo schermo.
+/// Keeps the panel under the pointer, but inside the screen.
 class _MenuLayout extends SingleChildLayoutDelegate {
   final Offset target;
 
@@ -804,10 +802,10 @@ class _MenuLayout extends SingleChildLayoutDelegate {
   bool shouldRelayout(_MenuLayout oldDelegate) => oldDelegate.target != target;
 }
 
-/// Un pulsante che apre [showGlassMenu] ancorato sotto di se'.
+/// A button that opens [showGlassMenu] anchored below itself.
 ///
-/// Sostituisce [PopupMenuButton], che disegna una superficie Material propria
-/// e non accetta uno sfondo di vetro.
+/// Replaces [PopupMenuButton], which draws its own Material surface and
+/// doesn't accept a glass background.
 class GlassMenuButton<T> extends StatelessWidget {
   final IconData icon;
   final String? tooltip;
@@ -832,9 +830,9 @@ class GlassMenuButton<T> extends StatelessWidget {
       onPressed: () async {
         final box = context.findRenderObject() as RenderBox?;
         if (box == null) return;
-        // Ancorato all'angolo in basso a sinistra del pulsante, come fa il
-        // menu di sistema; il delegate lo riporta dentro lo schermo se il
-        // pulsante sta sul bordo.
+        // Anchored to the bottom-left corner of the button, like the system
+        // menu does; the delegate brings it back inside the screen if the
+        // button is on the edge.
         final anchor = box.localToGlobal(Offset(0, box.size.height));
         final items = itemBuilder(context);
         if (items.isEmpty) return;

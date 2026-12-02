@@ -5,17 +5,17 @@ import 'package:flutter/physics.dart';
 
 import 'spot.dart';
 
-/// Il movimento dell'app, sul modello di quello di Apple.
+/// The app's motion, modeled on Apple's.
 ///
-/// Apple anima quasi tutto con molle, non con curve a durata fissa: una
-/// molla parte con la velocita' del gesto, rallenta come un oggetto vero e
-/// si posa. Le curve fisse di prima — 400 ms per aprire il player, 220 per
-/// chiuderlo, qualunque fosse il gesto — erano la ragione per cui tutto
-/// sembrava legnoso.
+/// Apple animates almost everything with springs, not with fixed-duration
+/// curves: a spring starts with the gesture's velocity, slows like a real
+/// object and settles. The earlier fixed curves — 400 ms to open the player,
+/// 220 to close it, whatever the gesture — were the reason everything
+/// felt wooden.
 
-/// Una molla come quelle di SwiftUI, `spring(duration:bounce:)`, usata come
-/// curva: per le transizioni delle route, che vogliono una curva e una
-/// durata. [settle] e' il tempo in cui la molla si posa davvero.
+/// A spring like SwiftUI's `spring(duration:bounce:)`, used as a
+/// curve: for route transitions, which want a curve and a
+/// duration. [settle] is the time at which the spring really settles.
 class SpringCurve extends Curve {
   final SpringSimulation _sim;
   final double _settle;
@@ -45,50 +45,50 @@ class SpringCurve extends Curve {
     return SpringCurve._(sim, t);
   }
 
-  /// Quanto dura la transizione che usa questa curva.
+  /// How long the transition using this curve lasts.
   Duration get settle => Duration(microseconds: (_settle * 1e6).round());
 
   @override
   double transformInternal(double t) => _sim.x(t * _settle);
 }
 
-/// Le molle dell'app.
+/// The app's springs.
 abstract final class AppSprings {
-  /// Il player che sale, un foglio che si apre: veloce, senza rimbalzo,
-  /// come le schede modali di iOS.
+  /// The player rising, a sheet opening: fast, no bounce,
+  /// like iOS modal sheets.
   static final present = SpringCurve(
     duration: const Duration(milliseconds: 460),
   );
 
-  /// Quando si chiude: un filo piu' rapido, come in iOS.
+  /// When closing: a touch faster, as in iOS.
   static final dismiss = SpringCurve(
     duration: const Duration(milliseconds: 380),
   );
 
-  /// La molla di un pannello lasciato col dito: parte dalla sua velocita'.
+  /// The spring of a panel released by the finger: starts from its velocity.
   static final drag = SpringDescription.withDurationAndBounce(
     duration: const Duration(milliseconds: 420),
   );
 }
 
-/// Quanto il player e' aperto (0-1), per l'app che ci sta sotto: su iPhone
-/// arretra come in Apple Music, rimpicciolita e con gli angoli tondi.
+/// How open the player is (0-1), for the app underneath: on iPhone it
+/// recedes as in Apple Music, shrunk and with rounded corners.
 final sheetRouteProgress = ValueNotifier<double>(0);
 
-/// Quanto il player e' stato tirato giu' col dito (0-1).
+/// How far the player has been pulled down by the finger (0-1).
 final sheetDragFraction = ValueNotifier<double>(0);
 
 bool get _isPhone => Platform.isIOS || Platform.isAndroid;
 
-/// L'apertura del player a tutto schermo.
+/// The opening of the full-screen player.
 ///
-/// Su iPhone sale con una molla, come in Apple Music, e l'app sotto
-/// arretra. Sul Mac e su Windows compare in dissolvenza con un leggero
-/// ingrandimento: una schermata che scorre dal basso in una finestra
-/// larga e' un movimento pesante, e le app Apple per Mac non lo fanno.
+/// On iPhone it rises with a spring, as in Apple Music, and the app below
+/// recedes. On Mac and Windows it appears with a fade and a slight
+/// zoom: a screen sliding up from the bottom in a wide window
+/// is a heavy movement, and Apple's Mac apps don't do it.
 ///
-/// E' un dialogo a tutto schermo: la pagina sotto non scivola di lato
-/// come per una pagina successiva, cosa che prima faceva.
+/// It is a full-screen dialog: the page below doesn't slide sideways
+/// as for a following page, which it used to do.
 class PlayerRoute<T> extends PageRoute<T> {
   final WidgetBuilder builder;
 
@@ -136,8 +136,8 @@ class PlayerRoute<T> extends PageRoute<T> {
 
   void _report() => sheetRouteProgress.value = animation?.value ?? 0;
 
-  /// Da dove si apre: il punto toccato (di solito la copertina del brano
-  /// in ascolto), preso all'apertura e tenuto per la chiusura.
+  /// Where it opens from: the tapped point (usually the cover of the playing
+  /// track), taken at opening and kept for closing.
   final Offset? _origin = lastTapPosition;
 
   @override
@@ -147,9 +147,9 @@ class PlayerRoute<T> extends PageRoute<T> {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    // Macchia: il player si apre dentro una macchia che parte dalla
-    // copertina toccata e si allarga fino a coprire lo schermo; chiudendo,
-    // o tirandolo giu' sul telefono, la macchia si ritira.
+    // Blob: the player opens inside a blob that starts from the
+    // tapped cover and widens until it covers the screen; when closing,
+    // or pulling it down on the phone, the blob shrinks back.
     return SpotReveal(
       animation: animation,
       origin: _origin,
@@ -159,8 +159,8 @@ class PlayerRoute<T> extends PageRoute<T> {
   }
 }
 
-/// L'app sotto il player, su iPhone: arretra mentre il player sale, e
-/// torna avanti mentre lo si tira giu'. Fuori dal telefono non fa niente.
+/// The app under the player, on iPhone: it recedes as the player rises, and
+/// comes forward again as it is pulled down. Off the phone it does nothing.
 class SheetUnderlay extends StatelessWidget {
   final Widget child;
 
@@ -199,11 +199,11 @@ class SheetUnderlay extends StatelessWidget {
   }
 }
 
-/// Il cambio di pagina in Macchia, su tutte le piattaforme: la pagina
-/// nuova compare dentro una macchia che parte dal punto toccato e si allarga
-/// come inchiostro; tornando indietro si ritira verso lo stesso punto.
-/// Sul telefono un trascinamento dal bordo sinistro torna indietro, come il
-/// gesto di iOS.
+/// The page change in Blob, on all platforms: the new
+/// page appears inside a blob that starts from the tapped point and widens
+/// like ink; going back it shrinks toward the same point.
+/// On the phone a drag from the left edge goes back, like the
+/// iOS gesture.
 class SpotPageTransitionsBuilder extends PageTransitionsBuilder {
   const SpotPageTransitionsBuilder();
 
@@ -232,18 +232,18 @@ class SpotPageTransitionsBuilder extends PageTransitionsBuilder {
     return page;
   }
 
-  /// Il punto d'origine di ogni pagina, deciso quando si apre: la chiusura
-  /// deve ritirarsi verso lo stesso punto, non verso l'ultimo tocco.
+  /// The origin point of each page, decided when it opens: closing
+  /// must shrink toward the same point, not toward the last tap.
   static final _origins = Expando<Offset>('spotRevealOrigin');
   static const _noOrigin = Offset(-1e9, -1e9);
 }
 
-/// L'ultimo punto toccato sullo schermo, in coordinate globali: da li'
-/// parte la macchia della pagina che quel tocco apre. Lo aggiorna
-/// [TapOriginTracker] in cima all'app.
+/// The last point tapped on screen, in global coordinates: the blob of the
+/// page that tap opens starts from there. Updated by
+/// [TapOriginTracker] at the top of the app.
 Offset? lastTapPosition;
 
-/// Registra dove si tocca, senza prendere il tocco.
+/// Records where the tap lands, without taking the tap.
 class TapOriginTracker extends StatelessWidget {
   final Widget child;
 
@@ -257,9 +257,9 @@ class TapOriginTracker extends StatelessWidget {
   );
 }
 
-/// Mostra [child] dentro una macchia che cresce con [animation] da
-/// [origin] (globale) fino a coprire tutto. Senza origine parte dal centro
-/// in basso, dove stanno i comandi.
+/// Shows [child] inside a blob that grows with [animation] from
+/// [origin] (global) until it covers everything. Without an origin it starts from the center
+/// bottom, where the controls are.
 class SpotReveal extends StatefulWidget {
   final Animation<double> animation;
   final Offset? origin;
@@ -279,9 +279,9 @@ class SpotReveal extends StatefulWidget {
 }
 
 class _SpotRevealState extends State<SpotReveal> {
-  /// Il ritaglio stesso: dal suo riquadro sullo schermo si ricava dove
-  /// cade il punto toccato. Durante il build la pagina non ha ancora una
-  /// posizione, al momento del ritaglio si'.
+  /// The clip itself: from its rectangle on screen we work out where
+  /// the tapped point falls. During build the page doesn't have a
+  /// position yet, at clip time it does.
   final _clipKey = GlobalKey();
 
   @override
@@ -333,8 +333,8 @@ class _RevealClipper extends CustomClipper<Path> {
       final local = box.globalToLocal(origin!);
       if ((Offset.zero & size).inflate(40).contains(local)) o = local;
     }
-    // Il raggio che basta a coprire l'angolo piu' lontano, con margine:
-    // la macchia ha delle rientranze, e a fine corsa non deve lasciarne.
+    // The radius that suffices to cover the farthest corner, with margin:
+    // the blob has indentations, and at the end of the run it must not leave any.
     final far = [
       Offset.zero,
       Offset(size.width, 0),
@@ -342,8 +342,8 @@ class _RevealClipper extends CustomClipper<Path> {
       Offset(size.width, size.height),
     ].map((c) => (c - o).distance).reduce((a, b) => a > b ? a : b);
     final r = far * 1.35 * t;
-    // La macchia ondeggia mentre cresce: sembra inchiostro che si allarga,
-    // non un cerchio che si gonfia.
+    // The blob sways as it grows: it looks like ink spreading,
+    // not a circle inflating.
     return spotPath(
       Rect.fromCircle(center: o, radius: r),
       seed,
@@ -356,7 +356,7 @@ class _RevealClipper extends CustomClipper<Path> {
   bool shouldReclip(_RevealClipper old) => old.t != t || old.origin != origin;
 }
 
-/// Sul telefono, trascinare dal bordo sinistro verso destra torna indietro.
+/// On the phone, dragging from the left edge to the right goes back.
 class _EdgeSwipeBack extends StatefulWidget {
   final Widget child;
 

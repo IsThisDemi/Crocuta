@@ -12,7 +12,7 @@ import 'spot_controls.dart';
 import 'album_link.dart';
 import 'artist_links.dart';
 
-/// Una destinazione della navigazione: la parola che la nomina.
+/// A navigation destination: the word that names it.
 class DenDestination {
   final String label;
   final IconData icon;
@@ -20,15 +20,15 @@ class DenDestination {
   const DenDestination(this.label, this.icon);
 }
 
-/// La "tana": la colonna a sinistra della finestra larga.
+/// The "den": the column on the left of the wide window.
 ///
-/// Sostituisce la tab bar di vetro sul Mac. Le destinazioni sono parole
-/// grandi e strette, non icone: con lo spazio di una finestra si puo'
-/// nominare dove si va, e la parola attiva — chiara, con la sua macchia del
-/// colore del brano accanto — dice dove sei meglio di una pillola grigia
-/// sotto un'icona. In fondo, il brano in ascolto: la copertina a macchia con
-/// i suoi satelliti, il titolo e i comandi, sempre a portata invece che in
-/// una capsula sopra la barra.
+/// Replaces the glass tab bar on the Mac. The destinations are big, narrow
+/// words, not icons: with the space of a window you can name where you are
+/// going, and the active word — light, with its blob in the track's colour
+/// beside it — says where you are better than a grey pill under an icon.
+/// At the bottom, the track being played: the blob cover with its
+/// satellites, the title and the controls, always within reach instead of in
+/// a capsule above the bar.
 class DenRail extends ConsumerWidget {
   static const double width = 264;
 
@@ -46,7 +46,7 @@ class DenRail extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hasTrack = ref.watch(playerProvider.select((s) => s.current != null));
-    // I semafori della finestra stanno qui sopra, nella tana.
+    // The window's traffic lights sit up here, in the den.
     final top = MediaQuery.paddingOf(context).top + topWindowInsetFor(context);
 
     return SizedBox(
@@ -63,7 +63,7 @@ class DenRail extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Il marchio e il nome: l'icona dell'app nei colori del brano.
+              // The mark and the name: the app icon in the track's colours.
               Row(
                 children: [
                   const CrocutaMark(size: 34),
@@ -93,7 +93,7 @@ class DenRail extends ConsumerWidget {
     );
   }
 
-  /// Lo spazio per i semafori sul Mac.
+  /// The space for the traffic lights on the Mac.
   static double topWindowInsetFor(BuildContext context) =>
       Theme.of(context).platform == TargetPlatform.macOS ? 22 : 0;
 }
@@ -135,8 +135,8 @@ class _WordState extends State<_Word> {
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: Row(
               children: [
-                // La macchia del brano accanto alla parola attiva. Lo spazio
-                // c'e' anche quando manca, cosi' le parole non ballano.
+                // The track's blob next to the active word. The space
+                // is there even when it is missing, so the words do not jiggle.
                 SizedBox(
                   width: 22,
                   child: AnimatedScale(
@@ -172,7 +172,7 @@ class _WordState extends State<_Word> {
   }
 }
 
-/// Il brano in ascolto, in fondo alla tana.
+/// The track being played, at the bottom of the den.
 class _DockedPlayer extends ConsumerWidget {
   const _DockedPlayer();
 
@@ -186,7 +186,7 @@ class _DockedPlayer extends ConsumerWidget {
     final player = ref.read(playerProvider.notifier);
     final colors = context.colors;
 
-    // La copertina lascia a destra lo spazio per i satelliti.
+    // The cover leaves room on the right for the satellites.
     const cover = 150.0;
 
     return Column(
@@ -219,9 +219,9 @@ class _DockedPlayer extends ConsumerWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
-        // Album e interpreti si aprono da qui, come nel player grande e
-        // nello stesso ordine: titolo, dove sta, di chi e'. Prima erano
-        // solo scritti, e per andare all'artista bisognava aprire il player.
+        // Albums and performers open from here, as in the big player and
+        // in the same order: title, where it is, whose it is. Before they were
+        // just text, and to get to the artist you had to open the player.
         const SizedBox(height: 2),
         AlbumLink(track: track),
         const SizedBox(height: 2),
@@ -231,8 +231,8 @@ class _DockedPlayer extends ConsumerWidget {
           style: context.texts.bodyMedium?.copyWith(color: colors.accentMuted),
         ),
         const SizedBox(height: 6),
-        // La barra di avanzamento senza i margini propri dello Slider, che
-        // qui la staccherebbero dal titolo allineato a sinistra.
+        // The progress bar without the Slider's own margins, which
+        // here would detach it from the left-aligned title.
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: 0),
           child: SeekBar(dense: true),
@@ -298,8 +298,8 @@ class _Icon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    // Quattro icone e il play in 212px: i tasti di Material (48, o 40
-    // compatti) non ci starebbero, quindi un tasto su misura.
+    // Four icons and the play in 212px: Material's buttons (48, or 40
+    // compact) would not fit, so a custom button.
     return Tooltip(
       message: tooltip,
       child: InkResponse(

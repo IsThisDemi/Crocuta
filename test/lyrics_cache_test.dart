@@ -7,15 +7,15 @@ import 'package:crocuta/services/storage_service.dart';
 
 void main() {
   test(
-    'un testo salvato torna uguale, anche senza tempi e in ordine',
+    'saved lyrics come back the same, even without timings and in order',
     () async {
       final dir = await Directory.systemTemp.createTemp('lyrics_cache');
       addTearDown(() => dir.deleteSync(recursive: true));
       final storage = StorageService();
       await storage.init(path: dir.path);
 
-      // Da Genius: tutte le righe a zero. Rileggerle da un LRC le avrebbe
-      // riordinate a caso; il salvataggio deve tenerle come sono.
+      // From Genius: all lines at zero. Re-reading them from an LRC would
+      // have reordered them randomly; saving must keep them as they are.
       final plain = Lyrics(
         title: 'Vento di Terra',
         artist: 'Onde Corte',
