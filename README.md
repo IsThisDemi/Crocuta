@@ -175,6 +175,52 @@ step the first time: the **[install guide](docs/INSTALL.md)** walks you
 through it. Prefer to build it yourself? See
 **[DEVELOPMENT.md](docs/DEVELOPMENT.md)**.
 
+## ✦ FAQ
+
+### Is there a free YouTube Music app for Mac, Windows and Linux?
+Yes: Crocuta plays the whole YouTube Music catalog in a native app for Mac,
+Windows, Linux, iPhone and Android, with no subscription, no ads and no
+account. Downloads are on the
+[Releases page](https://github.com/IsThisDemi/Crocuta/releases/latest).
+
+### How can I crossfade songs like a DJ, with transitions on the beat?
+Turn on **AutoMix**. Crocuta reads each song's tempo, key and phrases and
+blends one into the next on the beat. It also separates the vocals from the
+instrumental, so two singers never overlap. *Smart Reorder* sorts the queue
+for smoother transitions, and the **mix editor** lets you change any
+transition by hand: style, length, and where each song leaves and enters.
+
+### Can I remove the vocals from any song for karaoke?
+Yes. Tap the mic in the player and the vocals fade out, leaving the
+original backing track, with lyrics synced line by line. The separation
+runs on your device: nothing is uploaded.
+
+### How do I move my Spotify or Apple Music library?
+In the library, **Import from Spotify** brings over your liked songs,
+playlists, albums and followed artists. **Import from Apple Music** reads
+your library and playlists from the Music app on Mac and iPhone, or from
+an exported library file.
+
+### Can guests add songs to the queue at a party without installing an app?
+Yes. Start a party from the queue and show the QR code, on the full-screen
+party screen if you like. Guests open a web page on their phones, search
+and add songs, and AutoMix blends them in. Everything stays on your Wi-Fi.
+
+### Can I listen offline?
+Yes. Download the songs you want, in the best quality available, and
+their lyrics are saved for offline listening too.
+
+### Do I need a Google account?
+No. Syncing your library between devices is optional and goes through your
+own Google Drive, with no Crocuta servers in between
+([how it works](docs/SYNC.md)).
+
+### Why isn't it on the App Store or Google Play?
+Crocuta plays YouTube Music without the official app, so it can't be
+published on app stores. Install it from the Releases page: on iPhone with
+AltStore and a free Apple ID, as the
+[install guide](docs/INSTALL.md) explains.
+
 ---
 
 <sub>Crocuta is an independent, non-commercial project, not affiliated with
